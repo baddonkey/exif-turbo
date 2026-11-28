@@ -33,6 +33,22 @@ def _seed(db_path: Path, image_paths: list[str]) -> None:
         repo.close()
 
 
+def test_ai_search_session_disk_generation_tracks_database_replacement(tmp_path: Path) -> None:
+    # Arrange
+    db_path = tmp_path / "index.db"
+    db_path.write_bytes(b"first")
+    session = AiSearchSession(db_path)
+    original = session.disk_generation()
+    replacement = tmp_path / "replacement.db"
+    replacement.write_bytes(b"second")
+
+    # Act
+    os.replace(replacement, db_path)
+
+    # Assert
+    assert session.disk_generation() != original
+
+
 def test_ai_search_session_reopened_lease_observes_new_vectors(
     tmp_path: Path, extension_path: Path
 ) -> None:

@@ -312,7 +312,8 @@ class AppController(QObject):
         self._hybrid_results: HybridSearchResults | None = None
         self._hybrid_search_worker: HybridSearchWorker | None = None
         self._hybrid_data_version = 0
-        self._hybrid_index_generation: tuple[tuple[int, int, int, int] | None, ...] | None = None
+        self._hybrid_local_changes = 0
+        self._hybrid_index_generation: tuple[int, int] | None = None
         self._hybrid_invalidation_timer = QTimer(self)
         self._hybrid_invalidation_timer.setInterval(1000)
         self._hybrid_invalidation_timer.timeout.connect(self._check_hybrid_generation)
@@ -4319,6 +4320,7 @@ class AppController(QObject):
             self._repo is not None
             and int(self._repo.conn.execute("PRAGMA data_version").fetchone()[0])
             == self._hybrid_data_version
+            and self._repo.conn.total_changes == self._hybrid_local_changes
             and self._ai_search_session.disk_generation() == self._hybrid_index_generation
         )
 
@@ -4346,14 +4348,17 @@ class AppController(QObject):
         data_version = int(
             self._repo.conn.execute("PRAGMA data_version").fetchone()[0]
         )
+        local_changes = self._repo.conn.total_changes
         index_generation = self._ai_search_session.disk_generation()
         if (
             data_version != self._hybrid_data_version
+            or local_changes != self._hybrid_local_changes
             or index_generation != self._hybrid_index_generation
         ):
             cached_results = None
         self._hybrid_results = None
         self._hybrid_data_version = data_version
+        self._hybrid_local_changes = local_changes
         self._hybrid_index_generation = index_generation
         worker = HybridSearchWorker(
             self._db_path, self._key, query, serial,

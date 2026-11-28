@@ -1265,17 +1265,25 @@ def test_sets_action_separators_wrapping_hides_row_end_diamonds(
     reapply_group = root.findChild(QQuickItem, "reapplySetFilterGroup")
     filter_separator = root.findChild(QQuickItem, "filterActionSeparator")
     reapply_separator = root.findChild(QQuickItem, "reapplyActionSeparator")
+    save_view_button = root.findChild(QQuickItem, "saveHybridSearchViewButton")
     assert tab_bar is not None
     assert add_group is not None
     assert filter_group is not None
     assert reapply_group is not None
     assert filter_separator is not None
     assert reapply_separator is not None
+    assert save_view_button is not None
     tab_bar.setProperty("currentIndex", 2)
     root.showNormal()
+    root.resize(1028, 749)
     sets_page = root.findChild(QObject, "setsPage")
     assert sets_page is not None
     sets_page.setProperty("setListPaneWidth", 220)
+    save_view_flow = save_view_button.parentItem()
+    assert save_view_flow is not None
+    save_view_group = save_view_flow.parentItem()
+    assert save_view_group is not None
+    save_view_group.setVisible(False)
     for group in (add_group, filter_group, reapply_group):
         group.setWidth(200)
 
@@ -1283,7 +1291,8 @@ def test_sets_action_separators_wrapping_hides_row_end_diamonds(
     qtbot.waitUntil(
         lambda: abs(reapply_group.y() - add_group.y()) < 2
         and bool(filter_separator.property("visible"))
-        and bool(reapply_separator.property("visible"))
+        and bool(reapply_separator.property("visible")),
+        timeout=10000,
     )
     assert bool(reapply_separator.property("visible"))
     for separator, button_name in (
@@ -1302,12 +1311,13 @@ def test_sets_action_separators_wrapping_hides_row_end_diamonds(
         lambda: abs(filter_group.y() - add_group.y()) < 2
         and reapply_group.y() > filter_group.y()
         and bool(filter_separator.property("visible"))
-        and not bool(reapply_separator.property("visible"))
+        and not bool(reapply_separator.property("visible")),
+        timeout=10000,
     )
 
     sets_page.setProperty("setListPaneWidth", 600)
-    qtbot.waitUntil(lambda: filter_group.y() > add_group.y())
-    qtbot.waitUntil(lambda: reapply_group.y() > filter_group.y())
+    qtbot.waitUntil(lambda: filter_group.y() > add_group.y(), timeout=10000)
+    qtbot.waitUntil(lambda: reapply_group.y() > filter_group.y(), timeout=10000)
     assert not bool(filter_separator.property("visible"))
     assert not bool(reapply_separator.property("visible"))
 

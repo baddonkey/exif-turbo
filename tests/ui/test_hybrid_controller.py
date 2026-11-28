@@ -110,6 +110,48 @@ def test_hybrid_controller_sorts_cached_ranking_without_requery(
     assert controller.searchError == ""
 
 
+def test_hybrid_controller_ignores_database_timestamp_change_during_search(
+    qtbot: QtBot,
+    hybrid_controller: tuple[AppController, SearchListModel, list[str], list[str]],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    controller, _, _, encoded = hybrid_controller
+    from exif_turbo.ui.workers import hybrid_search_worker
+
+    encoder_type = hybrid_search_worker.AiIndexerService
+    original_encode = encoder_type.encode_text
+
+    def encode_and_touch(encoder: object, text: str) -> np.ndarray:
+        if not encoded:
+            stat = controller._db_path.stat()
+            os.utime(controller._db_path, ns=(stat.st_atime_ns, stat.st_mtime_ns + 1_000_000))
+        return original_encode(encoder, text)
+
+    monkeypatch.setattr(encoder_type, "encode_text", encode_and_touch)
+    controller.setHybridSearchMode(True)
+    controller.hybridSearch("Canon", "normal")
+    qtbot.waitUntil(lambda: not controller.isSearching and controller.totalResults == 105, timeout=10000)
+
+    assert encoded == ["Canon"]
+
+
+def test_hybrid_controller_requeries_after_local_database_change(
+    qtbot: QtBot, hybrid_controller: tuple[AppController, SearchListModel, list[str], list[str]]
+) -> None:
+    controller, _, _, encoded = hybrid_controller
+    controller.setHybridSearchMode(True)
+    controller.hybridSearch("Canon", "normal")
+    qtbot.waitUntil(lambda: not controller.isSearching and controller.totalResults == 105, timeout=10000)
+    assert controller._repo is not None
+    controller._repo.upsert_image(
+        str(controller._db_path.parent / "new.jpg"), "new.jpg", 1.0, 100, {}, "Canon"
+    )
+
+    assert not controller.loadMore()
+    qtbot.waitUntil(lambda: not controller.isSearching and controller.totalResults == 106, timeout=10000)
+    assert encoded == ["Canon", "Canon"]
+
+
 def test_hybrid_controller_sort_requeries_after_database_change(
     qtbot: QtBot, hybrid_controller: tuple[AppController, SearchListModel, list[str], list[str]]
 ) -> None:

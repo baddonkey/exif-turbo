@@ -22,17 +22,13 @@ class AiSearchSession:
         self._lock = RLock()
         self._closed = False
 
-    def disk_generation(self) -> tuple[tuple[int, int, int, int] | None, ...]:
-        """Return the database and WAL file identities for cached hybrid results."""
-        generation: list[tuple[int, int, int, int] | None] = []
-        for path in (self._db_path, self._db_path.with_name(self._db_path.name + "-wal")):
-            try:
-                stat = path.stat()
-            except FileNotFoundError:
-                generation.append(None)
-            else:
-                generation.append((stat.st_ino, stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns))
-        return tuple(generation)
+    def disk_generation(self) -> tuple[int, int] | None:
+        """Identify database replacement without treating WAL maintenance as a write."""
+        try:
+            stat = self._db_path.stat()
+        except FileNotFoundError:
+            return None
+        return (stat.st_dev, stat.st_ino)
 
     @contextmanager
     def repository(self, key: str) -> Generator[AiVectorBackend]:
