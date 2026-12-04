@@ -19,6 +19,7 @@ from exif_turbo.ui.workers import duplicate_worker
 from exif_turbo.ui.models.settings_model import SettingsModel
 from exif_turbo.ui.view_models.duplicate_controller import DuplicateController
 from exif_turbo.ui.workers.duplicate_worker import DuplicateScanWorker, ProgressThrottle
+from tests.conftest import seed_content_hashes
 
 
 def test_scan_worker_visual_owns_prepared_backend_and_persists_neighbor_snapshot(
@@ -36,6 +37,7 @@ def test_scan_worker_visual_owns_prepared_backend_and_persists_neighbor_snapshot
     for path in paths:
         path.write_bytes(path.stem.encode())
         images.upsert_image(str(path), path.name, 0, 1, {}, "", folder_id=folder.id)
+        seed_content_hashes(images, [path])
     backend = AiVec1Repository(db_path, "", Path(extension))
     backend.load()
     vector = np.zeros(DEFAULT_AI_MODEL_PROFILE.dimension, dtype=np.float32)
@@ -82,6 +84,7 @@ def test_scan_worker_emits_incremental_groups_and_finished_result(tmp_path: Path
         path = tmp_path / name
         path.write_bytes(b"identical")
         images.upsert_image(str(path), path.name, 0, 9, {}, "", folder_id=folder.id)
+        seed_content_hashes(images, [path])
     worker = DuplicateScanWorker(db_path, "", likely=False)
     groups: list[SavedReviewGroup] = []
     results: list[DuplicateScanResult] = []
@@ -113,6 +116,7 @@ def test_scan_worker_background_thread_uses_its_own_connections(
         path = tmp_path / name
         path.write_bytes(b"identical")
         images.upsert_image(str(path), path.name, 0, 9, {}, "", folder_id=folder.id)
+        seed_content_hashes(images, [path])
     worker = DuplicateScanWorker(db_path, "", likely=False)
     results: list[DuplicateScanResult] = []
     worker.result_ready.connect(results.append)

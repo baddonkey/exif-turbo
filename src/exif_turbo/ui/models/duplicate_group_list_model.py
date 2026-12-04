@@ -378,6 +378,10 @@ class DuplicateGroupListModel(QAbstractListModel):
                 return group.review.key
         return ""
 
+    @Slot(int, result=str)
+    def groupKeyAt(self, row: int) -> str:
+        return self._visible[row].review.key if 0 <= row < self._loaded else ""
+
     @Slot(str, result=int)
     def rowOf(self, group_key: str) -> int:
         if group_key not in self._keys:

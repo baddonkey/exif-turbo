@@ -28,8 +28,7 @@ from ..models.duplicate_evidence import VisualPairEvidence
 from ..tagging.sidecar_repository import FilesystemSidecarRepository
 from ..utils.preview_cache import CachedPreviewReader
 from .exact_duplicates import (
-    ExactDuplicateGroup, FileIdentity, ScanIssue, fingerprint_file,
-    find_exact_duplicates,
+    ExactDuplicateGroup, ExactMatch, FileIdentity, ScanIssue, fingerprint_file,
 )
 from .duplicate_cluster_audit import DuplicateClusterAudit
 from .likely_duplicates import LikelyDuplicate, find_likely_duplicates
@@ -97,23 +96,17 @@ class DuplicateScanReload:
     scan_id: str = ""
 
 
-class _TrustedHasher:
-    """Fingerprint files through the identity-bound content-hash cache.
+class _StoredFingerprints:
+    """Resolve content digests from the identity-bound cache without reading files.
 
-    A stored digest is reused only while the file's live stat still matches
-    the ``(size, mtime_ns)`` it was read under; everything else is hashed with
-    the verified read and recorded for later scans. Destructive apply steps
-    never use this class — they re-read files unconditionally.
+    A stored digest is used only while the file's live stat still matches the
+    ``(size, mtime_ns)`` it was read under. Duplicate scans never read original
+    files; only indexing writes digests, and the destructive apply step
+    re-reads files unconditionally.
     """
 
-    def __init__(
-        self, images: ImageIndexRepository, paths: list[str],
-        cancel_check: Callable[[], bool],
-    ) -> None:
-        self._images = images
+    def __init__(self, images: ImageIndexRepository, paths: list[str]) -> None:
         self._stored = images.get_content_hashes(paths)
-        self._new: list[tuple[str, str, int, int]] = []
-        self._canceled = cancel_check
 
     def lookup(self, path: str, identity: FileIdentity) -> str | None:
         entry = self._stored.get(path)
@@ -121,26 +114,17 @@ class _TrustedHasher:
             return entry[0]
         return None
 
-    def fingerprint(self, path: Path) -> tuple[FileIdentity, str]:
+    def require(self, path: Path) -> tuple[FileIdentity, str]:
         info = path.lstat()
-        if stat_module.S_ISREG(info.st_mode):
-            identity = FileIdentity.from_stat(info)
-            digest = self.lookup(str(path), identity)
-            if digest is not None:
-                return identity, digest
-        identity, digest = fingerprint_file(path, cancel_check=self._canceled)
-        self.record(str(path), digest, identity)
+        if not stat_module.S_ISREG(info.st_mode):
+            raise ValueError(_("Not a regular file: {path}").format(path=path))
+        identity = FileIdentity.from_stat(info)
+        digest = self.lookup(str(path), identity)
+        if digest is None:
+            raise ValueError(
+                _("No current fingerprint: {path}. Index the folder again.").format(path=path)
+            )
         return identity, digest
-
-    def record(self, path: str, digest: str, identity: FileIdentity) -> None:
-        self._stored[path] = (digest, identity.size, identity.mtime_ns)
-        self._new.append((path, digest, identity.size, identity.mtime_ns))
-        if len(self._new) >= 500:
-            self.flush()
-
-    def flush(self) -> None:
-        self._images.set_content_hashes(self._new)
-        self._new.clear()
 
 
 class DuplicateScanService:
@@ -173,10 +157,9 @@ class DuplicateScanService:
         issues: list[ScanIssue] = []
         observations: dict[str, tuple[str, str | None] | None] = {}
         changed_paths: set[str] = set()
-        hasher = _TrustedHasher(
+        stored = _StoredFingerprints(
             self._images,
             [member.path for group in saved for member in group.members],
-            canceled,
         )
         for index, group in enumerate(saved):
             if canceled():
@@ -201,7 +184,7 @@ class DuplicateScanService:
                     path = Path(member.path)
                     sidecar = FilesystemSidecarRepository.sidecar_path(path)
                     try:
-                        _identity, checksum = hasher.fingerprint(path)
+                        _identity, checksum = stored.require(path)
                         try:
                             sidecar.lstat()
                         except FileNotFoundError:
@@ -211,15 +194,15 @@ class DuplicateScanService:
                         observations[member.path] = (checksum, sidecar_checksum)
                     except (OSError, ValueError) as exc:
                         observations[member.path] = None
-                        if not canceled():
+                        if not canceled() and member.path not in changed_paths:
                             issues.append(ScanIssue(path, f"{type(exc).__name__}: {exc}"))
+                            changed_paths.add(member.path)
                 if observations[member.path] != (member.content_sha256, member.sidecar_sha256):
                     stale = True
                     if observations[member.path] is not None and member.path not in changed_paths:
                         issues.append(ScanIssue(Path(member.path), _("File or sidecar changed since review")))
                         changed_paths.add(member.path)
             validated.append(replace(group, stale=stale))
-        hasher.flush()
         return DuplicateScanReload(tuple(validated), tuple(issues), canceled(), scan_id)
 
     def scan(
@@ -290,7 +273,37 @@ class DuplicateScanService:
         def progress(stage: str) -> Callable[[int, int], None]:
             return lambda done, total: on_progress(stage, done, total) if on_progress else None
 
-        hasher = _TrustedHasher(self._images, [str(path) for path in paths], canceled)
+        # Scans never read original files: only files whose stored fingerprint
+        # still matches their live stat participate; the rest are counted and
+        # reported once. Indexing (re)creates missing fingerprints.
+        stored = _StoredFingerprints(self._images, [str(path) for path in paths])
+        eligible: dict[Path, tuple[FileIdentity, str]] = {}
+        unhashed = 0
+        size_progress = progress("sizes")
+        for index, path in enumerate(paths):
+            if canceled():
+                break
+            size_progress(index, len(paths))
+            try:
+                info = path.lstat()
+                if not stat_module.S_ISREG(info.st_mode):
+                    raise ValueError(_("Not a regular file"))
+            except (OSError, ValueError) as exc:
+                issues.append(ScanIssue(path, str(exc)))
+                continue
+            identity = FileIdentity.from_stat(info)
+            digest = stored.lookup(str(path), identity)
+            if digest is None:
+                unhashed += 1
+            else:
+                eligible[path] = (identity, digest)
+        size_progress(len(paths), len(paths))
+        if unhashed:
+            issues.append(ScanIssue(Path("."), _(
+                "{count} file(s) skipped: no current fingerprint. "
+                "Index these folders again to include them."
+            ).format(count=unhashed)))
+        metadata["unhashed_files"] = unhashed
 
         def publish(
             match_type: MatchType, group_paths: list[Path],
@@ -302,7 +315,7 @@ class DuplicateScanService:
             members: list[ReviewFile] = []
             try:
                 for path in group_paths:
-                    identity, checksum = hasher.fingerprint(path)
+                    identity, checksum = stored.require(path)
                     if expected is not None and checksum != expected:
                         raise ValueError(_("Image changed since matching: {path}").format(path=path))
                     if identities is not None and identity != identities[path]:
@@ -379,7 +392,7 @@ class DuplicateScanService:
                 ),
             )
 
-        def cached_preview(path: Path) -> Callable[[os.stat_result], Image.Image | None] | None:
+        def cached_derivative(path: Path) -> Callable[[os.stat_result], Image.Image | None] | None:
             reader = self._preview_reader
             stamp = stamps.get(path)
             if reader is None or stamp is None:
@@ -391,18 +404,25 @@ class DuplicateScanService:
                 # represents the file while that stamp still matches.
                 if info.st_mtime != mtime or info.st_size != size:
                     return None
-                return reader.load(raw_path, mtime, size, draft_edge=PREVIEW_HASH_EDGE)
+                image = reader.load(raw_path, mtime, size, draft_edge=PREVIEW_HASH_EDGE)
+                if image is not None:
+                    return image
+                return reader.load_thumb(raw_path, mtime, size)
 
             return load
 
         def cached_perceptual_hash(path: Path) -> PerceptualHash:
-            identity, checksum = hasher.fingerprint(path)
+            identity, checksum = eligible[path]
             cached = self._reviews.get_perceptual_hash(str(path), checksum, PERCEPTUAL_HASH_VERSION)
             if cached is not None:
                 return PerceptualHash(cached, identity)
-            result = perceptual_hash(path, preview=cached_preview(path))
+            # Hash from the cached preview or thumbnail only — never the original.
+            result = perceptual_hash(
+                path, preview=cached_derivative(path),
+                allow_original=False, minimum_edge=1,
+            )
             # Identity covers device, inode, size and mtime, so an unchanged
-            # identity means the checksum read above still applies.
+            # identity means the stored checksum still applies.
             if result.identity != identity or FileIdentity.from_stat(path.lstat()) != identity:
                 raise ValueError(_("Image changed while computing perceptual hash: {path}").format(path=path))
             self._reviews.save_perceptual_hash(
@@ -413,18 +433,23 @@ class DuplicateScanService:
         try:
             self._reviews.save_scan_metadata(scan_id, metadata)
             if exact and not canceled():
-                result = find_exact_duplicates(
-                    paths, cancel_check=canceled, on_progress=progress("exact"), on_group=exact_group,
-                    on_size_progress=progress("sizes"),
-                    cached_hash=lambda match: hasher.lookup(str(match.path), match.identity),
-                    on_hash=lambda match, digest: hasher.record(
-                        str(match.path), digest, match.identity,
-                    ),
-                )
-                issues.extend(result.issues)
+                by_digest: dict[str, list[Path]] = {}
+                for path, (_identity, digest) in eligible.items():
+                    by_digest.setdefault(digest, []).append(path)
+                exact_progress = progress("exact")
+                exact_progress(0, len(by_digest))
+                for index, (digest, group_paths) in enumerate(by_digest.items()):
+                    if canceled():
+                        break
+                    if len(group_paths) > 1:
+                        exact_group(ExactDuplicateGroup(digest, tuple(
+                            ExactMatch(path, eligible[path][0]) for path in group_paths
+                        )))
+                    exact_progress(index + 1, len(by_digest))
             if likely and not canceled():
                 likely_result = find_likely_duplicates(
-                    paths, maximum_distance=maximum_distance, cancel_check=canceled,
+                    sorted(eligible, key=str), maximum_distance=maximum_distance,
+                    cancel_check=canceled,
                     on_progress=progress("likely"), on_pair=likely_pair,
                     hash_function=cached_perceptual_hash,
                 )
@@ -432,7 +457,7 @@ class DuplicateScanService:
             if visual_backend is not None and not canceled():
                 progress("visual_prepare")(0, 0)
                 visual_result = find_visual_duplicates(
-                    visual_backend, (str(path) for path in paths),
+                    visual_backend, (str(path) for path in eligible),
                     minimum_similarity=minimum_similarity, cancel_check=canceled,
                     nearest_neighbors=nearest_neighbors,
                     on_progress=progress("visual"), on_pair=visual_pair,
@@ -452,7 +477,6 @@ class DuplicateScanService:
                     "ai_covered": ai_covered, "ai_total": ai_total,
                 })
                 self._reviews.save_scan_metadata(scan_id, metadata)
-            hasher.flush()
             saved_groups = self._reviews.scan_groups(scan_id)
             DuplicateClusterAudit(self._reviews).run(
                 scan_id, saved_groups,

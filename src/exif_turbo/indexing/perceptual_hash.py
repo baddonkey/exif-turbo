@@ -44,12 +44,16 @@ def perceptual_hash(
     path: Path,
     *,
     preview: Callable[[os.stat_result], Image.Image | None] | None = None,
+    allow_original: bool = True,
+    minimum_edge: int = PREVIEW_HASH_EDGE,
 ) -> PerceptualHash:
     """Hash the oriented visual structure of a still image.
 
     *preview* may return a cached, already oriented rendering that matches the
-    file's current stat; it is used when it has at least the hashing
-    resolution, otherwise the original is decoded.
+    file's current stat; it is used when its longest edge is at least
+    *minimum_edge*, otherwise the original is decoded. With
+    ``allow_original=False`` a missing or too-small cached rendering raises
+    instead of reading the original file.
     """
     if is_video_file(path):
         raise ValueError(_("Perceptual hashing is not supported for video: {path}").format(path=path))
@@ -58,13 +62,17 @@ def perceptual_hash(
         raise ValueError(_("Not a regular file: {path}").format(path=path))
     identity = FileIdentity.from_stat(before)
     cached = preview(before) if preview is not None else None
-    if cached is not None and max(cached.size) < PREVIEW_HASH_EDGE:
+    if cached is not None and max(cached.size) < minimum_edge:
         cached.close()
         cached = None
     if cached is not None:
         with cached:
             cached.thumbnail((PREVIEW_HASH_EDGE, PREVIEW_HASH_EDGE), Image.Resampling.LANCZOS)
             result = perceptual_hash_image(cached)
+    elif not allow_original:
+        raise ValueError(
+            _("No cached preview or thumbnail: {path}").format(path=path)
+        )
     else:
         try:
             rendered = render_preview(str(path), PREVIEW_HASH_EDGE)

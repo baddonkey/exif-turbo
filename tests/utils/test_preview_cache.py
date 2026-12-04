@@ -3,8 +3,10 @@ from __future__ import annotations
 import io
 from pathlib import Path
 
+import pytest
 from PIL import Image
 
+from exif_turbo.utils.thumb_cache import thumb_cache_name_from_stamp
 from exif_turbo.utils.thumb_crypto import ThumbCrypto
 
 from exif_turbo.utils.preview_cache import (
@@ -127,4 +129,32 @@ def test_cached_preview_reader_encrypted_preview_returns_decoded_image(tmp_path:
     # Assert
     assert image is not None and image.size == (400, 300)
     assert other_stamp is None and wrong_key is None
+    image.close()
+
+
+@pytest.mark.parametrize("key", ["", "secret"])
+def test_cached_thumbnail_reader_decodes_matching_stamp_and_rejects_unusable_cache(
+    tmp_path: Path, key: str,
+) -> None:
+    # Arrange
+    name = thumb_cache_name_from_stamp("/x/y.jpg", 100.0, 1024)
+    buffer = io.BytesIO()
+    Image.new("RGB", (144, 108), "red").save(buffer, "PNG")
+    data = buffer.getvalue()
+    if key:
+        data = ThumbCrypto(key, tmp_path).encrypt(data)
+    target = tmp_path / (name[:-4] + ".enc" if key else name)
+    target.write_bytes(data)
+    reader = CachedPreviewReader(tmp_path, key)
+
+    # Act
+    image = reader.load_thumb("/x/y.jpg", 100.0, 1024)
+    other_stamp = reader.load_thumb("/x/y.jpg", 200.0, 1024)
+    wrong_key = CachedPreviewReader(tmp_path, "wrong").load_thumb("/x/y.jpg", 100.0, 1024)
+    target.write_bytes(b"corrupt")
+    corrupt = reader.load_thumb("/x/y.jpg", 100.0, 1024)
+
+    # Assert
+    assert image is not None and image.size == (144, 108)
+    assert other_stamp is None and wrong_key is None and corrupt is None
     image.close()

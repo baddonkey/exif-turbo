@@ -4,6 +4,13 @@ import os
 from dataclasses import dataclass
 from typing import Any, Literal
 
+LikelyPrecision = Literal["strict", "balanced", "broad"]
+LIKELY_PRECISION_DISTANCE: dict[str, int] = {
+    "strict": 4,
+    "balanced": 8,
+    "broad": 12,
+}
+
 VisualPrecision = Literal[
     "ultra_strict",
     "extra_strict",
@@ -44,6 +51,11 @@ class DuplicateSettings:
     scope_set_ids: tuple[int, ...] = ()
     scope_mode: Literal["folders", "sets"] = "folders"
     nearest_neighbors: int = 5
+    likely_precision: LikelyPrecision = "balanced"
+
+    @property
+    def maximum_distance(self) -> int:
+        return LIKELY_PRECISION_DISTANCE[self.likely_precision]
 
     @property
     def minimum_similarity(self) -> float:
@@ -56,6 +68,7 @@ class DuplicateSettings:
             "scopeSets": list(self.scope_set_ids),
             "exact": self.exact,
             "likely": self.likely,
+            "likelyPrecision": self.likely_precision,
             "visual": self.visual,
             "visualPrecision": self.visual_precision,
             "preferredFolder": self.preferred_folder,
@@ -98,6 +111,11 @@ class DuplicateSettings:
             raise ValueError("Duplicate detection options must be booleans")
         if not (exact or likely or visual):
             raise ValueError("Select at least one duplicate detection method")
+        likely_precision = value.get("likelyPrecision", "balanced")
+        if likely_precision not in ("strict", "balanced", "broad"):
+            raise ValueError(
+                "Likely precision must be one of: " + ", ".join(LIKELY_PRECISION_DISTANCE)
+            )
         precision = value.get("visualPrecision", "close")
         if precision not in VISUAL_PRECISION_SIMILARITY:
             raise ValueError(
@@ -123,4 +141,5 @@ class DuplicateSettings:
             scope_set_ids=tuple(set_ids),
             scope_mode=scope_mode,
             nearest_neighbors=nearest_neighbors,
+            likely_precision=likely_precision,
         )

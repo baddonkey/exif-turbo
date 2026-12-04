@@ -989,7 +989,7 @@ jump through all matches. Search terms from the main search bar are highlighted
 automatically.
 
 When the file's SHA-256 content fingerprint is stored (computed during
-indexing, preview building, or an Exact duplicate scan), it appears as a
+indexing), it appears as a
 **File:SHA256** entry at the top. If the file on disk has been modified since
 the fingerprint was recorded, the entry is marked
 **(file changed since hashing)**. The same panel is shown in the Browse tab.
@@ -1103,14 +1103,20 @@ Choose which detection methods to use:
 
 - **Exact** compares complete SHA-256 file fingerprints and finds byte-identical
   image and video files. Indexing stores a file's fingerprint whenever it reads
-  a new or changed file, and **Build Previews** and Exact scans fill in any
-  fingerprint that is still missing — so an Exact scan only reads files whose
-  fingerprint is missing or out of date, instead of re-reading the whole
-  library every time.
+  a new or changed file. Exact scans use only stored, up-to-date fingerprints;
+  they do not read originals to compute missing hashes. Files with missing or
+  outdated fingerprints are skipped and reported. Rescan their indexed folders
+  to create current fingerprints.
 - **Likely** uses perceptual-image matching for still images that appear similar
-  after resizing/encoding differences. When an up-to-date cached preview exists
-  (see **Build Previews**), Likely matching reads the preview instead of decoding
-  the full original, which makes the first scan of a large library much faster.
+  after resizing/encoding differences. It uses an up-to-date cached preview
+  (see **Build Previews**), or the cached thumbnail if the preview is unavailable.
+  It never decodes the original for matching. Files without either cached image
+  are skipped and reported. Like Exact matching, it needs current stored content
+  fingerprints so review decisions can be checked safely.
+  Choose **Likely precision**: **Strict** accepts only very close perceptual
+  hashes (maximum distance 4), **Balanced** keeps the previous default (8), and
+  **Broad** allows more differences (12) but may include unrelated images.
+  This setting is also available in Settings and is independent of Visual precision.
 - **Visual (local AI)** compares stored AI image vectors. Enable local AI
   indexing first. Visual scanning excludes videos and reports how much of the
   selected still-image scope has stored AI vectors. Choose a minimum similarity:
@@ -1179,7 +1185,8 @@ side on the right.
 3. Filter the results above the list by match type or **Pending only**. The
    line below the filters shows how many exact and similar groups are listed.
    Large result lists load more cards automatically as you scroll down.
-4. Select a group. The image on the left is the **Reference** and is always
+4. Select a group. While the result list has focus, use **Up** and **Down** to
+   move between groups. The image on the left is the **Reference** and is always
    kept. It stays on the left while you compare the other images.
 5. Select another image from the thumbnails below the comparison. Click
    **Keep** or **Move to bin** under that image. Each choice affects only that

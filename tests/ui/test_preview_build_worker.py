@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import hashlib
 import time
 from pathlib import Path
 
@@ -72,6 +71,9 @@ def test_preview_worker_renders_jpeg_for_each_indexed_image(
         st = s.stat()
         name = preview_cache_name_from_stamp(str(s), st.st_mtime, st.st_size)
         assert (out_dir / name).exists(), f"missing preview for {s.name}"
+    repo = ImageIndexRepository(db, key="")
+    assert not repo.get_content_hashes([str(s) for s in sources])
+    repo.close()
 
 
 def test_preview_worker_skips_already_cached_files(
@@ -222,59 +224,3 @@ def test_preview_worker_emits_oversized_signal_for_too_large_images(
     big_st = big_src.stat()
     big_name = preview_cache_name_from_stamp(str(big_src), big_st.st_mtime, big_st.st_size)
     assert not (out_dir / big_name).exists(), "oversized image must not be rendered"
-
-
-def test_preview_worker_stores_content_hashes_for_rendered_images(
-    tmp_path: Path, qtbot: QtBot
-) -> None:
-    # Arrange
-    src_dir = tmp_path / "src"
-    src_dir.mkdir()
-    sources = [src_dir / f"img{i}.jpg" for i in range(2)]
-    for s in sources:
-        _make_jpeg(s)
-    db = tmp_path / "test.db"
-    folder_id = _seed_db(db, sources)
-    worker = PreviewBuildWorker(db, tmp_path / "cache", folder_id, target_long_edge=128)
-
-    # Act
-    _run_preview_worker(worker, qtbot)
-
-    # Assert
-    repo = ImageIndexRepository(db, key="")
-    stored = repo.get_content_hashes([str(s) for s in sources])
-    for s in sources:
-        st = s.stat()
-        assert stored[str(s)] == (
-            hashlib.sha256(s.read_bytes()).hexdigest(), st.st_size, st.st_mtime_ns,
-        )
-    repo.close()
-
-
-def test_preview_worker_keeps_valid_stored_hash_without_rehashing(
-    tmp_path: Path, qtbot: QtBot
-) -> None:
-    # Arrange — a stored digest whose identity still matches must survive the
-    # build untouched, proving the worker does not hash the source twice.
-    src_dir = tmp_path / "src"
-    src_dir.mkdir()
-    src = src_dir / "img.jpg"
-    _make_jpeg(src)
-    db = tmp_path / "test.db"
-    folder_id = _seed_db(db, [src])
-    sentinel = "f" * 64
-    st = src.stat()
-    repo = ImageIndexRepository(db, key="")
-    repo.set_content_hashes([(str(src), sentinel, st.st_size, st.st_mtime_ns)])
-    repo.close()
-    worker = PreviewBuildWorker(db, tmp_path / "cache", folder_id, target_long_edge=128)
-
-    # Act
-    _run_preview_worker(worker, qtbot)
-
-    # Assert
-    repo = ImageIndexRepository(db, key="")
-    assert repo.get_content_hashes([str(src)])[str(src)] == (
-        sentinel, st.st_size, st.st_mtime_ns,
-    )
-    repo.close()

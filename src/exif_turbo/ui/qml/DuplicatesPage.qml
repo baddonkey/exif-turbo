@@ -13,8 +13,10 @@ Item {
     // Guarded: appSettings becomes null while the app shuts down.
     readonly property var duplicateSettings: appSettings
         ? JSON.parse(appSettings.duplicateSettingsJson)
-        : ({ scopeMode: "folders", scopePaths: [], scopeSets: [], exact: true, likely: true, visual: false, visualPrecision: "close", preferredFolder: "", retentionDays: 30, nearestNeighbors: 5 })
+        : ({ scopeMode: "folders", scopePaths: [], scopeSets: [], exact: true, likely: true, likelyPrecision: "balanced", visual: false, visualPrecision: "close", preferredFolder: "", retentionDays: 30, nearestNeighbors: 5 })
     readonly property string duplicateSettingsError: appSettings ? appSettings.duplicateSettingsError : ""
+    readonly property var likelyPrecisionKeys: ["strict", "balanced", "broad"]
+    readonly property var likelyPrecisionLabels: [qsTr("Strict"), qsTr("Balanced"), qsTr("Broad")]
     // Strictest first; keys must match VISUAL_PRECISION_SIMILARITY in duplicate_settings.py.
     readonly property var visualPrecisionKeys: [
         "ultra_strict", "extra_strict", "identical", "very_strict", "strict",
@@ -98,6 +100,7 @@ Item {
         var options = JSON.parse(appSettings.duplicateSettingsJson)
         options.exact = exactCheck.checked
         options.likely = likelyCheck.checked
+        options.likelyPrecision = likelyPrecisionKeys[likelyPrecision.currentIndex]
         options.visual = visualCheck.checked
         options.visualPrecision = visualPrecisionKeys[precision.currentIndex]
         options.nearestNeighbors = neighborSpinBox.value
@@ -180,6 +183,7 @@ Item {
         target: root.duplicateController
         function onSelectedGroupChanged() {
             var row = root.duplicateController.model.rowOf(root.details.key || "")
+            groups.currentIndex = row
             if (row >= 0) groups.positionViewAtIndex(row, ListView.Contain)
             if (root.details.compared) {
                 root.comparedPath = root.details.compared
@@ -430,6 +434,19 @@ Item {
                             }
                         }
                     }
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 6
+                        Label { text: qsTr("Likely precision") }
+                        CompactComboBox {
+                            id: likelyPrecision
+                            objectName: "duplicateLikelyPrecision"
+                            model: root.likelyPrecisionLabels
+                            currentIndex: Math.max(0, root.likelyPrecisionKeys.indexOf(root.duplicateSettings.likelyPrecision))
+                            enabled: likelyCheck.checked && !root.duplicateController.busy
+                        }
+                        Item { Layout.fillWidth: true }
+                    }
                     Label {
                         Layout.fillWidth: true
                         visible: visualCheck.checked
@@ -523,6 +540,19 @@ Item {
                         Layout.fillHeight: true
                         clip: true
                         model: root.duplicateController.model
+                        activeFocusOnTab: true
+                        keyNavigationEnabled: false
+                        function moveSelection(step) {
+                            var row = model.rowOf(root.family.key || root.details.key || "")
+                            var next = row < 0 ? 0 : row + step
+                            if (next >= count) model.loadMore()
+                            if (count === 0) return
+                            next = Math.max(0, Math.min(next, count - 1))
+                            if (next !== row)
+                                root.duplicateController.selectFamily(model.groupKeyAt(next))
+                        }
+                        Keys.onUpPressed: moveSelection(-1)
+                        Keys.onDownPressed: moveSelection(1)
                         ScrollBar.vertical: ScrollBar {}
                         onAtYEndChanged: if (atYEnd && count > 0) root.duplicateController.model.loadMore()
                         delegate: ItemDelegate {
@@ -624,7 +654,10 @@ Item {
                                     Item { Layout.fillHeight: true }
                                 }
                             }
-                            onClicked: root.duplicateController.selectFamily(groupKey)
+                            onClicked: {
+                                root.duplicateController.selectFamily(groupKey)
+                                groups.forceActiveFocus()
+                            }
                         }
                     }
                 }

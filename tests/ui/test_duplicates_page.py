@@ -18,10 +18,12 @@ from exif_turbo.data.duplicate_review_repository import (
 from exif_turbo.data.image_index_repository import ImageIndexRepository
 from exif_turbo.data.indexed_folder_repository import IndexedFolderRepository
 from exif_turbo.models.duplicate_evidence import VisualPairEvidence
+from exif_turbo.indexing.perceptual_hash import PERCEPTUAL_HASH_VERSION
 from exif_turbo.ui.models.settings_model import SettingsModel
 from exif_turbo.ui.view_models import duplicate_controller
 from exif_turbo.ui.view_models.duplicate_controller import DuplicateController
 from tests.ui.test_recycle_bin_page import _PreviewProvider, _wheel
+from tests.conftest import seed_content_hashes
 
 
 class _Folders(QObject):
@@ -101,6 +103,79 @@ def test_duplicates_page_detection_labels_align_with_controls(
         ).y()
     window.close()
     page.deleteLater()
+
+
+def test_duplicates_page_likely_precision_changes_scan_threshold_and_persists(
+    tmp_path: Path, qtbot: QtBot,
+) -> None:
+    # Arrange
+    db_path = tmp_path / "index.db"
+    images = ImageIndexRepository(db_path, key="")
+    folders = IndexedFolderRepository(db_path, key="")
+    folder = folders.add(str(tmp_path))
+    reviews = DuplicateReviewRepository(images)
+    for name, value in (("a", 0), ("b", (1 << 6) - 1), ("c", (1 << 10) - 1)):
+        path = tmp_path / f"{name}.jpg"
+        content = name.encode()
+        path.write_bytes(content)
+        images.upsert_image(str(path), path.name, 0, len(content), {}, "", folder_id=folder.id)
+        seed_content_hashes(images, [path])
+        reviews.save_perceptual_hash(
+            str(path), hashlib.sha256(content).hexdigest(), value, PERCEPTUAL_HASH_VERSION,
+        )
+    settings_path = tmp_path / "settings.json"
+    settings = SettingsModel(settings_path)
+    options = json.loads(settings.duplicateSettingsJson)
+    options["exact"] = False
+    settings.setDuplicateSettings(json.dumps(options))
+    controller = DuplicateController(db_path, settings, is_other_busy=lambda: False)
+    controller.attach(images, folders, "")
+    app_controller = _Folders(tmp_path)
+    engine = QQmlEngine()
+    engine.addImageProvider("preview", _PreviewProvider())
+    component = QQmlComponent(engine, QUrl.fromLocalFile(str(
+        Path(__file__).resolve().parents[2]
+        / "src" / "exif_turbo" / "ui" / "qml" / "DuplicatesPage.qml"
+    )))
+    page = component.createWithInitialProperties({
+        "duplicateController": controller, "appController": app_controller,
+        "appSettings": settings,
+    })
+    assert isinstance(page, QQuickItem), [error.toString() for error in component.errors()]
+    window = QQuickWindow()
+    window.resize(1100, 850)
+    page.setParentItem(window.contentItem())
+    page.setSize(window.size())
+    window.show()
+    precision = page.findChild(QObject, "duplicateLikelyPrecision")
+    scan = page.findChild(QObject, "duplicateScanButton")
+    assert precision is not None and scan is not None
+    assert precision.property("currentIndex") == 1
+
+    # Act / Assert
+    for index, (level, distance, expected_pairs) in enumerate((
+        ("strict", 4, 1), ("balanced", 8, 2), ("broad", 12, 3),
+    )):
+        precision.setProperty("currentIndex", index)
+        with qtbot.waitSignal(controller.operationCompleted, timeout=10000) as completed:
+            assert QMetaObject.invokeMethod(scan, "click")
+        qtbot.waitUntil(lambda: not controller.busy)
+        result = completed.args[0]
+        assert not result.issues
+        assert len(result.groups) == expected_pairs
+        assert json.loads(result.scope_key)["maximum_distance"] == distance
+        assert SettingsModel(settings_path).duplicate_settings.likely_precision == level
+        assert settings.duplicate_settings.minimum_similarity == 0.90
+    options = json.loads(settings.duplicateSettingsJson)
+    options["exact"] = True
+    options["likely"] = False
+    settings.setDuplicateSettings(json.dumps(options))
+    qtbot.waitUntil(lambda: not precision.property("enabled"))
+    window.close()
+    page.deleteLater()
+    controller.detach()
+    folders.close()
+    images.close()
 
 
 def test_duplicates_page_shows_error_report_link_and_opens_default_editor(
@@ -268,6 +343,90 @@ def test_duplicates_page_keeps_reference_and_reviews_other_group_images_individu
     images.close()
 
 
+def test_duplicates_page_arrow_keys_select_visible_results_and_keep_details_in_sync(
+    tmp_path: Path, qtbot: QtBot,
+) -> None:
+    # Arrange
+    db_path = tmp_path / "index.db"
+    images = ImageIndexRepository(db_path, key="")
+    folders = IndexedFolderRepository(db_path, key="")
+    reviews = DuplicateReviewRepository(images)
+    groups: list[SavedReviewGroup] = []
+    for number, match_type in enumerate(("exact", "likely", "exact")):
+        members = []
+        for suffix in ("a", "b"):
+            path = tmp_path / f"{number}{suffix}.jpg"
+            content = str(number).encode()
+            path.write_bytes(content)
+            images.upsert_image(str(path), path.name, 0, len(content), {}, "")
+            seed_content_hashes(images, [path])
+            members.append(ReviewFile(str(path), hashlib.sha256(content).hexdigest(), None))
+        review = reviews.get_or_create(match_type, members, members[0].path)
+        groups.append(SavedReviewGroup(review, tuple(members)))
+    controller = DuplicateController(db_path, None, is_other_busy=lambda: False)
+    controller.attach(images, folders, "")
+    controller.model.set_groups(groups)
+    settings = SettingsModel(tmp_path / "settings.json")
+    app_controller = _Folders(tmp_path)
+    engine = QQmlEngine()
+    engine.addImageProvider("preview", _PreviewProvider())
+    component = QQmlComponent(engine, QUrl.fromLocalFile(str(
+        Path(__file__).resolve().parents[2]
+        / "src" / "exif_turbo" / "ui" / "qml" / "DuplicatesPage.qml"
+    )))
+    page = component.createWithInitialProperties({
+        "duplicateController": controller, "appController": app_controller,
+        "appSettings": settings,
+    })
+    assert isinstance(page, QQuickItem), [error.toString() for error in component.errors()]
+    window = QQuickWindow()
+    window.resize(1100, 850)
+    page.setParentItem(window.contentItem())
+    page.setSize(window.size())
+    window.show()
+    result_list = page.findChild(QQuickItem, "duplicateGroupList")
+    assert result_list is not None
+    first_card = lambda: _find_visual_item(page, "duplicateGroup-" + groups[0].review.key)
+    qtbot.waitUntil(lambda: first_card() is not None)
+    card = first_card()
+    assert card is not None
+    qtbot.waitUntil(lambda: card.width() > 0 and card.height() > 0)
+
+    def selected_key() -> str:
+        return json.loads(controller.selectedGroupJson).get("key", "")
+
+    def press(key: Qt.Key, expected: str) -> None:
+        QTest.keyClick(window, key)
+        qtbot.waitUntil(lambda: selected_key() == expected)
+        assert result_list.property("currentIndex") == controller.model.rowOf(expected)
+
+    # Act / Assert
+    QTest.mouseClick(window, Qt.LeftButton, pos=card.mapToScene(
+        QPointF(card.width() / 2, card.height() / 2),
+    ).toPoint())
+    qtbot.waitUntil(result_list.hasActiveFocus)
+    assert selected_key() == groups[0].review.key
+    press(Qt.Key_Down, groups[1].review.key)
+    press(Qt.Key_Down, groups[2].review.key)
+    press(Qt.Key_Down, groups[2].review.key)
+    press(Qt.Key_Up, groups[1].review.key)
+    press(Qt.Key_Up, groups[0].review.key)
+    press(Qt.Key_Up, groups[0].review.key)
+    controller.selectGroup(groups[2].review.key)
+    press(Qt.Key_Up, groups[1].review.key)
+    controller.model.setFilter("exact", False)
+    press(Qt.Key_Down, groups[0].review.key)
+    press(Qt.Key_Down, groups[2].review.key)
+    controller.model.setFilter("visual", False)
+    press(Qt.Key_Up, "")
+    press(Qt.Key_Down, "")
+    window.close()
+    page.deleteLater()
+    controller.detach()
+    folders.close()
+    images.close()
+
+
 def test_duplicates_page_confirms_and_applies_reviewed_group(
     tmp_path: Path, qtbot: QtBot,
 ) -> None:
@@ -280,6 +439,7 @@ def test_duplicates_page_confirms_and_applies_reviewed_group(
         path = tmp_path / name
         path.write_bytes(b"identical")
         images.upsert_image(str(path), name, 0, 9, {}, "", folder_id=folder.id)
+        seed_content_hashes(images, [path])
     settings = SettingsModel(tmp_path / "settings.json")
     options = json.loads(settings.duplicateSettingsJson)
     options["likely"] = False
@@ -350,6 +510,7 @@ def test_duplicates_page_choice_buttons_change_only_their_own_file(
         path = tmp_path / name
         path.write_bytes(b"identical")
         images.upsert_image(str(path), name, 0, 9, {}, "", folder_id=folder.id)
+        seed_content_hashes(images, [path])
     settings = SettingsModel(tmp_path / "settings.json")
     options = json.loads(settings.duplicateSettingsJson)
     options["likely"] = False
@@ -475,6 +636,7 @@ def test_duplicates_page_zoom_and_pan_preserve_linked_comparison(
              "ExifIFD:DateTimeOriginal": "2026:12:04 01:02:03"},
             "", folder_id=folder.id,
         )
+        seed_content_hashes(images, [path])
     settings = SettingsModel(tmp_path / "settings.json")
     options = json.loads(settings.duplicateSettingsJson)
     options["likely"] = False
@@ -628,6 +790,7 @@ def test_duplicates_page_set_mode_scans_only_set_members(
         path = tmp_path / name
         path.write_bytes(b"identical")
         images.upsert_image(str(path), name, 0, 9, {}, "", folder_id=folder.id)
+        seed_content_hashes(images, [path])
     holiday = images.create_image_set("Holiday")
     images.add_images_to_set(holiday, [str(tmp_path / "first.jpg"), str(tmp_path / "third.jpg")])
     trip = images.create_image_set("Trip")
@@ -712,6 +875,7 @@ def test_duplicates_page_reset_review_clears_all_group_decisions(
         path = tmp_path / name
         path.write_bytes(content)
         images.upsert_image(str(path), name, 0, len(content), {}, "", folder_id=folder.id)
+        seed_content_hashes(images, [path])
     settings = SettingsModel(tmp_path / "settings.json")
     options = json.loads(settings.duplicateSettingsJson)
     options["likely"] = False

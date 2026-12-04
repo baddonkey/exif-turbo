@@ -19,6 +19,7 @@ def test_duplicate_settings_save_and_reload_per_database(tmp_path: Path) -> None
         "scopeSets": [3, 1],
         "visual": True,
         "visualPrecision": "broad",
+        "likelyPrecision": "strict",
         "preferredFolder": str(tmp_path / "Originals"),
         "retentionDays": 90,
         "nearestNeighbors": 23,
@@ -33,6 +34,7 @@ def test_duplicate_settings_save_and_reload_per_database(tmp_path: Path) -> None
     assert json.loads(reloaded.duplicateSettingsJson) == values
     assert reloaded.duplicate_settings.retention_days == 90
     assert reloaded.duplicate_settings.nearest_neighbors == 23
+    assert reloaded.duplicate_settings.likely_precision == "strict"
 
 
 def test_duplicate_settings_visual_precision_levels_map_to_similarity(tmp_path: Path) -> None:

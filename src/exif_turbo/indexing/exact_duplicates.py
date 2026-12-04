@@ -112,19 +112,12 @@ def find_exact_duplicates(
     on_progress: Callable[[int, int], None] | None = None,
     on_group: Callable[[ExactDuplicateGroup], None] | None = None,
     on_size_progress: Callable[[int, int], None] | None = None,
-    cached_hash: Callable[[ExactMatch], str | None] | None = None,
-    on_hash: Callable[[ExactMatch, str], None] | None = None,
 ) -> ExactDuplicateScan:
     """Find byte-identical files without modifying them.
 
     Only complete size buckets produce groups. File identities are snapshots,
     not authorization to modify a file; callers must revalidate its full
     content before use. Windows ctime is not a reliable change timestamp.
-
-    ``cached_hash`` may return a previously computed digest for a candidate;
-    the caller is responsible for validating that the cached digest still
-    matches the candidate's identity. ``on_hash`` reports every digest this
-    scan computed itself, so callers can persist them for later reuse.
     """
     canceled = cancel_check or (lambda: False)
     buckets: dict[int, list[ExactMatch]] = defaultdict(list)
@@ -162,18 +155,13 @@ def find_exact_duplicates(
     for bucket in candidates:
         by_hash: dict[str, list[ExactMatch]] = defaultdict(list)
         for member in bucket:
-            digest = cached_hash(member) if cached_hash is not None else None
-            if digest is None:
-                try:
-                    digest = _hash_file(member.path, member.identity, canceled)
-                except _ScanCanceled:
-                    return ExactDuplicateScan(tuple(groups), tuple(issues), True)
-                except (OSError, _FileChangedError) as exc:
-                    issues.append(ScanIssue(member.path, str(exc)))
-                else:
-                    if on_hash is not None:
-                        on_hash(member, digest)
-            if digest is not None:
+            try:
+                digest = _hash_file(member.path, member.identity, canceled)
+            except _ScanCanceled:
+                return ExactDuplicateScan(tuple(groups), tuple(issues), True)
+            except (OSError, _FileChangedError) as exc:
+                issues.append(ScanIssue(member.path, str(exc)))
+            else:
                 by_hash[digest].append(member)
             done += 1
             if on_progress is not None:

@@ -25,6 +25,7 @@ from exif_turbo.ui.view_models import duplicate_controller
 from exif_turbo.ui.view_models.duplicate_controller import DuplicateController
 from exif_turbo.ui.workers.duplicate_worker import DuplicateApplyWorker, DuplicateScanWorker
 from exif_turbo.utils.thumb_cache import thumb_cache_name_from_stamp
+from tests.conftest import seed_content_hashes
 
 
 def test_duplicate_controller_kept_reference_resolves_chain_with_individual_choices(
@@ -41,6 +42,7 @@ def test_duplicate_controller_kept_reference_resolves_chain_with_individual_choi
         content = name.encode()
         path.write_bytes(content)
         images.upsert_image(str(path), path.name, 0, len(content), {}, "")
+        seed_content_hashes(images, [path])
         members.append(ReviewFile(str(path), hashlib.sha256(content).hexdigest(), None))
     ab = reviews.get_or_create("visual", members[:2], members[0].path)
     bc = reviews.get_or_create("likely", members[1:], members[1].path)
@@ -210,6 +212,7 @@ def test_duplicate_controller_family_withdrawn_plan_stays_withdrawn_after_reopen
         path = tmp_path / f"{name}.jpg"
         path.write_bytes(name.encode())
         images.upsert_image(str(path), path.name, 0, 1, {}, "")
+        seed_content_hashes(images, [path])
         members.append(ReviewFile(str(path), hashlib.sha256(name.encode()).hexdigest(), None))
     groups = [
         SavedReviewGroup(reviews.get_or_create("visual", pair, pair[0].path), tuple(pair))
@@ -253,6 +256,7 @@ def test_duplicate_controller_switching_groups_keeps_each_reference(tmp_path: Pa
         path = tmp_path / f"{name}.jpg"
         path.write_bytes(name.encode())
         images.upsert_image(str(path), path.name, 0, 1, {}, "")
+        seed_content_hashes(images, [path])
         members.append(ReviewFile(str(path), hashlib.sha256(name.encode()).hexdigest(), None))
     groups = [
         SavedReviewGroup(reviews.get_or_create("visual", pair, pair[0].path), tuple(pair))
@@ -294,6 +298,7 @@ def test_duplicate_controller_regrouping_does_not_restore_superseded_pair_remova
         path = tmp_path / f"{name}.jpg"
         path.write_bytes(name.encode())
         images.upsert_image(str(path), path.name, 0, 1, {}, "")
+        seed_content_hashes(images, [path])
         members.append(ReviewFile(str(path), hashlib.sha256(name.encode()).hexdigest(), None))
     groups = []
     for pair in (members[:2], members[1:]):
@@ -349,6 +354,7 @@ def test_duplicate_controller_scans_scope_and_applies_confirmed_review(
         path = root / "photo.jpg"
         path.write_bytes(b"identical")
         images.upsert_image(str(path), path.name, 0, 9, {}, "", folder_id=folder.id)
+        seed_content_hashes(images, [path])
         roots.append(root)
         paths.append(path)
     settings = SettingsModel(tmp_path / "settings.json")
@@ -415,6 +421,7 @@ def test_duplicate_controller_finishing_group_selects_next_group(
         path = tmp_path / name
         path.write_bytes(content)
         images.upsert_image(str(path), name, 0, len(content), {}, "", folder_id=folder.id)
+        seed_content_hashes(images, [path])
     settings = SettingsModel(tmp_path / "settings.json")
     options = json.loads(settings.duplicateSettingsJson)
     options["likely"] = False
@@ -496,6 +503,7 @@ def test_duplicate_controller_ai_disabled_scans_exact_and_reports_skipped_visual
         path = tmp_path / name
         path.write_bytes(b"identical")
         images.upsert_image(str(path), name, 0, 9, {}, "", folder_id=folder.id)
+        seed_content_hashes(images, [path])
     settings = SettingsModel(tmp_path / "settings.json")
     options = json.loads(settings.duplicateSettingsJson)
     options.update({"likely": False, "visual": True})
@@ -659,6 +667,7 @@ def test_duplicate_controller_retries_interrupted_reviewed_removal(
     for path in (keeper, target):
         path.write_bytes(b"identical")
         images.upsert_image(str(path), path.name, 0, 9, {}, "", folder_id=folder.id)
+        seed_content_hashes(images, [path])
     settings = SettingsModel(tmp_path / "settings.json")
     options = json.loads(settings.duplicateSettingsJson)
     options["likely"] = False
@@ -714,6 +723,7 @@ def test_duplicate_controller_scan_progress_reports_steps_and_found_groups(
         path = tmp_path / name
         path.write_bytes(content)
         images.upsert_image(str(path), name, 0, len(content), {}, "", folder_id=folder.id)
+        seed_content_hashes(images, [path])
     controller = DuplicateController(
         db_path, SettingsModel(tmp_path / "settings.json"), is_other_busy=lambda: False,
     )

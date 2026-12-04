@@ -18,6 +18,8 @@ def test_duplicate_settings_legacy_data_uses_five_nearest_neighbors() -> None:
     # Assert
     assert settings.nearest_neighbors == 5
     assert settings.to_dict()["nearestNeighbors"] == 5
+    assert settings.likely_precision == "balanced"
+    assert settings.maximum_distance == 8
 
 
 def test_duplicate_settings_round_trip_preserves_nearest_neighbors() -> None:
@@ -30,6 +32,24 @@ def test_duplicate_settings_round_trip_preserves_nearest_neighbors() -> None:
     # Assert
     assert restored == settings
     assert restored.to_dict()["nearestNeighbors"] == 17
+
+
+@pytest.mark.parametrize("precision", ["strict", "balanced", "broad"])
+def test_duplicate_settings_likely_precision_round_trip_preserves_selection(precision: str) -> None:
+    # Arrange / Act
+    settings = DuplicateSettings.from_dict({"likelyPrecision": precision})
+    restored = DuplicateSettings.from_dict(settings.to_dict())
+
+    # Assert
+    assert restored == settings
+    assert restored.likely_precision == precision
+
+
+@pytest.mark.parametrize("invalid", ["unknown", None, True, [], {}])
+def test_duplicate_settings_invalid_likely_precision_is_rejected(invalid: object) -> None:
+    # Arrange / Act / Assert
+    with pytest.raises(ValueError, match="Likely precision"):
+        DuplicateSettings.from_dict({"likelyPrecision": invalid})
 
 
 @pytest.mark.parametrize("value", [1, 1000])

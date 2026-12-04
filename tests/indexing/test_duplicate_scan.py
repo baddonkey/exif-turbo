@@ -18,9 +18,13 @@ from exif_turbo.indexing.duplicate_scan import DuplicateScanService
 from exif_turbo.indexing import duplicate_scan
 from exif_turbo.indexing.exact_duplicates import FileIdentity
 from exif_turbo.indexing.exact_duplicates import fingerprint_file
-from exif_turbo.indexing.perceptual_hash import PERCEPTUAL_HASH_VERSION, PerceptualHash, perceptual_hash
+from exif_turbo.indexing.perceptual_hash import (
+    PERCEPTUAL_HASH_VERSION, PerceptualHash, perceptual_hash, perceptual_hash_image,
+)
 from exif_turbo.models.ai_model_profile import DEFAULT_AI_MODEL_PROFILE
 from exif_turbo.utils.preview_cache import CachedPreviewReader, preview_cache_name_from_stamp, preview_dir
+from exif_turbo.utils.thumb_cache import thumb_cache_name_from_stamp
+from tests.conftest import seed_content_hashes
 
 
 @pytest.fixture
@@ -38,6 +42,7 @@ def native_visual_library(tmp_path: Path) -> Iterator[
     for path in paths:
         path.write_bytes(path.stem.encode())
         images.upsert_image(str(path), path.name, 0, 1, {}, "", folder_id=folder.id)
+        seed_content_hashes(images, [path])
     backend = AiVec1Repository(db_path, "duplicates-test-password", Path(extension))
     backend.load()
     vectors = np.zeros((3, DEFAULT_AI_MODEL_PROFILE.dimension), dtype=np.float32)
@@ -170,6 +175,7 @@ def test_scan_selected_folders_compares_across_scope_and_persists_groups(tmp_pat
         path = folder / f"{name}.jpg"
         path.write_bytes(b"identical")
         images.upsert_image(str(path), path.name, 0, 9, {}, "", folder_id=record.id)
+        seed_content_hashes(images, [path])
         folder_records.append(record)
         paths.append(path)
     reviews = DuplicateReviewRepository(images)
@@ -207,6 +213,7 @@ def test_scan_all_folders_includes_remaining_folder(tmp_path: Path) -> None:
         path = folder / "photo.jpg"
         path.write_bytes(b"identical")
         images.upsert_image(str(path), path.name, 0, 9, {}, "", folder_id=record.id)
+        seed_content_hashes(images, [path])
         paths.append(str(path))
     service = DuplicateScanService(images, folders, DuplicateReviewRepository(images))
 
@@ -236,6 +243,7 @@ def test_scan_set_filter_limits_scope_to_set_members_in_selected_folders(tmp_pat
             path = folder / f"{stem}.jpg"
             path.write_bytes(b"identical")
             images.upsert_image(str(path), path.name, 0, 9, {}, "", folder_id=record.id)
+            seed_content_hashes(images, [path])
             paths.append(path)
     first = images.create_image_set("First")
     second = images.create_image_set("Second")
@@ -304,6 +312,7 @@ def test_scan_preferred_folder_suggests_reference_without_overriding_review(tmp_
         path = folder / "photo.jpg"
         path.write_bytes(b"identical")
         images.upsert_image(str(path), path.name, 0, 9, {}, "", folder_id=record.id)
+        seed_content_hashes(images, [path])
         paths.append(path)
     reviews = DuplicateReviewRepository(images)
     service = DuplicateScanService(images, folders, reviews)
@@ -331,6 +340,7 @@ def test_scan_cancellation_persists_completed_groups_and_canceled_state(tmp_path
         path = tmp_path / name
         path.write_bytes(b"same")
         images.upsert_image(str(path), path.name, 0, 4, {}, "", folder_id=record.id)
+        seed_content_hashes(images, [path])
     reviews = DuplicateReviewRepository(images)
     groups: list[SavedReviewGroup] = []
 
@@ -359,6 +369,7 @@ def test_scan_perceptual_cache_reuses_unchanged_files_and_invalidates_rewrites(
     for path in paths:
         path.write_bytes(b"image")
         images.upsert_image(str(path), path.name, 0, 5, {}, "", folder_id=folder.id)
+        seed_content_hashes(images, [path])
     calls: list[Path] = []
 
     def fake_hash(path: Path, **_kwargs: object) -> PerceptualHash:
@@ -374,6 +385,7 @@ def test_scan_perceptual_cache_reuses_unchanged_files_and_invalidates_rewrites(
     # behind a restored mtime is intentionally trusted until apply re-reads.
     paths[1].write_bytes(b"other")
     os.utime(paths[1], ns=(original.st_atime_ns, original.st_mtime_ns + 1_000_000_000))
+    seed_content_hashes(images, [paths[1]])
     calls.clear()
 
     # Act
@@ -395,6 +407,7 @@ def test_reload_changed_review_marks_group_stale_after_restart(tmp_path: Path) -
     for path in paths:
         path.write_bytes(b"image")
         images.upsert_image(str(path), path.name, 0, 5, {}, "", folder_id=folder.id)
+        seed_content_hashes(images, [path])
     reviews = DuplicateReviewRepository(images)
     service = DuplicateScanService(images, folders, reviews)
     result = service.scan(likely=False)
@@ -429,6 +442,7 @@ def test_reload_removed_index_row_marks_review_stale(tmp_path: Path) -> None:
         path = tmp_path / name
         path.write_bytes(b"image")
         images.upsert_image(str(path), name, 0, 5, {}, "", folder_id=folder.id)
+        seed_content_hashes(images, [path])
     service = DuplicateScanService(images, folders, DuplicateReviewRepository(images))
     result = service.scan(likely=False)
     images.clear_all_rows()
@@ -468,6 +482,7 @@ def test_scan_perceptual_hash_uses_cached_preview_only_while_indexed_stamp_match
     images.upsert_image(str(current), current.name, current_info.st_mtime, current_info.st_size, {}, "",
                         folder_id=folder.id)
     images.upsert_image(str(outdated), outdated.name, 1.0, outdated.stat().st_size, {}, "", folder_id=folder.id)
+    seed_content_hashes(images, [current, outdated])
     for path, mtime in ((current, current_info.st_mtime), (outdated, 1.0)):
         name = preview_cache_name_from_stamp(str(path), mtime, path.stat().st_size)
         _gradient((512, 384), flipped=True).save(preview_dir(cache_dir) / name, "JPEG", quality=95)
@@ -477,7 +492,7 @@ def test_scan_perceptual_hash_uses_cached_preview_only_while_indexed_stamp_match
     )
 
     # Act
-    service.scan(exact=False)
+    result = service.scan(exact=False)
 
     # Assert
     def saved(path: Path) -> int | None:
@@ -486,13 +501,99 @@ def test_scan_perceptual_hash_uses_cached_preview_only_while_indexed_stamp_match
         )
 
     original = perceptual_hash(outdated).value
-    assert saved(outdated) == original
+    assert saved(outdated) is None
     assert saved(current) is not None and saved(current) != original
+    assert [issue.path for issue in result.issues] == [outdated]
     images.close()
     folders.close()
 
 
-def test_scan_perceptual_hash_miss_reads_each_file_once(
+@pytest.mark.parametrize("preview_state", ["present", "missing", "corrupt"])
+def test_likely_scan_prefers_preview_then_thumbnail_without_decoding_original(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, preview_state: str,
+) -> None:
+    # Arrange
+    db_path = tmp_path / "index.db"
+    images = ImageIndexRepository(db_path, key="")
+    folders = IndexedFolderRepository(db_path, key="")
+    folder = folders.add(str(tmp_path))
+    path = tmp_path / "photo.jpg"
+    path.write_bytes(b"original must not be decoded")
+    info = path.stat()
+    images.upsert_image(str(path), path.name, info.st_mtime, info.st_size, {}, "", folder_id=folder.id)
+    seed_content_hashes(images, [path])
+    cache_dir = tmp_path / "cache"
+    preview_dir(cache_dir).mkdir(parents=True)
+    preview_path = preview_dir(cache_dir) / preview_cache_name_from_stamp(
+        str(path), info.st_mtime, info.st_size,
+    )
+    if preview_state == "present":
+        _gradient((256, 192)).save(preview_path, "PNG")
+    elif preview_state == "corrupt":
+        preview_path.write_bytes(b"corrupt preview")
+    _gradient((16, 16), flipped=True).save(
+        cache_dir / thumb_cache_name_from_stamp(str(path), info.st_mtime, info.st_size),
+    )
+    expected_image = _gradient((256, 192)) if preview_state == "present" else _gradient((16, 16), flipped=True)
+    with expected_image:
+        expected = perceptual_hash_image(expected_image)
+    real_open = Image.open
+
+    def cached_only_open(fp: object, *args: object, **kwargs: object) -> Image.Image:
+        assert fp != path and fp != str(path), "Original image was decoded"
+        return real_open(fp, *args, **kwargs)  # type: ignore[arg-type]
+
+    monkeypatch.setattr(Image, "open", cached_only_open)
+    reviews = DuplicateReviewRepository(images)
+    service = DuplicateScanService(
+        images, folders, reviews, preview_reader=CachedPreviewReader(cache_dir, ""),
+    )
+
+    # Act
+    result = service.scan(exact=False)
+
+    # Assert
+    assert not result.issues
+    assert reviews.get_perceptual_hash(
+        str(path), hashlib.sha256(b"original must not be decoded").hexdigest(),
+        PERCEPTUAL_HASH_VERSION,
+    ) == expected
+    folders.close()
+    images.close()
+
+
+def test_exact_scan_missing_fingerprints_reports_skips_without_reading_or_writing_hashes(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # Arrange
+    db_path = tmp_path / "index.db"
+    images = ImageIndexRepository(db_path, key="")
+    folders = IndexedFolderRepository(db_path, key="")
+    folder = folders.add(str(tmp_path))
+    for name in ("first.jpg", "second.jpg"):
+        path = tmp_path / name
+        path.write_bytes(b"identical")
+        images.upsert_image(str(path), name, 0, 9, {}, "", folder_id=folder.id)
+
+    def reject_read(*args: object, **kwargs: object) -> None:
+        pytest.fail("Duplicate scan read an original")
+
+    monkeypatch.setattr(Path, "open", reject_read)
+    reviews = DuplicateReviewRepository(images)
+
+    # Act
+    result = DuplicateScanService(images, folders, reviews).scan(likely=False)
+
+    # Assert
+    assert not result.groups and not result.canceled
+    assert len(result.issues) == 1 and "2 file(s) skipped" in result.issues[0].message
+    assert reviews.scan_metadata(result.scan_id)["unhashed_files"] == 2
+    assert not images.get_content_hashes([str(tmp_path / name) for name in ("first.jpg", "second.jpg")])
+    folders.close()
+    images.close()
+
+
+def test_scan_perceptual_hash_miss_never_fingerprints_originals(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     # Arrange
@@ -504,6 +605,7 @@ def test_scan_perceptual_hash_miss_reads_each_file_once(
     for path in paths:
         path.write_bytes(b"image")
         images.upsert_image(str(path), path.name, 0, 5, {}, "", folder_id=folder.id)
+        seed_content_hashes(images, [path])
     reads: list[Path] = []
 
     def counting_fingerprint(path: Path, **kwargs: object) -> tuple[FileIdentity, str]:
@@ -522,7 +624,7 @@ def test_scan_perceptual_hash_miss_reads_each_file_once(
     result = service.scan(exact=False)
 
     # Assert
-    assert sorted(reads) == sorted(paths)
+    assert not reads
     assert not result.issues
     images.close()
     folders.close()
@@ -539,6 +641,7 @@ def test_scan_perceptual_hash_file_changed_during_hash_is_reported(
     path = tmp_path / "photo.jpg"
     path.write_bytes(b"image")
     images.upsert_image(str(path), path.name, 0, 5, {}, "", folder_id=folder.id)
+    seed_content_hashes(images, [path])
     reviews = DuplicateReviewRepository(images)
 
     def rewriting_hash(target: Path, **_kwargs: object) -> PerceptualHash:
@@ -561,7 +664,7 @@ def test_scan_perceptual_hash_file_changed_during_hash_is_reported(
     folders.close()
 
 
-def test_scan_likely_undecodable_image_is_reported_without_failing_scan(tmp_path: Path) -> None:
+def test_scan_likely_missing_derivative_is_reported_without_failing_scan(tmp_path: Path) -> None:
     # Arrange
     db_path = tmp_path / "index.db"
     images = ImageIndexRepository(db_path, key="")
@@ -570,9 +673,20 @@ def test_scan_likely_undecodable_image_is_reported_without_failing_scan(tmp_path
     broken, good = tmp_path / "broken.jpg", tmp_path / "good.png"
     broken.write_bytes(b"not an image")
     _gradient((64, 48)).save(good)
+    cache_dir = tmp_path / "cache"
+    cache_dir.mkdir()
     for path in (broken, good):
-        images.upsert_image(str(path), path.name, 0, path.stat().st_size, {}, "", folder_id=folder.id)
-    service = DuplicateScanService(images, folders, DuplicateReviewRepository(images))
+        info = path.stat()
+        images.upsert_image(str(path), path.name, info.st_mtime, info.st_size, {}, "", folder_id=folder.id)
+        seed_content_hashes(images, [path])
+    info = good.stat()
+    _gradient((64, 48)).save(cache_dir / thumb_cache_name_from_stamp(
+        str(good), info.st_mtime, info.st_size,
+    ))
+    service = DuplicateScanService(
+        images, folders, DuplicateReviewRepository(images),
+        preview_reader=CachedPreviewReader(cache_dir, ""),
+    )
 
     # Act
     result = service.scan(exact=False)
@@ -580,11 +694,12 @@ def test_scan_likely_undecodable_image_is_reported_without_failing_scan(tmp_path
     # Assert
     assert not result.canceled
     assert [issue.path for issue in result.issues] == [broken]
+    assert "No cached preview or thumbnail" in result.issues[0].message
     images.close()
     folders.close()
 
 
-def test_exact_scan_reuses_stored_hashes_and_rehashes_changed_files(tmp_path: Path) -> None:
+def test_exact_scan_uses_stored_hashes_and_skips_changed_files(tmp_path: Path) -> None:
     # Arrange
     db_path = tmp_path / "index.db"
     images = ImageIndexRepository(db_path, key="")
@@ -594,6 +709,7 @@ def test_exact_scan_reuses_stored_hashes_and_rehashes_changed_files(tmp_path: Pa
     for path in (first, second):
         path.write_bytes(b"identical")
         images.upsert_image(str(path), path.name, 0, 9, {}, "", folder_id=folder.id)
+        seed_content_hashes(images, [path])
     identity = FileIdentity.from_stat(first.lstat())
     service = DuplicateScanService(images, folders, DuplicateReviewRepository(images))
 
@@ -604,10 +720,10 @@ def test_exact_scan_reuses_stored_hashes_and_rehashes_changed_files(tmp_path: Pa
     # corrupting it makes the byte-identical pair invisible to the next scan.
     images.set_content_hashes([(str(first), "0" * 64, identity.size, identity.mtime_ns)])
     trusted = service.scan(folder_ids=[], likely=False)
-    # Touching the file invalidates the stored identity and forces a re-hash.
+    # Touching the file invalidates the stored identity without re-hashing.
     changed_ns = identity.mtime_ns + 1_000_000_000
     os.utime(first, ns=(changed_ns, changed_ns))
-    rehashed = service.scan(folder_ids=[], likely=False)
+    changed = service.scan(folder_ids=[], likely=False)
 
     # Assert
     expected = hashlib.sha256(b"identical").hexdigest()
@@ -615,9 +731,10 @@ def test_exact_scan_reuses_stored_hashes_and_rehashes_changed_files(tmp_path: Pa
     assert stored[str(first)] == (expected, identity.size, identity.mtime_ns)
     assert stored[str(second)][0] == expected
     assert trusted.groups == ()
-    assert len(rehashed.groups) == 1
+    assert not changed.groups
+    assert len(changed.issues) == 1 and "1 file(s) skipped" in changed.issues[0].message
     assert images.get_content_hashes([str(first)])[str(first)] == (
-        expected, identity.size, first.lstat().st_mtime_ns,
+        "0" * 64, identity.size, identity.mtime_ns,
     )
     images.close()
     folders.close()
@@ -630,17 +747,26 @@ def test_likely_scan_trusts_stored_content_hash_for_cache_and_publish(tmp_path: 
     folders = IndexedFolderRepository(db_path, key="")
     folder = folders.add(str(tmp_path))
     paths = []
+    cache_dir = tmp_path / "cache"
+    cache_dir.mkdir()
     for name in ("one.jpg", "two.jpg"):
         path = tmp_path / name
         Image.new("RGB", (32, 32), "red").save(path, "JPEG")
-        images.upsert_image(str(path), name, 0, path.stat().st_size, {}, "", folder_id=folder.id)
+        info = path.stat()
+        images.upsert_image(str(path), name, info.st_mtime, info.st_size, {}, "", folder_id=folder.id)
+        seed_content_hashes(images, [path])
+        Image.new("RGB", (32, 32), "red").save(
+            cache_dir / thumb_cache_name_from_stamp(str(path), info.st_mtime, info.st_size),
+        )
         paths.append(path)
     reviews = DuplicateReviewRepository(images)
-    service = DuplicateScanService(images, folders, reviews)
+    service = DuplicateScanService(
+        images, folders, reviews, preview_reader=CachedPreviewReader(cache_dir, ""),
+    )
 
     # Act
     first = service.scan(exact=False, likely=True)
-    backfilled = images.get_content_hashes([str(path) for path in paths])
+    stored = images.get_content_hashes([str(path) for path in paths])
     sentinel = "e" * 64
     identity = FileIdentity.from_stat(paths[0].lstat())
     images.set_content_hashes([(str(paths[0]), sentinel, identity.size, identity.mtime_ns)])
@@ -650,7 +776,7 @@ def test_likely_scan_trusts_stored_content_hash_for_cache_and_publish(tmp_path: 
     # the perceptual cache is re-keyed under it and the published member records it.
     expected = hashlib.sha256(paths[0].read_bytes()).hexdigest()
     assert len(first.groups) == 1 and len(second.groups) == 1
-    assert backfilled[str(paths[0])][0] == expected
+    assert stored[str(paths[0])][0] == expected
     assert reviews.get_perceptual_hash(str(paths[0]), sentinel, PERCEPTUAL_HASH_VERSION) is not None
     members = {member.path: member.content_sha256 for member in second.groups[0].members}
     assert members[str(paths[0])] == sentinel
@@ -659,7 +785,7 @@ def test_likely_scan_trusts_stored_content_hash_for_cache_and_publish(tmp_path: 
     folders.close()
 
 
-def test_reload_trusts_stored_content_hash_and_rereads_after_identity_change(
+def test_reload_trusts_stored_content_hash_and_stays_stale_after_identity_change(
     tmp_path: Path,
 ) -> None:
     # Arrange
@@ -671,6 +797,7 @@ def test_reload_trusts_stored_content_hash_and_rereads_after_identity_change(
     for path in (first, second):
         path.write_bytes(b"identical")
         images.upsert_image(str(path), path.name, 0, 9, {}, "", folder_id=folder.id)
+        seed_content_hashes(images, [path])
     service = DuplicateScanService(images, folders, DuplicateReviewRepository(images))
     result = service.scan(folder_ids=[], likely=False)
 
@@ -682,15 +809,15 @@ def test_reload_trusts_stored_content_hash_and_rereads_after_identity_change(
     trusted = service.reload(result.scan_id)
     bumped = identity.mtime_ns + 1_000_000_000
     os.utime(first, ns=(bumped, bumped))
-    reread = service.reload(result.scan_id)
+    changed = service.reload(result.scan_id)
 
-    # Assert — the sentinel was believed without reading (stale), until the
-    # identity change forced a real read that matches the review again.
+    # Assert
     assert [group.stale for group in baseline.groups] == [False]
     assert [group.stale for group in trusted.groups] == [True]
-    assert [group.stale for group in reread.groups] == [False]
+    assert [group.stale for group in changed.groups] == [True]
+    assert "No current fingerprint" in changed.issues[0].message
     assert images.get_content_hashes([str(first)])[str(first)] == (
-        hashlib.sha256(b"identical").hexdigest(), identity.size, first.lstat().st_mtime_ns,
+        sentinel, identity.size, identity.mtime_ns,
     )
     images.close()
     folders.close()

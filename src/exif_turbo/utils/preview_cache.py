@@ -16,6 +16,7 @@ from pathlib import Path
 
 from PIL import Image
 
+from .thumb_cache import thumb_cache_name_from_stamp
 from .thumb_crypto import ThumbCrypto
 
 _log = logging.getLogger(__name__)
@@ -157,4 +158,24 @@ class CachedPreviewReader:
             return image
         except Exception as exc:  # noqa: BLE001 — any unreadable preview means "use the original"
             _log.debug("Cached preview unusable for %s: %s", path, exc)
+            return None
+
+    def load_thumb(self, path: str, mtime: float, size: int) -> Image.Image | None:
+        """Return the cached thumbnail for *path* at (*mtime*, *size*), or ``None``."""
+        name = thumb_cache_name_from_stamp(path, mtime, size)
+        target = self._cache_dir / (name[:-4] + ".enc" if self._key else name)
+        try:
+            data = target.read_bytes()
+        except OSError:
+            return None
+        try:
+            if self._key:
+                if self._crypto is None:
+                    self._crypto = ThumbCrypto(self._key, self._cache_dir)
+                data = self._crypto.decrypt(data)
+            image = Image.open(io.BytesIO(data))
+            image.load()
+            return image
+        except Exception as exc:  # noqa: BLE001 — unreadable thumb means "no thumb"
+            _log.debug("Cached thumbnail unusable for %s: %s", path, exc)
             return None

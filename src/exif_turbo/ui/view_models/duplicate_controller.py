@@ -330,6 +330,7 @@ class DuplicateController(QObject):
                 folder_ids=[by_path[path] for path in requested] if requested else None,
                 set_ids=[int(item) for item in requested_sets if isinstance(item, (int, float))],
                 exact=settings.exact, likely=settings.likely, visual=visual,
+                maximum_distance=settings.maximum_distance,
                 minimum_similarity=settings.minimum_similarity,
                 nearest_neighbors=settings.nearest_neighbors,
                 preferred_folder=settings.preferred_folder,

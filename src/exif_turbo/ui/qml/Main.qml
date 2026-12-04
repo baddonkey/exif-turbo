@@ -46,8 +46,10 @@ ApplicationWindow {
     // Guarded: settingsModel becomes null while the app shuts down.
     readonly property var duplicateSettings: settingsModel
         ? JSON.parse(settingsModel.duplicateSettingsJson)
-        : ({ scopeMode: "folders", scopePaths: [], scopeSets: [], exact: true, likely: true, visual: false, visualPrecision: "close", preferredFolder: "", retentionDays: 30, nearestNeighbors: 5 })
+        : ({ scopeMode: "folders", scopePaths: [], scopeSets: [], exact: true, likely: true, likelyPrecision: "balanced", visual: false, visualPrecision: "close", preferredFolder: "", retentionDays: 30, nearestNeighbors: 5 })
     readonly property string duplicateSettingsError: settingsModel ? settingsModel.duplicateSettingsError : ""
+    readonly property var likelyPrecisionKeys: ["strict", "balanced", "broad"]
+    readonly property var likelyPrecisionLabels: [qsTr("Strict"), qsTr("Balanced"), qsTr("Broad")]
     // Strictest first; keys must match VISUAL_PRECISION_SIMILARITY in duplicate_settings.py.
     readonly property var visualPrecisionKeys: [
         "ultra_strict", "extra_strict", "identical", "very_strict", "strict",
@@ -4319,6 +4321,13 @@ ApplicationWindow {
                                 root._setDuplicateSetting("likely", checked)
                                 checked = Qt.binding(function() { return root.duplicateSettings.likely })
                             }
+                        }
+                        ComboBox {
+                            objectName: "settingsDuplicateLikelyPrecision"
+                            model: root.likelyPrecisionLabels
+                            currentIndex: Math.max(0, root.likelyPrecisionKeys.indexOf(root.duplicateSettings.likelyPrecision))
+                            enabled: root.duplicateSettings.likely && !root._duplicatesBusy
+                            onActivated: root._setDuplicateSetting("likelyPrecision", root.likelyPrecisionKeys[currentIndex])
                         }
                         CheckBox {
                             text: qsTr("Visual matches (local AI)")
