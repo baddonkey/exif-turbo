@@ -436,6 +436,46 @@ def test_empty_confirmed_uses_whole_bin_and_rejects_stale_confirmation(
     images.close()
 
 
+def test_delete_selected_confirmed_purges_selected_binned_entries_and_skips_interrupted(
+    tmp_path: Path, qtbot: QtBot,
+) -> None:
+    # Arrange
+    db_path = tmp_path / "index.db"
+    images = ImageIndexRepository(db_path, key="")
+    for name in ("delete.jpg", "keep.jpg", "stuck.jpg"):
+        path = tmp_path / name
+        path.write_bytes(b"image")
+        images.upsert_image(str(path), name, 0, 5, {}, "")
+        images.mark_image(str(path), True)
+    controller = RecycleBinController(db_path)
+    controller.attach(images, "")
+    with qtbot.waitSignal(controller.operationCompleted, timeout=10000):
+        controller.start("move_marked")
+    repository = RecycleBinRepository(images)
+    ids = {Path(entry.original_path).name: entry.id for entry in repository.list_entries()}
+    repository.transition(ids["stuck.jpg"], "binned", "restoring", destination=tmp_path / "back.jpg")
+    controller.refresh()
+    controller.model.set_selected_ids([ids["delete.jpg"], ids["stuck.jpg"]])
+    controller.model.setFilter("stuck", "")
+
+    # Act
+    summary = controller.selected_purge_summary()
+    with pytest.raises(ValueError, match="confirm deletion again"):
+        controller.delete_selected_confirmed([ids["keep.jpg"]])
+    with qtbot.waitSignal(controller.operationCompleted, timeout=10000) as purge_signal:
+        controller.delete_selected_confirmed(summary["entryIds"])  # type: ignore[arg-type]
+
+    # Assert
+    assert summary == {"entryIds": [ids["delete.jpg"]], "bytes": "5", "skipped": 1, "hidden": 1}
+    result = purge_signal.args[0]
+    assert isinstance(result, RecycleBinBatchResult)
+    assert result.entry_ids == (ids["delete.jpg"],) and not result.failures
+    assert set(controller.model.all_ids()) == {ids["keep.jpg"], ids["stuck.jpg"]}
+    assert controller.model.selected_ids() == (ids["stuck.jpg"],)
+    controller.detach()
+    images.close()
+
+
 def test_bin_controller_select_batch_clears_filter_and_previous_selection(
     tmp_path: Path, qtbot: QtBot,
 ) -> None:

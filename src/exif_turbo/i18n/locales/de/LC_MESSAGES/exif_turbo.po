@@ -5058,3 +5058,24 @@ msgstr "Duplikatprüfung"
 
 msgid "Moved manually"
 msgstr "Manuell verschoben"
+
+msgid "Delete selected permanently (%1)"
+msgstr "Auswahl dauerhaft löschen (%1)"
+
+msgid "Delete selected permanently?"
+msgstr "Auswahl dauerhaft löschen?"
+
+msgid "Permanently delete %1 selected entries? Stored files total %2 bytes (logical size). This cannot be undone."
+msgstr "%1 ausgewählte Einträge dauerhaft löschen? Die gespeicherten Dateien umfassen insgesamt %2 Bytes (logische Größe). Dies kann nicht rückgängig gemacht werden."
+
+msgid "%1 selected entries are hidden by the current filter and are included."
+msgstr "%1 ausgewählte Einträge sind durch den aktuellen Filter ausgeblendet und werden mitgelöscht."
+
+msgid "%1 selected entries have an interrupted operation and are skipped; use Retry on them first."
+msgstr "%1 ausgewählte Einträge haben einen unterbrochenen Vorgang und werden übersprungen; verwenden Sie zuerst „Wiederholen“."
+
+msgid "Select at least one entry to delete"
+msgstr "Wählen Sie mindestens einen Eintrag zum Löschen aus"
+
+msgid "Recycle Bin contents changed; confirm deletion again"
+msgstr "Der Inhalt des Papierkorbs hat sich geändert; bestätigen Sie das Löschen erneut"

@@ -5057,3 +5057,24 @@ msgstr "Revisione duplicati"
 
 msgid "Moved manually"
 msgstr "Spostato manualmente"
+
+msgid "Delete selected permanently (%1)"
+msgstr "Elimina selezione definitivamente (%1)"
+
+msgid "Delete selected permanently?"
+msgstr "Eliminare la selezione definitivamente?"
+
+msgid "Permanently delete %1 selected entries? Stored files total %2 bytes (logical size). This cannot be undone."
+msgstr "Eliminare definitivamente %1 voci selezionate? I file archiviati ammontano a %2 byte (dimensione logica). L'operazione non può essere annullata."
+
+msgid "%1 selected entries are hidden by the current filter and are included."
+msgstr "%1 voci selezionate sono nascoste dal filtro attuale e sono incluse."
+
+msgid "%1 selected entries have an interrupted operation and are skipped; use Retry on them first."
+msgstr "%1 voci selezionate hanno un'operazione interrotta e vengono saltate; usare prima «Riprova»."
+
+msgid "Select at least one entry to delete"
+msgstr "Selezionare almeno una voce da eliminare"
+
+msgid "Recycle Bin contents changed; confirm deletion again"
+msgstr "Il contenuto del cestino è cambiato; confermare di nuovo l'eliminazione"

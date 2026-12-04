@@ -260,6 +260,68 @@ def test_bin_page_empty_confirmation_covers_filtered_out_entries(
     images.close()
 
 
+def test_bin_page_delete_selected_requires_typed_count_and_keeps_unselected(
+    tmp_path: Path, qtbot: QtBot,
+) -> None:
+    # Arrange
+    db_path = tmp_path / "index.db"
+    images = ImageIndexRepository(db_path, key="")
+    for name in ("first.jpg", "second.jpg"):
+        path = tmp_path / name
+        path.write_bytes(b"image")
+        images.upsert_image(str(path), name, 0, 5, {}, "")
+        images.mark_image(str(path), True)
+    controller = RecycleBinController(db_path)
+    controller.attach(images, "")
+    with qtbot.waitSignal(controller.operationCompleted, timeout=10000):
+        controller.start("move_marked")
+    ids = {Path(entry.original_path).name: entry.id for entry in RecycleBinRepository(images).list_entries()}
+    engine = QQmlEngine()
+    engine.addImageProvider("recyclebin", _PreviewProvider())
+    component = QQmlComponent(
+        engine,
+        QUrl.fromLocalFile(str(
+            Path(__file__).resolve().parents[2]
+            / "src" / "exif_turbo" / "ui" / "qml" / "RecycleBinPage.qml"
+        )),
+    )
+    page = component.createWithInitialProperties({"binController": controller})
+    assert isinstance(page, QQuickItem), [error.toString() for error in component.errors()]
+    window = QQuickWindow()
+    window.resize(1200, 760)
+    page.setParentItem(window.contentItem())
+    page.setWidth(1200)
+    page.setHeight(760)
+    window.show()
+    button = page.findChild(QObject, "deleteSelectedButton")
+    dialog = page.findChild(QObject, "deleteSelectedDialog")
+    count_field = page.findChild(QObject, "deleteSelectedCountField")
+    search = page.findChild(QObject, "binSearchField")
+    assert button is not None and dialog is not None and count_field is not None and search is not None
+    assert not button.property("enabled")
+    controller.model.setEntrySelected(ids["first.jpg"], True)
+    search.setProperty("text", "second")
+
+    # Act
+    assert QMetaObject.invokeMethod(button, "click")
+    qtbot.waitUntil(lambda: bool(dialog.property("visible")), timeout=3000)
+    unconfirmed = dialog.property("confirmed")
+    count_field.setProperty("text", "1")
+    confirmed = dialog.property("confirmed")
+    with qtbot.waitSignal(controller.operationCompleted, timeout=10000):
+        assert QMetaObject.invokeMethod(dialog, "accept")
+
+    # Assert
+    assert dialog.property("hiddenCount") == 1 and dialog.property("bytes") == "5"
+    assert unconfirmed is False and confirmed is True
+    assert controller.model.all_ids() == (ids["second.jpg"],)
+    assert controller.model.selectedCount == 0
+    window.close()
+    page.deleteLater()
+    controller.detach()
+    images.close()
+
+
 def test_bin_page_shown_selects_first_row_with_in_row_actions_and_clear_selection(
     tmp_path: Path, qtbot: QtBot,
 ) -> None:

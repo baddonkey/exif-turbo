@@ -26,6 +26,7 @@ from ..workers.recycle_bin_worker import (
 
 _log = logging.getLogger(__name__)
 
+_PURGEABLE_STATES = ("binned", "purging")
 
 class RecycleBinController(QObject):
     busyChanged = Signal()
@@ -157,6 +158,36 @@ class RecycleBinController(QObject):
             raise ValueError(_("Recycle Bin contents changed; confirm emptying again"))
         self.start("purge", entry_ids=list(current_ids))
 
+    def selected_purge_summary(self) -> dict[str, object]:
+        """Selected entries that can be permanently deleted, with their logical size."""
+        if self._repository is None:
+            raise RuntimeError(_("Recycle Bin is locked"))
+        entries = [self._repository.get_entry(entry_id) for entry_id in self._model.selected_ids()]
+        purgeable = [entry for entry in entries if entry.state in _PURGEABLE_STATES]
+        return {
+            "entryIds": [entry.id for entry in purgeable],
+            "bytes": str(sum(entry.image_size + (entry.sidecar_size or 0) for entry in purgeable)),
+            "skipped": len(entries) - len(purgeable),
+            "hidden": self._model.selected_hidden_count(),
+        }
+
+    def delete_selected_confirmed(self, expected_entry_ids: list[str]) -> None:
+        if not expected_entry_ids:
+            raise ValueError(_("Select at least one entry to delete"))
+        self.refresh()
+        selected = set(self._model.selected_ids())
+        if self._repository is None:
+            raise RuntimeError(_("Recycle Bin is locked"))
+        current = {entry.id: entry for entry in self._repository.list_entries()}
+        if any(
+            entry_id not in selected
+            or entry_id not in current
+            or current[entry_id].state not in _PURGEABLE_STATES
+            for entry_id in expected_entry_ids
+        ):
+            raise ValueError(_("Recycle Bin contents changed; confirm deletion again"))
+        self.start("purge", entry_ids=list(dict.fromkeys(expected_entry_ids)))
+
     def undo_batch(
         self, batch_id: str, entry_ids: list[str], *,
         extractor: MetadataExtractor | None = None,
@@ -240,6 +271,23 @@ class RecycleBinController(QObject):
         try:
             self.start("retry", entry_ids=[entry_id])
         except (OSError, RuntimeError, ValueError, sqlcipher3.DatabaseError) as exc:
+            self.operationFailed.emit(str(exc))
+
+    @Slot(result="QVariantMap")
+    def selectedPurgeSummary(self) -> dict[str, object]:
+        try:
+            return self.selected_purge_summary()
+        except (KeyError, OSError, RuntimeError, ValueError, sqlcipher3.DatabaseError) as exc:
+            self.operationFailed.emit(str(exc))
+            return {}
+
+    @Slot("QVariantList")
+    def deleteSelectedConfirmed(self, entry_ids: list[object]) -> None:
+        try:
+            if not all(isinstance(item, str) for item in entry_ids):
+                raise ValueError(_("Invalid Recycle Bin confirmation"))
+            self.delete_selected_confirmed([item for item in entry_ids if isinstance(item, str)])
+        except (KeyError, OSError, RuntimeError, ValueError, sqlcipher3.DatabaseError) as exc:
             self.operationFailed.emit(str(exc))
 
     @Slot("QVariantList")

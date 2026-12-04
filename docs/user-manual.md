@@ -1297,6 +1297,15 @@ completed batch.
 
 ### Emptying and automatic retention
 
+To permanently delete only some entries, check them and click **Delete
+selected permanently (n)**. The button is enabled only while at least one
+entry is checked. The confirmation shows how many entries will be deleted and
+their stored logical byte size, and notes any checked entries that are hidden
+by the current search/filter (they are included). Entries with an interrupted
+operation are skipped; use **Retry** on them first. To confirm, type the
+number of entries shown. This operation cannot be undone; unchecked entries
+stay in the Recycle Bin.
+
 **Empty Recycle Bin** asks for confirmation and permanently deletes every
 tracked entry, including entries outside the current search/filter. The
 confirmation shows the entry count and stored logical byte size. This operation

@@ -167,11 +167,26 @@ Item {
                     onClicked: root.binController.restoreSelected()
                 }
                 Button {
+                    objectName: "deleteSelectedButton"
+                    text: qsTr("Delete selected permanently (%1)").arg(root.binModel.selectedCount)
+                    enabled: !root.binController.busy && root.binModel.selectedCount > 0
+                    onClicked: {
+                        var summary = root.binController.selectedPurgeSummary()
+                        if (!summary.entryIds) return
+                        deleteSelectedDialog.entryIds = summary.entryIds
+                        deleteSelectedDialog.bytes = summary.bytes
+                        deleteSelectedDialog.skippedCount = summary.skipped
+                        deleteSelectedDialog.hiddenCount = summary.hidden
+                        deleteSelectedDialog.open()
+                    }
+                }
+                Button {
                     objectName: "clearBinSelectionButton"
                     text: qsTr("Clear selection")
                     enabled: root.binModel.selectedCount > 0
                     onClicked: root.binModel.clearSelection()
                 }
+                ToolSeparator {}
                 Button {
                     objectName: "emptyRecycleBinButton"
                     text: qsTr("Empty Recycle Bin")
@@ -503,14 +518,85 @@ Item {
         title: qsTr("Empty Recycle Bin?")
         anchors.centerIn: Overlay.overlay
         modal: true
+        // An explicit width breaks the implicitWidth loop between the dialog and its button box.
+        width: 460
         standardButtons: Dialog.Yes | Dialog.Cancel
         Label {
-            width: 420
+            width: emptyDialog.availableWidth
             wrapMode: Text.WordWrap
             text: qsTr("Permanently delete all %1 entries, including entries outside the current filter? Stored files total %2 bytes (logical size). This cannot be undone.")
                   .arg(emptyDialog.entryIds.length).arg(emptyDialog.bytes)
         }
         onAccepted: root.binController.emptyConfirmed(entryIds)
+    }
+    Dialog {
+        id: deleteSelectedDialog
+        objectName: "deleteSelectedDialog"
+        property var entryIds: []
+        property string bytes: ""
+        property int skippedCount: 0
+        property int hiddenCount: 0
+        readonly property int expectedCount: entryIds.length
+        readonly property bool confirmed:
+            expectedCount > 0 && parseInt(deleteCountField.text, 10) === expectedCount
+        title: qsTr("Delete selected permanently?")
+        anchors.centerIn: Overlay.overlay
+        modal: true
+        width: 460
+        standardButtons: Dialog.Yes | Dialog.Cancel
+        onOpened: {
+            deleteCountField.text = ""
+            deleteCountField.forceActiveFocus()
+            refreshYesEnabled()
+        }
+        onConfirmedChanged: refreshYesEnabled()
+        function refreshYesEnabled() {
+            var yesButton = standardButton(Dialog.Yes)
+            if (yesButton) yesButton.enabled = confirmed
+        }
+        ColumnLayout {
+            width: parent.width
+            spacing: 12
+            Label {
+                Layout.fillWidth: true
+                wrapMode: Text.WordWrap
+                text: qsTr("Permanently delete %1 selected entries? Stored files total %2 bytes (logical size). This cannot be undone.")
+                      .arg(deleteSelectedDialog.expectedCount).arg(deleteSelectedDialog.bytes)
+            }
+            Label {
+                objectName: "deleteSelectedHiddenNote"
+                Layout.fillWidth: true
+                wrapMode: Text.WordWrap
+                visible: deleteSelectedDialog.hiddenCount > 0
+                text: qsTr("%1 selected entries are hidden by the current filter and are included.")
+                      .arg(deleteSelectedDialog.hiddenCount)
+            }
+            Label {
+                objectName: "deleteSelectedSkippedNote"
+                Layout.fillWidth: true
+                wrapMode: Text.WordWrap
+                visible: deleteSelectedDialog.skippedCount > 0
+                text: qsTr("%1 selected entries have an interrupted operation and are skipped; use Retry on them first.")
+                      .arg(deleteSelectedDialog.skippedCount)
+            }
+            Label {
+                Layout.fillWidth: true
+                wrapMode: Text.WordWrap
+                visible: deleteSelectedDialog.expectedCount > 0
+                text: qsTr("To confirm, type the number %1 below:").arg(deleteSelectedDialog.expectedCount)
+            }
+            TextField {
+                id: deleteCountField
+                objectName: "deleteSelectedCountField"
+                Layout.fillWidth: true
+                visible: deleteSelectedDialog.expectedCount > 0
+                placeholderText: qsTr("Enter %1").arg(deleteSelectedDialog.expectedCount)
+                inputMethodHints: Qt.ImhDigitsOnly
+                validator: IntValidator { bottom: 0 }
+                onAccepted: if (deleteSelectedDialog.confirmed) deleteSelectedDialog.accept()
+            }
+        }
+        onAccepted: if (confirmed) root.binController.deleteSelectedConfirmed(entryIds)
     }
     FileDialog {
         id: renameDialog

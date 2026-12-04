@@ -186,5 +186,10 @@ class RecycleBinListModel(QAbstractListModel):
     def selected_ids(self) -> tuple[str, ...]:
         return tuple(entry.id for entry in self._entries if entry.id in self._selected)
 
+    def selected_hidden_count(self) -> int:
+        """Selected entries excluded by the current search/source filter."""
+        visible = {entry.id for entry in self._visible}
+        return len(self._selected - visible)
+
     def all_ids(self) -> tuple[str, ...]:
         return tuple(entry.id for entry in self._entries)
