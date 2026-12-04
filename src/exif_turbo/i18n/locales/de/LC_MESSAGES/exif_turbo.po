@@ -754,11 +754,14 @@ msgstr "Identischer Dateiinhalt"
 msgid "Likely versions"
 msgstr "Wahrscheinliche Varianten"
 
-msgid "Linked zoom"
-msgstr "Gekoppelter Zoom"
+msgid "Link zoom and pan"
+msgstr "Zoom und Verschieben koppeln"
 
-msgid "Load saved review"
-msgstr "Gespeicherte Überprüfung laden"
+msgid "Refresh"
+msgstr "Aktualisieren"
+
+msgid "Re-check the files of the last saved review"
+msgstr "Dateien der zuletzt gespeicherten Überprüfung erneut prüfen"
 
 msgid "Manual"
 msgstr "Manuell"
@@ -4949,3 +4952,79 @@ msgstr "Hybride Suchansicht wiederhergestellt."
 #: Hybrid search
 msgid "Unknown search sort order."
 msgstr "Unbekannte Sortierreihenfolge."
+
+#: Duplicate review layout
+msgid "Sidecar"
+msgstr "Begleitdatei"
+
+msgid "Scan options"
+msgstr "Scanoptionen"
+
+msgid "Reference"
+msgstr "Referenz"
+
+msgid "%1 files"
+msgstr "%1 Dateien"
+
+msgid "Close match"
+msgstr "Enge Treffer"
+
+msgid "Broader match"
+msgstr "Breitere Treffer"
+
+msgid "%1 sets"
+msgstr "%1 Sammlungen"
+
+msgid "Default sets: %1"
+msgstr "Standardsammlungen: %1"
+
+msgid "Duplicate scan scope contains an unknown image set"
+msgstr "Der Duplikat-Scanbereich enthält eine unbekannte Sammlung"
+
+msgid "Reset review…"
+msgstr "Überprüfung zurücksetzen…"
+
+msgid "Reset review"
+msgstr "Überprüfung zurücksetzen"
+
+msgid "Reset review?"
+msgstr "Überprüfung zurücksetzen?"
+
+msgid "Clear all decisions and start the review from scratch"
+msgstr "Alle Entscheidungen löschen und die Überprüfung neu beginnen"
+
+msgid "All Keep, Move to bin, Keep all and Skip decisions and pinned references in this review are cleared, and every group becomes pending again. No files are moved or deleted."
+msgstr "Alle Entscheidungen (Behalten, In den Papierkorb verschieben, Alle behalten, Überspringen) und fixierten Referenzen dieser Überprüfung werden gelöscht, und jede Gruppe ist wieder ausstehend. Es werden keine Dateien verschoben oder gelöscht."
+
+msgid "Folders"
+msgstr "Ordner"
+
+msgid "Scan selected sets"
+msgstr "Ausgewählte Sammlungen scannen"
+
+msgid "Default scope: all sets"
+msgstr "Standardbereich: alle Sammlungen"
+
+msgid "Default scope: %1 sets"
+msgstr "Standardbereich: %1 Sammlungen"
+
+msgid "Nearly identical"
+msgstr "Nahezu identisch"
+
+msgid "Very close match"
+msgstr "Sehr enge Treffer"
+
+msgid "Loose match"
+msgstr "Lockere Treffer"
+
+msgid "Finding identical files…"
+msgstr "Identische Dateien werden gesucht…"
+
+msgid "Comparing similar images…"
+msgstr "Ähnliche Bilder werden verglichen…"
+
+msgid "Comparing images with local AI…"
+msgstr "Bilder werden mit lokaler KI verglichen…"
+
+msgid "Working…"
+msgstr "In Arbeit…"

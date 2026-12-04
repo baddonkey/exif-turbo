@@ -31,6 +31,7 @@ class DuplicateScanWorker(QThread):
 
     def __init__(
         self, db_path: Path, key: str, *, folder_ids: list[int] | None = None,
+        set_ids: list[int] | None = None,
         exact: bool = True, likely: bool = True, maximum_distance: int = 8,
         visual: bool = False, minimum_similarity: float = 0.9,
         preferred_folder: str = "",
@@ -40,6 +41,7 @@ class DuplicateScanWorker(QThread):
         self._db_path = db_path
         self._key = key
         self._folder_ids = list(folder_ids) if folder_ids is not None else None
+        self._set_ids = list(set_ids or [])
         self._exact = exact
         self._likely = likely
         self._maximum_distance = maximum_distance
@@ -68,7 +70,8 @@ class DuplicateScanWorker(QThread):
                 return
             def scan(backend: AiVectorBackend | None) -> DuplicateScanResult:
                 return service.scan(
-                    folder_ids=self._folder_ids, exact=self._exact, likely=self._likely,
+                    folder_ids=self._folder_ids, set_ids=self._set_ids,
+                    exact=self._exact, likely=self._likely,
                     maximum_distance=self._maximum_distance, visual_backend=backend,
                     minimum_similarity=self._minimum_similarity,
                     preferred_folder=self._preferred_folder,

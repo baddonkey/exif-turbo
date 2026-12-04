@@ -754,11 +754,14 @@ msgstr "Contenuto del file identico"
 msgid "Likely versions"
 msgstr "Versioni probabili"
 
-msgid "Linked zoom"
-msgstr "Zoom sincronizzato"
+msgid "Link zoom and pan"
+msgstr "Sincronizza zoom e spostamento"
 
-msgid "Load saved review"
-msgstr "Carica revisione salvata"
+msgid "Refresh"
+msgstr "Aggiorna"
+
+msgid "Re-check the files of the last saved review"
+msgstr "Ricontrolla i file dell’ultima revisione salvata"
 
 msgid "Manual"
 msgstr "Manuale"
@@ -4948,3 +4951,79 @@ msgstr "Vista di ricerca ibrida ripristinata."
 #: Hybrid search
 msgid "Unknown search sort order."
 msgstr "Ordinamento di ricerca sconosciuto."
+
+#: Duplicate review layout
+msgid "Sidecar"
+msgstr "File associato"
+
+msgid "Scan options"
+msgstr "Opzioni di scansione"
+
+msgid "Reference"
+msgstr "Riferimento"
+
+msgid "%1 files"
+msgstr "%1 file"
+
+msgid "Close match"
+msgstr "Corrispondenza stretta"
+
+msgid "Broader match"
+msgstr "Corrispondenza ampia"
+
+msgid "%1 sets"
+msgstr "%1 raccolte"
+
+msgid "Default sets: %1"
+msgstr "Raccolte predefinite: %1"
+
+msgid "Duplicate scan scope contains an unknown image set"
+msgstr "L'ambito della scansione dei duplicati contiene una raccolta sconosciuta"
+
+msgid "Reset review…"
+msgstr "Reimposta revisione…"
+
+msgid "Reset review"
+msgstr "Reimposta revisione"
+
+msgid "Reset review?"
+msgstr "Reimpostare la revisione?"
+
+msgid "Clear all decisions and start the review from scratch"
+msgstr "Cancella tutte le decisioni e ricomincia la revisione da capo"
+
+msgid "All Keep, Move to bin, Keep all and Skip decisions and pinned references in this review are cleared, and every group becomes pending again. No files are moved or deleted."
+msgstr "Tutte le decisioni (Conserva, Sposta nel cestino, Conserva tutto, Salta) e i riferimenti fissati di questa revisione vengono cancellati e ogni gruppo torna in sospeso. Nessun file viene spostato o eliminato."
+
+msgid "Folders"
+msgstr "Cartelle"
+
+msgid "Scan selected sets"
+msgstr "Scansiona le raccolte selezionate"
+
+msgid "Default scope: all sets"
+msgstr "Ambito predefinito: tutte le raccolte"
+
+msgid "Default scope: %1 sets"
+msgstr "Ambito predefinito: %1 raccolte"
+
+msgid "Nearly identical"
+msgstr "Quasi identico"
+
+msgid "Very close match"
+msgstr "Corrispondenza molto stretta"
+
+msgid "Loose match"
+msgstr "Corrispondenza libera"
+
+msgid "Finding identical files…"
+msgstr "Ricerca dei file identici…"
+
+msgid "Comparing similar images…"
+msgstr "Confronto delle immagini simili…"
+
+msgid "Comparing images with local AI…"
+msgstr "Confronto delle immagini con l’IA locale…"
+
+msgid "Working…"
+msgstr "Elaborazione in corso…"

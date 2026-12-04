@@ -15,6 +15,8 @@ def test_duplicate_settings_save_and_reload_per_database(tmp_path: Path) -> None
     values = json.loads(model.duplicateSettingsJson)
     values.update({
         "scopePaths": [str(tmp_path / "Originals")],
+        "scopeMode": "sets",
+        "scopeSets": [3, 1],
         "visual": True,
         "visualPrecision": "broad",
         "preferredFolder": str(tmp_path / "Originals"),
@@ -29,6 +31,26 @@ def test_duplicate_settings_save_and_reload_per_database(tmp_path: Path) -> None
     assert not model.duplicateSettingsError
     assert json.loads(reloaded.duplicateSettingsJson) == values
     assert reloaded.duplicate_settings.retention_days == 90
+
+
+def test_duplicate_settings_visual_precision_levels_map_to_similarity(tmp_path: Path) -> None:
+    # Arrange
+    settings_path = tmp_path / "settings.json"
+    model = SettingsModel(settings_path)
+    values = json.loads(model.duplicateSettingsJson)
+
+    # Act
+    model.setDuplicateSettings(json.dumps({**values, "visualPrecision": "identical"}))
+    strict = SettingsModel(settings_path).duplicate_settings
+    model.setDuplicateSettings(json.dumps({**values, "visualPrecision": "loose"}))
+    loose = SettingsModel(settings_path).duplicate_settings
+    model.setDuplicateSettings(json.dumps({**values, "visualPrecision": "super"}))
+
+    # Assert
+    assert strict.minimum_similarity == 0.97
+    assert loose.minimum_similarity == 0.70
+    assert model.duplicate_settings.visual_precision == "loose"
+    assert "Visual precision" in model.duplicateSettingsError
 
 
 def test_duplicate_settings_invalid_retention_preserves_existing_value(tmp_path: Path) -> None:

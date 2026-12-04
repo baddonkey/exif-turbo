@@ -3,9 +3,12 @@ from __future__ import annotations
 import json
 import math
 import os
+import re
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable
+
+from PIL import Image
 
 from ..config import RECYCLE_BIN_MARKER
 from ..data.ai_vector_backend import AiVectorBackend
@@ -26,6 +29,44 @@ from .exact_duplicates import (
 from .likely_duplicates import LikelyDuplicate, find_likely_duplicates
 from .perceptual_hash import PERCEPTUAL_HASH_VERSION, PerceptualHash, perceptual_hash
 from .visual_duplicates import VisualDuplicate, find_visual_duplicates
+
+# Markers added by file managers when duplicating a file, e.g. "photo - Copy",
+# "photo (2)", "Kopie von photo".
+_COPY_MARKER = re.compile(r"\b(copy|kopie|copie|copia)\b|\(\d+\)", re.IGNORECASE)
+
+
+def _pixel_count(path: str) -> int:
+    try:
+        with Image.open(path) as image:
+            width, height = image.size
+    except (OSError, ValueError, Image.DecompressionBombError):
+        return 0
+    return width * height
+
+
+def has_copy_marker(path: str) -> bool:
+    return _COPY_MARKER.search(Path(path).stem) is not None
+
+
+def suggest_reference(paths: list[str], preferred_folder: str = "") -> str:
+    """Pick the file to keep: preferred folder, then highest resolution, then a name without copy markers."""
+    preferred = os.path.normcase(os.path.abspath(preferred_folder)) if preferred_folder else ""
+
+    def in_preferred(path: str) -> bool:
+        if not preferred:
+            return False
+        try:
+            return os.path.commonpath((preferred, os.path.normcase(path))) == preferred
+        except ValueError:
+            return False
+
+    ranked = sorted(
+        enumerate(paths),
+        key=lambda item: (
+            not in_preferred(item[1]), -_pixel_count(item[1]), has_copy_marker(item[1]), item[0],
+        ),
+    )
+    return ranked[0][1]
 
 
 @dataclass(frozen=True)
@@ -115,6 +156,7 @@ class DuplicateScanService:
         self,
         *,
         folder_ids: list[int] | None = None,
+        set_ids: list[int] | None = None,
         exact: bool = True,
         likely: bool = True,
         maximum_distance: int = 8,
@@ -139,14 +181,22 @@ class DuplicateScanService:
         selected = [folder for folder in enabled if folder.id in selected_ids]
         if selected_ids != {folder.id for folder in selected}:
             raise ValueError(_("Duplicate scan scope contains a disabled or unknown folder"))
+        selected_sets = set(set_ids or ())
+        if selected_sets:
+            known_sets = {int(row[0]) for row in self._images.conn.execute(
+                "SELECT id FROM image_sets"
+            ).fetchall()}
+            if not selected_sets <= known_sets:
+                raise ValueError(_("Duplicate scan scope contains an unknown image set"))
         scope_key = json.dumps({
             "folders": sorted(selected_ids), "exact": exact, "likely": likely,
+            **({"sets": sorted(selected_sets)} if selected_sets else {}),
             "maximum_distance": maximum_distance if likely else None,
             "visual": visual_backend is not None,
             "minimum_similarity": minimum_similarity if visual_backend is not None else None,
         }, sort_keys=True, separators=(",", ":"))
         offline = tuple(folder.path for folder in selected if not Path(folder.path).is_dir())
-        paths = self._scoped_paths(selected_ids, selected)
+        paths = self._scoped_paths(selected_ids, selected, selected_sets)
         scan_id = self._reviews.start_scan(scope_key)
         issues: list[ScanIssue] = []
         seen_pairs: set[frozenset[str]] = set()
@@ -184,17 +234,10 @@ class DuplicateScanService:
                 if not canceled():
                     issues.append(ScanIssue(path, f"{type(exc).__name__}: {exc}"))
                 return False
-            reference = members[0].path
-            if match_type == "exact" and preferred_folder:
-                preferred = os.path.normcase(os.path.abspath(preferred_folder))
-                for member in members:
-                    try:
-                        parent = os.path.commonpath((preferred, os.path.normcase(member.path)))
-                    except ValueError:
-                        continue
-                    if parent == preferred:
-                        reference = member.path
-                        break
+            reference = suggest_reference(
+                [member.path for member in members],
+                preferred_folder if match_type == "exact" else "",
+            )
             group = self._reviews.get_or_create(match_type, members, reference)
             self._reviews.add_scan_group(scan_id, group.key)
             if on_group is not None:
@@ -268,16 +311,29 @@ class DuplicateScanService:
             offline, ai_covered, ai_total, canceled(),
         )
 
-    def _scoped_paths(self, selected_ids: set[int], folders: list[IndexedFolder]) -> list[Path]:
+    def _scoped_paths(
+        self, selected_ids: set[int], folders: list[IndexedFolder],
+        selected_sets: set[int] | None = None,
+    ) -> list[Path]:
         if not selected_ids:
             return []
         placeholders = ",".join("?" for _ in selected_ids)
+        set_clause = ""
+        set_params: tuple[int, ...] = ()
+        if selected_sets:
+            set_placeholders = ",".join("?" for _ in selected_sets)
+            set_clause = (
+                " AND EXISTS (SELECT 1 FROM image_set_members ism "
+                f"WHERE ism.image_id = images.id AND ism.set_id IN ({set_placeholders}))"
+            )
+            set_params = tuple(sorted(selected_sets))
         rows = self._images.conn.execute(
-            "SELECT images.path FROM images WHERE EXISTS ("
+            "SELECT images.path FROM images WHERE (EXISTS ("
             "SELECT 1 FROM image_folders WHERE image_folders.image_id = images.id "
             f"AND image_folders.folder_id IN ({placeholders})) "
-            "OR NOT EXISTS (SELECT 1 FROM image_folders WHERE image_folders.image_id = images.id)",
-            tuple(selected_ids),
+            "OR NOT EXISTS (SELECT 1 FROM image_folders WHERE image_folders.image_id = images.id))"
+            + set_clause,
+            tuple(selected_ids) + set_params,
         ).fetchall()
         paths: list[Path] = []
         bin_cache: dict[Path, bool] = {}

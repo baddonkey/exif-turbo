@@ -43,6 +43,17 @@ ApplicationWindow {
     function _nativePathToFileUrl(nativePath) {
         return "file:///" + nativePath.replace(/\\/g, '/')
     }
+    // Guarded: settingsModel becomes null while the app shuts down.
+    readonly property var duplicateSettings: settingsModel
+        ? JSON.parse(settingsModel.duplicateSettingsJson)
+        : ({ scopeMode: "folders", scopePaths: [], scopeSets: [], exact: true, likely: true, visual: false, visualPrecision: "close", preferredFolder: "", retentionDays: 30 })
+    readonly property string duplicateSettingsError: settingsModel ? settingsModel.duplicateSettingsError : ""
+    // Strictest first; keys must match VISUAL_PRECISION_SIMILARITY in duplicate_settings.py.
+    readonly property var visualPrecisionKeys: ["identical", "strict", "close", "broad", "loose"]
+    readonly property var visualPrecisionLabels: [
+        qsTr("Nearly identical"), qsTr("Very close match"), qsTr("Close match"),
+        qsTr("Broader match"), qsTr("Loose match")
+    ]
     function _setDuplicateSetting(name, value) {
         var options = JSON.parse(settingsModel.duplicateSettingsJson)
         options[name] = value
@@ -118,6 +129,13 @@ ApplicationWindow {
     }
 
     onClosing: (close) => { if (controller) controller.onAppClosing() }
+
+    // Reopening the database (unlock, password change, reset) clears the
+    // review, so load it again on the next visit to the Duplicates tab.
+    Connections {
+        target: controller ? controller.duplicates : null
+        function onAttached() { root._duplicatesInitialized = false }
+    }
 
     // ── Keyboard shortcuts ────────────────────────────────────────────────
     function navigateResultList(view, event, browse) {
@@ -1331,6 +1349,108 @@ ApplicationWindow {
             anchors.fill: parent
             hoverEnabled: true
             cursorShape: Qt.BusyCursor
+        }
+    }
+
+    // ── Duplicate scan/apply overlay ──────────────────────────────────────
+    // Blocks mouse and keyboard input while a duplicate worker runs. Short
+    // runs only show the busy cursor; after 3 s a real progress pane appears.
+    readonly property var _duplicates: controller ? controller.duplicates : null
+    readonly property bool _duplicatesBusy: _duplicates ? _duplicates.busy : false
+    Popup {
+        id: duplicateBusyPopup
+        objectName: "duplicateBusyOverlay"
+        parent: Overlay.overlay
+        x: 0; y: 0
+        width: parent ? parent.width : 0
+        height: parent ? parent.height : 0
+        padding: 0
+        modal: true
+        dim: false
+        focus: true
+        closePolicy: Popup.NoAutoClose
+        visible: root._duplicatesBusy
+        property bool showProgress: false
+        onOpened: { showProgress = false; duplicateProgressDelay.restart() }
+        onClosed: { duplicateProgressDelay.stop(); showProgress = false }
+        Timer {
+            id: duplicateProgressDelay
+            interval: 3000
+            onTriggered: duplicateBusyPopup.showProgress = true
+        }
+        background: Rectangle {
+            color: duplicateBusyPopup.showProgress ? Qt.rgba(0, 0, 0, 0.25) : "transparent"
+        }
+        contentItem: Item {
+            focus: true
+            Keys.onPressed: function(event) { event.accepted = true }
+            MouseArea {
+                anchors.fill: parent
+                hoverEnabled: true
+                acceptedButtons: Qt.AllButtons
+                cursorShape: Qt.BusyCursor
+                onWheel: function(wheel) { wheel.accepted = true }
+            }
+            Pane {
+                objectName: "duplicateProgressPane"
+                visible: duplicateBusyPopup.showProgress
+                anchors.centerIn: parent
+                width: 340
+                Material.elevation: 8
+                padding: 28
+                background: Rectangle {
+                    color: Material.dialogColor
+                    radius: 8
+                    border.color: Material.dividerColor
+                }
+                ColumnLayout {
+                    anchors.fill: parent
+                    spacing: 14
+                    Label {
+                        Layout.fillWidth: true
+                        text: root._duplicateStageText(root._duplicates ? root._duplicates.progressStage : "")
+                        font.pixelSize: 14
+                        font.weight: Font.Medium
+                        horizontalAlignment: Text.AlignHCenter
+                        wrapMode: Text.WordWrap
+                    }
+                    ProgressBar {
+                        objectName: "duplicateProgressBar"
+                        Layout.fillWidth: true
+                        indeterminate: !root._duplicates || root._duplicates.progressTotal === 0
+                        from: 0
+                        to: root._duplicates ? Math.max(1, root._duplicates.progressTotal) : 1
+                        value: root._duplicates ? root._duplicates.progress : 0
+                    }
+                    Label {
+                        Layout.alignment: Qt.AlignHCenter
+                        visible: !!root._duplicates && root._duplicates.progressTotal > 0
+                        text: root._duplicates
+                            ? root._duplicates.progress + " / " + root._duplicates.progressTotal
+                            : ""
+                        font.pixelSize: 12
+                        opacity: 0.7
+                    }
+                    Button {
+                        objectName: "duplicateProgressCancel"
+                        Layout.alignment: Qt.AlignHCenter
+                        text: qsTr("Cancel")
+                        highlighted: true
+                        Material.accent: Material.Red
+                        implicitWidth: 120
+                        onClicked: if (root._duplicates) root._duplicates.cancel()
+                    }
+                }
+            }
+        }
+    }
+    function _duplicateStageText(stage) {
+        switch (stage) {
+        case "exact": return qsTr("Finding identical files…")
+        case "likely": return qsTr("Comparing similar images…")
+        case "visual": return qsTr("Comparing images with local AI…")
+        case "": return qsTr("Working…")
+        default: return stage
         }
     }
 
@@ -4009,10 +4129,6 @@ ApplicationWindow {
         appController: controller
         appSettings: settingsModel
         onOpenRecycleBinRequested: mainTabBar.currentIndex = root.recycleBinTab
-        onOpenFoldersRequested: {
-            indexedFoldersPage.expertMode = true
-            mainTabBar.currentIndex = root.indexedFoldersTab
-        }
     }
 
     RecycleBinPage {
@@ -4076,9 +4192,14 @@ ApplicationWindow {
                         Layout.fillWidth: true
                         spacing: 6
                         Label {
-                            readonly property var paths: JSON.parse(settingsModel.duplicateSettingsJson).scopePaths
-                            text: paths.length === 0 ? qsTr("Default scope: all folders")
-                                  : qsTr("Default scope: %1 folders").arg(paths.length)
+                            readonly property bool bySets: root.duplicateSettings.scopeMode === "sets"
+                            readonly property var paths: root.duplicateSettings.scopePaths
+                            readonly property var sets: root.duplicateSettings.scopeSets || []
+                            text: bySets
+                                  ? (sets.length === 0 ? qsTr("Default scope: all sets")
+                                     : qsTr("Default scope: %1 sets").arg(sets.length))
+                                  : (paths.length === 0 ? qsTr("Default scope: all folders")
+                                     : qsTr("Default scope: %1 folders").arg(paths.length))
                         }
                         Button {
                             text: qsTr("Configure default scope…")
@@ -4092,32 +4213,32 @@ ApplicationWindow {
                         CheckBox {
                             objectName: "duplicateExactSetting"
                             text: qsTr("Exact copies")
-                            checked: JSON.parse(settingsModel.duplicateSettingsJson).exact
+                            checked: root.duplicateSettings.exact
                             onClicked: {
                                 root._setDuplicateSetting("exact", checked)
-                                checked = Qt.binding(function() { return JSON.parse(settingsModel.duplicateSettingsJson).exact })
+                                checked = Qt.binding(function() { return root.duplicateSettings.exact })
                             }
                         }
                         CheckBox {
                             text: qsTr("Likely versions")
-                            checked: JSON.parse(settingsModel.duplicateSettingsJson).likely
+                            checked: root.duplicateSettings.likely
                             onClicked: {
                                 root._setDuplicateSetting("likely", checked)
-                                checked = Qt.binding(function() { return JSON.parse(settingsModel.duplicateSettingsJson).likely })
+                                checked = Qt.binding(function() { return root.duplicateSettings.likely })
                             }
                         }
                         CheckBox {
                             text: qsTr("Visual matches (local AI)")
-                            checked: JSON.parse(settingsModel.duplicateSettingsJson).visual
+                            checked: root.duplicateSettings.visual
                             onClicked: {
                                 root._setDuplicateSetting("visual", checked)
-                                checked = Qt.binding(function() { return JSON.parse(settingsModel.duplicateSettingsJson).visual })
+                                checked = Qt.binding(function() { return root.duplicateSettings.visual })
                             }
                         }
                         ComboBox {
-                            model: [qsTr("Close"), qsTr("Broader")]
-                            currentIndex: JSON.parse(settingsModel.duplicateSettingsJson).visualPrecision === "broad" ? 1 : 0
-                            onActivated: root._setDuplicateSetting("visualPrecision", currentIndex === 0 ? "close" : "broad")
+                            model: root.visualPrecisionLabels
+                            currentIndex: Math.max(0, root.visualPrecisionKeys.indexOf(root.duplicateSettings.visualPrecision))
+                            onActivated: root._setDuplicateSetting("visualPrecision", root.visualPrecisionKeys[currentIndex])
                         }
                     }
                     Flow {
@@ -4129,7 +4250,7 @@ ApplicationWindow {
                         ComboBox {
                             model: [qsTr("None")].concat(root._searchFolderList.map(function(folder) { return folder.name }))
                             currentIndex: {
-                                var path = JSON.parse(settingsModel.duplicateSettingsJson).preferredFolder
+                                var path = root.duplicateSettings.preferredFolder
                                 for (var i = 0; i < root._searchFolderList.length; ++i)
                                     if (root._searchFolderList[i].path === path) return i + 1
                                 return 0
@@ -4140,13 +4261,13 @@ ApplicationWindow {
                         Label { text: qsTr("Retention for future removals:") }
                         ComboBox {
                             model: [qsTr("7 days"), qsTr("30 days"), qsTr("90 days"), qsTr("Until emptied manually")]
-                            currentIndex: Math.max(0, [7, 30, 90, 0].indexOf(JSON.parse(settingsModel.duplicateSettingsJson).retentionDays))
+                            currentIndex: Math.max(0, [7, 30, 90, 0].indexOf(root.duplicateSettings.retentionDays))
                             onActivated: root._setDuplicateSetting("retentionDays", [7, 30, 90, 0][currentIndex])
                         }
                     }
                     Label {
-                        visible: settingsModel.duplicateSettingsError.length > 0
-                        text: settingsModel.duplicateSettingsError
+                        visible: root.duplicateSettingsError.length > 0
+                        text: root.duplicateSettingsError
                         color: Material.color(Material.Red)
                         wrapMode: Text.Wrap
                         Layout.fillWidth: true
@@ -5264,31 +5385,19 @@ ApplicationWindow {
         Row {
             id: recycleProgress
             anchors { right: recycleBatchActions.visible ? recycleBatchActions.left : (clearStatusButton.visible ? clearStatusButton.left : parent.right); verticalCenter: parent.verticalCenter }
-            visible: controller && (controller.recycleBin.busy || controller.duplicates.busy)
+            visible: controller && controller.recycleBin.busy
             spacing: 4
-            Label {
-                anchors.verticalCenter: parent.verticalCenter
-                visible: controller && controller.duplicates.busy
-                text: controller ? duplicatesPage.progressText(controller.duplicates.progressStage) : ""
-            }
             ProgressBar {
                 width: 100
                 height: 26
-                indeterminate: controller.duplicates.busy
-                               ? controller.duplicates.progressTotal === 0
-                               : controller.recycleBin.progressTotal === 0
-                to: Math.max(1, controller.duplicates.busy
-                             ? controller.duplicates.progressTotal : controller.recycleBin.progressTotal)
-                value: controller.duplicates.busy
-                       ? controller.duplicates.progress : controller.recycleBin.progress
+                indeterminate: controller.recycleBin.progressTotal === 0
+                to: Math.max(1, controller.recycleBin.progressTotal)
+                value: controller.recycleBin.progress
             }
             ToolButton {
                 text: qsTr("Cancel")
                 height: 26
-                onClicked: {
-                    if (controller.duplicates.busy) controller.duplicates.cancel()
-                    else controller.recycleBin.cancel()
-                }
+                onClicked: controller.recycleBin.cancel()
             }
         }
 

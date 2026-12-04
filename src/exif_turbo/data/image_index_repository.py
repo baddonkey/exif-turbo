@@ -2272,7 +2272,12 @@ class ImageIndexRepository:
             base_depth = min(len(Path(f).parts) for f in all_folders)
 
         nodes: List[Dict[str, Any]] = []
-        for folder in sorted(all_folders):
+        # Sort by path components so children follow their parent directly;
+        # a plain string sort puts "Images-NSFW" before "Images\Block1K".
+        for folder in sorted(
+            all_folders,
+            key=lambda f: ([part.casefold() for part in Path(f).parts], f),
+        ):
             p = Path(folder)
             depth = len(p.parts) - base_depth
             name = p.name or str(p)  # drive roots have empty .name on Windows

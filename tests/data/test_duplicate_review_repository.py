@@ -42,6 +42,50 @@ def test_review_decisions_persist_for_unchanged_files(tmp_path: Path) -> None:
         reopened.close()
 
 
+def test_review_reset_clears_decisions_and_restores_suggested_reference(tmp_path: Path) -> None:
+    # Arrange
+    images = ImageIndexRepository(tmp_path / "index.db", key="")
+    repository = DuplicateReviewRepository(images)
+    members = _members(tmp_path)
+    reviewed = repository.get_or_create("likely", members, members[0].path)
+    repository.pin_reference(reviewed.key, members[1].path)
+    repository.set_choice(reviewed.key, members[0].path, "bin")
+    repository.set_choice(reviewed.key, members[1].path, "keep")
+    other = [ReviewFile(str(tmp_path / "third.jpg"), "e" * 64, None), members[0]]
+    skipped = repository.get_or_create("exact", other, other[0].path)
+    repository.skip(skipped.key)
+
+    # Act
+    reset = repository.reset([reviewed.key, skipped.key])
+
+    # Assert
+    assert [group.status for group in reset] == ["pending", "pending"]
+    assert reset[0].reference == members[0].path
+    assert set(reset[0].choices.values()) == set(reset[1].choices.values()) == {"undecided"}
+    images.close()
+
+
+def test_review_unpinned_pending_group_follows_new_suggestion(tmp_path: Path) -> None:
+    # Arrange
+    images = ImageIndexRepository(tmp_path / "index.db", key="")
+    repository = DuplicateReviewRepository(images)
+    members = _members(tmp_path)
+    unpinned = repository.get_or_create("likely", members, members[0].path)
+    other = [ReviewFile(str(tmp_path / "third.jpg"), "e" * 64, None), members[0]]
+    pinned = repository.get_or_create("exact", other, other[0].path)
+    repository.pin_reference(pinned.key, other[1].path)
+
+    # Act
+    followed = repository.get_or_create("likely", members, members[1].path)
+    kept = repository.get_or_create("exact", other, other[0].path)
+
+    # Assert
+    assert unpinned.key == followed.key
+    assert followed.reference == members[1].path
+    assert kept.reference == other[1].path
+    images.close()
+
+
 def test_review_changed_sidecar_returns_to_pending(tmp_path: Path) -> None:
     # Arrange
     images = ImageIndexRepository(tmp_path / "index.db", key="")

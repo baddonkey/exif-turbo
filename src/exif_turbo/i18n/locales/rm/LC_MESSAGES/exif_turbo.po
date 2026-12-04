@@ -754,11 +754,14 @@ msgstr "Cuntenut da datoteca identic"
 msgid "Likely versions"
 msgstr "Versiuns probablas"
 
-msgid "Linked zoom"
-msgstr "Zoom collià"
+msgid "Link zoom and pan"
+msgstr "Colliar zoom e spustament"
 
-msgid "Load saved review"
-msgstr "Chargiar la controlla memorisada"
+msgid "Refresh"
+msgstr "Actualisar"
+
+msgid "Re-check the files of the last saved review"
+msgstr "Controllar danovamain las datotecas da l’ultima revisiun memorisada"
 
 msgid "Manual"
 msgstr "A maun"
@@ -4945,3 +4948,79 @@ msgstr "Vista da tschertga hybrida restabilida."
 #: Hybrid search
 msgid "Unknown search sort order."
 msgstr "Successiun da sortiment nunenconuschenta."
+
+#: Duplicate review layout
+msgid "Sidecar"
+msgstr "Datoteca accumpagnanta"
+
+msgid "Scan options"
+msgstr "Opziuns da scan"
+
+msgid "Reference"
+msgstr "Referenza"
+
+msgid "%1 files"
+msgstr "%1 datotecas"
+
+msgid "Close match"
+msgstr "Concordanza stretga"
+
+msgid "Broader match"
+msgstr "Concordanza pli vasta"
+
+msgid "%1 sets"
+msgstr "%1 collecziuns"
+
+msgid "Default sets: %1"
+msgstr "Collecziuns da standard: %1"
+
+msgid "Duplicate scan scope contains an unknown image set"
+msgstr "L'extensiun da la scannaziun cuntegna ina collecziun nunenconuschenta"
+
+msgid "Reset review…"
+msgstr "Reinizialisar la controlla…"
+
+msgid "Reset review"
+msgstr "Reinizialisar la controlla"
+
+msgid "Reset review?"
+msgstr "Reinizialisar la controlla?"
+
+msgid "Clear all decisions and start the review from scratch"
+msgstr "Stizzar tut las decisiuns e cumenzar da nov la controlla"
+
+msgid "All Keep, Move to bin, Keep all and Skip decisions and pinned references in this review are cleared, and every group becomes pending again. No files are moved or deleted."
+msgstr "Tut las decisiuns (Mantgnair, Mover en la chista da rument, Mantgnair tut, Sursiglir) e las referenzas fixadas da questa controlla vegnan stizzadas, e mintga gruppa è puspè anc averta. Naginas datotecas na vegnan movidas u stizzadas."
+
+msgid "Folders"
+msgstr "Ordinaturs"
+
+msgid "Scan selected sets"
+msgstr "Scannar las collecziuns selecziunadas"
+
+msgid "Default scope: all sets"
+msgstr "Extensiun da standard: tut las collecziuns"
+
+msgid "Default scope: %1 sets"
+msgstr "Extensiun da standard: %1 collecziuns"
+
+msgid "Nearly identical"
+msgstr "Quasi identic"
+
+msgid "Very close match"
+msgstr "Concordanza fitg stretga"
+
+msgid "Loose match"
+msgstr "Concordanza libra"
+
+msgid "Finding identical files…"
+msgstr "Tschertga da datotecas identicas…"
+
+msgid "Comparing similar images…"
+msgstr "Cumparegliaziun da maletgs sumegliants…"
+
+msgid "Comparing images with local AI…"
+msgstr "Cumparegliaziun da maletgs cun IA locala…"
+
+msgid "Working…"
+msgstr "En lavur…"

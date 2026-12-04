@@ -118,6 +118,22 @@ class DuplicateGroupListModel(QAbstractListModel):
     def all_groups(self) -> tuple[SavedReviewGroup, ...]:
         return tuple(self._groups)
 
+    def next_visible_key(self, group_key: str) -> str:
+        """Key of the first visible group listed after ``group_key``, even if that group is now filtered out."""
+        keys = [group.review.key for group in self._groups]
+        start = keys.index(group_key) + 1
+        for group in self._groups[start:]:
+            if self._matches(group):
+                return group.review.key
+        return ""
+
+    @Slot(str, result=int)
+    def rowOf(self, group_key: str) -> int:
+        for row, group in enumerate(self._visible):
+            if group.review.key == group_key:
+                return row
+        return -1
+
     @Slot(str, bool)
     def setFilter(self, match_type: str, pending_only: bool) -> None:
         if match_type not in ("", "exact", "likely", "visual"):

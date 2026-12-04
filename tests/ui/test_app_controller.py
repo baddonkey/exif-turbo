@@ -301,6 +301,80 @@ def test_duplicate_settings_translated_and_visible_without_clipping(
     qtbot.waitUntil(lambda: bool(exact.property("checked")) == before)
 
 
+def test_settings_model_released_at_shutdown_duplicate_bindings_no_warnings(
+    qtbot: QtBot, window: tuple[AppController, SearchListModel, QQuickWindow],
+) -> None:
+    # Arrange
+    controller, _, root = window
+    engine = qmlEngine(root)
+    assert engine is not None
+    controller.unlock(_TEST_PASSWORD)
+    qtbot.waitUntil(lambda: not controller.isLocked, timeout=10000)
+    tab_bar = root.findChild(QQuickItem, "mainTabBar")
+    assert tab_bar is not None
+    tab_bar.setProperty("currentIndex", 7)
+    qtbot.waitUntil(lambda: root.findChild(QQuickItem, "duplicateExactSetting") is not None)
+    warnings: list[str] = []
+    engine.warnings.connect(lambda errors: warnings.extend(error.toString() for error in errors))
+
+    # Act
+    engine.rootContext().setContextProperty("settingsModel", None)
+    qtbot.wait(50)
+
+    # Assert
+    assert [warning for warning in warnings if "duplicateSettings" in warning] == []
+
+
+def test_duplicates_tab_after_database_reopened_reloads_saved_review(
+    qtbot: QtBot, window: tuple[AppController, SearchListModel, QQuickWindow],
+) -> None:
+    # Arrange
+    controller, _, root = window
+    controller.unlock(_TEST_PASSWORD)
+    qtbot.waitUntil(lambda: not controller.isLocked, timeout=10000)
+    root.findChild(QQuickItem, "mainTabBar").setProperty("currentIndex", root.property("duplicatesTab"))
+    qtbot.waitUntil(lambda: root.property("_duplicatesInitialized") is True, timeout=5000)
+    duplicates = controller._duplicates
+    assert controller._repo is not None and controller._folder_repo is not None
+
+    # Act
+    duplicates.detach()
+    duplicates.attach(controller._repo, controller._folder_repo, _TEST_PASSWORD)
+
+    # Assert
+    assert root.property("_duplicatesInitialized") is False
+    qtbot.waitUntil(lambda: root.property("_duplicatesInitialized") is True, timeout=5000)
+
+
+def test_duplicate_busy_overlay_blocks_input_and_shows_progress_after_delay(
+    qtbot: QtBot, window: tuple[AppController, SearchListModel, QQuickWindow],
+) -> None:
+    # Arrange
+    controller, _, root = window
+    controller.unlock(_TEST_PASSWORD)
+    qtbot.waitUntil(lambda: not controller.isLocked and not controller.isSearching, timeout=10000)
+    duplicates = controller._duplicates
+    popup = root.findChild(QObject, "duplicateBusyOverlay")
+    pane = root.findChild(QQuickItem, "duplicateProgressPane")
+    assert popup is not None and pane is not None
+    assert not popup.property("visible")
+
+    # Act
+    duplicates._worker = object()  # type: ignore[assignment]
+    duplicates.busyChanged.emit()
+    qtbot.waitUntil(lambda: bool(popup.property("opened")), timeout=2000)
+    shown_immediately = pane.isVisible()
+    qtbot.waitUntil(pane.isVisible, timeout=5000)
+    duplicates._worker = None
+    duplicates.busyChanged.emit()
+
+    # Assert
+    assert popup.property("modal") is True
+    assert not shown_immediately
+    qtbot.waitUntil(lambda: not popup.property("visible"), timeout=2000)
+    assert not pane.isVisible()
+
+
 def test_maintenance_completion_keeps_worker_alive_until_native_join(
     qtbot: QtBot, tmp_path: Path,
 ) -> None:

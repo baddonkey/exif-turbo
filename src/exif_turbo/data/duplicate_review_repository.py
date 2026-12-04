@@ -3,7 +3,7 @@ from __future__ import annotations
 import hashlib
 import json
 from dataclasses import dataclass
-from typing import Literal
+from typing import Literal, Sequence
 from uuid import uuid4
 
 from ..i18n import _
@@ -123,6 +123,14 @@ class DuplicateReviewRepository:
                     self._conn.execute(
                         f"ALTER TABLE duplicate_review_members ADD COLUMN {column} TEXT"
                     )
+        group_columns = {
+            row[1] for row in self._conn.execute("PRAGMA table_info(duplicate_review_groups)")
+        }
+        if "suggested_reference_path" not in group_columns:
+            with self._conn:
+                self._conn.execute(
+                    "ALTER TABLE duplicate_review_groups ADD COLUMN suggested_reference_path TEXT"
+                )
         cache_columns = {
             row[1] for row in self._conn.execute("PRAGMA table_info(duplicate_perceptual_hashes)")
         }
@@ -144,6 +152,20 @@ class DuplicateReviewRepository:
                 "INSERT OR IGNORE INTO duplicate_review_groups "
                 "(group_key, match_type, reference_path, status) VALUES (?, ?, ?, 'pending')",
                 (key, match_type, reference),
+            )
+            # Follow a better suggestion only while the user has neither pinned a
+            # reference nor decided any file in the group.
+            self._conn.execute(
+                "UPDATE duplicate_review_groups SET "
+                "reference_path = CASE WHEN status = 'pending' "
+                "AND reference_path = suggested_reference_path "
+                "AND NOT EXISTS (SELECT 1 FROM duplicate_review_members m "
+                "WHERE m.group_key = duplicate_review_groups.group_key "
+                "AND m.choice != 'undecided') "
+                "THEN ? ELSE reference_path END, "
+                "suggested_reference_path = ? "
+                "WHERE group_key = ?",
+                (reference, reference, key),
             )
             self._conn.executemany(
                 "INSERT INTO duplicate_review_members "
@@ -329,6 +351,23 @@ class DuplicateReviewRepository:
                 (group_key,),
             )
         return self.get(group_key)
+
+    def reset(self, group_keys: Sequence[str]) -> list[ReviewGroup]:
+        """Clear every decision of the given groups and restore the suggested reference."""
+        with self._conn:
+            for group_key in group_keys:
+                self.get(group_key)
+                self._conn.execute(
+                    "UPDATE duplicate_review_members SET choice = 'undecided' WHERE group_key = ?",
+                    (group_key,),
+                )
+                self._conn.execute(
+                    "UPDATE duplicate_review_groups SET status = 'pending', "
+                    "reference_path = COALESCE(suggested_reference_path, reference_path) "
+                    "WHERE group_key = ?",
+                    (group_key,),
+                )
+        return [self.get(group_key) for group_key in group_keys]
 
     def pin_reference(self, group_key: str, path: str) -> ReviewGroup:
         with self._conn:

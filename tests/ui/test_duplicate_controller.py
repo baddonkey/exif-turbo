@@ -85,6 +85,52 @@ def test_duplicate_controller_scans_scope_and_applies_confirmed_review(
     images.close()
 
 
+def test_duplicate_controller_finishing_group_selects_next_group(
+    tmp_path: Path, qtbot: QtBot,
+) -> None:
+    # Arrange
+    db_path = tmp_path / "index.db"
+    images = ImageIndexRepository(db_path, key="")
+    folders = IndexedFolderRepository(db_path, key="")
+    folder = folders.add(str(tmp_path))
+    for name, content in (("a1.jpg", b"first"), ("a2.jpg", b"first"),
+                          ("b1.jpg", b"second"), ("b2.jpg", b"second")):
+        path = tmp_path / name
+        path.write_bytes(content)
+        images.upsert_image(str(path), name, 0, len(content), {}, "", folder_id=folder.id)
+    settings = SettingsModel(tmp_path / "settings.json")
+    options = json.loads(settings.duplicateSettingsJson)
+    options["likely"] = False
+    settings.setDuplicateSettings(json.dumps(options))
+    controller = DuplicateController(db_path, settings, is_other_busy=lambda: False)
+    controller.attach(images, folders, "")
+    with qtbot.waitSignal(controller.operationCompleted, timeout=10000):
+        controller.startScan([])
+    keys = [
+        controller.model.data(controller.model.index(row), controller.model.GroupKeyRole)
+        for row in range(controller.model.rowCount())
+    ]
+    assert len(keys) == 2
+    controller.selectGroup(keys[0])
+    members = [member["path"] for member in json.loads(controller.selectedGroupJson)["members"]]
+
+    # Act
+    controller.setChoice(members[0], "keep")
+    after_partial = json.loads(controller.selectedGroupJson)["key"]
+    controller.setChoice(members[1], "bin")
+    after_decided = json.loads(controller.selectedGroupJson)["key"]
+    controller.skip()
+    after_last_skip = json.loads(controller.selectedGroupJson)["key"]
+
+    # Assert
+    assert after_partial == keys[0]
+    assert after_decided == keys[1]
+    assert after_last_skip == keys[1]
+    controller.detach()
+    folders.close()
+    images.close()
+
+
 def test_duplicate_controller_invalid_scope_reports_error(tmp_path: Path, qtbot: QtBot) -> None:
     # Arrange
     db_path = tmp_path / "index.db"

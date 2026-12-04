@@ -754,11 +754,14 @@ msgstr "Contenu de fichier identique"
 msgid "Likely versions"
 msgstr "Versions similaires"
 
-msgid "Linked zoom"
-msgstr "Zoom synchronisé"
+msgid "Link zoom and pan"
+msgstr "Synchroniser zoom et déplacement"
 
-msgid "Load saved review"
-msgstr "Charger l’examen enregistré"
+msgid "Refresh"
+msgstr "Actualiser"
+
+msgid "Re-check the files of the last saved review"
+msgstr "Revérifier les fichiers du dernier examen enregistré"
 
 msgid "Manual"
 msgstr "Manuel"
@@ -4949,3 +4952,79 @@ msgstr "Vue de recherche hybride restaurée."
 #: Hybrid search
 msgid "Unknown search sort order."
 msgstr "Ordre de tri inconnu."
+
+#: Duplicate review layout
+msgid "Sidecar"
+msgstr "Fichier associé"
+
+msgid "Scan options"
+msgstr "Options d’analyse"
+
+msgid "Reference"
+msgstr "Référence"
+
+msgid "%1 files"
+msgstr "%1 fichiers"
+
+msgid "Close match"
+msgstr "Correspondance proche"
+
+msgid "Broader match"
+msgstr "Correspondance large"
+
+msgid "%1 sets"
+msgstr "%1 collections"
+
+msgid "Default sets: %1"
+msgstr "Collections par défaut : %1"
+
+msgid "Duplicate scan scope contains an unknown image set"
+msgstr "La portée de l'analyse des doublons contient une collection inconnue"
+
+msgid "Reset review…"
+msgstr "Réinitialiser l'examen…"
+
+msgid "Reset review"
+msgstr "Réinitialiser l'examen"
+
+msgid "Reset review?"
+msgstr "Réinitialiser l'examen ?"
+
+msgid "Clear all decisions and start the review from scratch"
+msgstr "Effacer toutes les décisions et recommencer l'examen"
+
+msgid "All Keep, Move to bin, Keep all and Skip decisions and pinned references in this review are cleared, and every group becomes pending again. No files are moved or deleted."
+msgstr "Toutes les décisions (Conserver, Déplacer vers la corbeille, Tout conserver, Ignorer) et les références épinglées de cet examen sont effacées, et chaque groupe repasse en attente. Aucun fichier n'est déplacé ni supprimé."
+
+msgid "Folders"
+msgstr "Dossiers"
+
+msgid "Scan selected sets"
+msgstr "Analyser les collections sélectionnées"
+
+msgid "Default scope: all sets"
+msgstr "Portée par défaut : toutes les collections"
+
+msgid "Default scope: %1 sets"
+msgstr "Portée par défaut : %1 collections"
+
+msgid "Nearly identical"
+msgstr "Quasi identique"
+
+msgid "Very close match"
+msgstr "Correspondance très proche"
+
+msgid "Loose match"
+msgstr "Correspondance lâche"
+
+msgid "Finding identical files…"
+msgstr "Recherche des fichiers identiques…"
+
+msgid "Comparing similar images…"
+msgstr "Comparaison des images similaires…"
+
+msgid "Comparing images with local AI…"
+msgstr "Comparaison des images avec l’IA locale…"
+
+msgid "Working…"
+msgstr "Traitement en cours…"

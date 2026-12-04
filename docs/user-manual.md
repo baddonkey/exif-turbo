@@ -1095,8 +1095,11 @@ Choose which detection methods to use:
 - **Likely** uses perceptual-image matching for still images that appear similar
   after resizing/encoding differences.
 - **Visual (local AI)** compares stored AI image vectors. Enable local AI
-  indexing first. Choose **Close** (minimum similarity 0.90) or **Broader**
-  (0.80) matching. Visual scanning
+  indexing first. Choose how strict the match must be (minimum AI similarity):
+  **Nearly identical** (0.97), **Very close match** (0.94), **Close match**
+  (0.90, the default), **Broader match** (0.80) or **Loose match** (0.70).
+  Stricter levels find fewer, more certain pairs; looser levels also find
+  edited, cropped or re-shot versions but report more false matches. Visual scanning
   excludes video files and reports how much of the selected still-image scope
   has stored AI vectors. The similarity thresholds are experimental and have
   not been calibrated against a representative photo library. Visual matching
@@ -1109,17 +1112,52 @@ versions can be flagged or missed.
 
 ### Reviewing a result
 
-1. Select one or more indexed folders and click **Scan selected folders**.
-2. Wait for the scan or cancel it from the progress row.
-3. Filter the results by match type or pending status.
-4. Select a group, compare the images, and pin one member as the reference.
-5. Choose **Keep**, **Move to bin**, or leave the member undecided.
-6. Use **Keep all** to keep every member of the selected group, or **Skip** to
-   mark the group as skipped.
+The toolbar at the top holds the scope selection (**Folders** or **Sets**),
+**Scan selected folders** or **Scan selected sets**, **Refresh**,
+**Reset review…**, **Apply reviewed…** and **Open Recycle Bin**. Below it, the
+scan options are always shown: the detection methods, the visual precision,
+**Retention**, the preferred exact keeper and **Save scope as default**. The
+result list is on the left; the selected group's two images are compared side
+by side on the right.
 
-The folder selection is independent of Search. **All folders** removes the
-restriction; choose **Save scope as default** to reuse a selection when the
-app next opens. Scanning with a different selection does not change the default.
+1. Choose whether to scan by **Folders** or by **Sets**, select one or more
+   folders or sets, then click **Scan selected folders** or
+   **Scan selected sets**.
+2. Wait for the scan. The window is locked while it runs: short scans only
+   show a busy cursor; if the scan takes longer than 3 seconds, a progress
+   window shows the current step and a **Cancel** button.
+3. Filter the results above the list by match type or **Pending only**.
+4. Select a group and compare the images. The left image is the reference,
+   marked by the **Reference** pill next to its buttons; click **Pin reference**
+   next to the right image's buttons to make it the reference instead.
+5. Choose **Keep** or **Move to bin** under each image. Each choice applies
+   only to that image, so in a larger group you can, for example, move the
+   reference and another copy to the bin and keep a third file. At least one
+   file in a group must be kept. Members you have not decided on stay
+   undecided.
+6. **Skip**, next to the **Reference** pill, marks the group as skipped. When a
+   group has more than two files, a strip of thumbnails below the images
+   chooses which member is compared with the reference, and **Keep all**, next
+   to **Skip**, keeps every member.
+7. As soon as a group is decided (every file has a choice, or you click
+   **Skip** or **Keep all**), the next group in the list is selected
+   automatically. Changing a choice in a group that is already decided keeps
+   it selected.
+
+To start over, click **Reset review…** and confirm. Every group in the current
+review returns to pending: all **Keep**, **Move to bin**, **Keep all** and
+**Skip** decisions are cleared and pinned references revert to the suggested
+reference. No files are moved or deleted.
+
+The scope selection is independent of Search. The **Folders** / **Sets**
+choice is shown when the database has image sets; without sets, scans always
+use folders. With **Folders**, only images in the selected folders are
+compared, and **All folders** removes the restriction. With **Sets**, only
+images that belong to at least one selected set are compared, wherever they
+are stored, and **All sets** compares every image that belongs to any set.
+Choose **Save scope as default** to reuse the scope choice and selection when
+the app next opens. Scanning with a different selection does not
+change the default.
 
 Each result card shows a representative thumbnail, filename and path, match
 type, file count and review status. The date, dimensions and file size also
@@ -1127,14 +1165,21 @@ appear when available. Select a card to compare its members.
 
 The reference and comparison previews use the same controls as Search: **Ctrl +
 scroll wheel** or a pinch to zoom, drag to pan, and double-click or double-tap
-to reset. Zoom is limited to **16×**. **Linked zoom** is checked by default, so
-zooming either preview changes both; uncheck it to zoom them independently.
-Panning remains independent. Changing a preview's source resets its zoom to fit;
-when zoom is linked, both previews reset.
+to reset. Zoom is limited to **16×**. **Link zoom and pan** is checked by
+default, so zooming or panning either preview moves both to the same part of
+the image; uncheck it to zoom and pan them independently. If the two images
+differ in shape or resolution, both previews centre on the same relative point
+of the picture as closely as their edges allow. Checking it again
+aligns the comparison with the reference. Changing a preview's source resets
+its zoom to fit; when the previews are linked, both reset.
 
-The details show the file path, size, sidecar presence, custom description,
-effective tags and sets, and metadata. The review is saved in the encrypted
-database. **Load saved review** reloads the latest saved scan.
+Under each image are its file name, folder, dimensions, size, sidecar presence
+and sets.
+
+Every decision is saved immediately in the encrypted database; there is no
+separate save step. When you open the tab after unlocking, the latest review is
+loaded automatically with your decisions. **Refresh** re-checks the files of
+that review against the disk and marks groups whose files have changed as stale.
 
 If an image or adjacent sidecar changes after a review, the group is marked
 stale and must be rescanned before it can be applied. If a folder is offline,
@@ -1142,7 +1187,7 @@ it is reported and is not silently treated as an empty duplicate result.
 
 ### Applying the review
 
-Click **Apply reviewed…** to open a confirmation summary listing each file
+Click **Apply reviewed…**, in the toolbar at the top, to open a confirmation summary listing each file
 selected for removal, the group keepers, sidecar status, and byte count.
 Confirming moves only the **Move to bin** choices from completed reviews.
 Each applied group must have at least one keeper and no undecided choices;
@@ -1156,8 +1201,15 @@ the Recycle Bin.
 The duplicate screen and Settings offer a **Retention** choice of 7, 30, or
 90 days, or **Manual** for no automatic expiry. The choice is saved in the
 per-database settings and applies to subsequently moved duplicate and
-marked-image entries. A preferred keeper folder suggests the reference for
-new exact-copy groups without selecting any file for removal.
+marked-image entries.
+
+The scan suggests a reference for each group without selecting any file for
+removal. A file in the preferred keeper folder wins for exact copies;
+otherwise the image with the highest resolution is suggested, and among
+images of equal resolution a filename without a copy marker such as
+"- Copy", "Kopie" or "(1)" is preferred. A rescan updates the reference of a
+pending group as long as you have not pinned a reference or decided any of its
+files.
 
 ---
 

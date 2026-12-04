@@ -12,7 +12,7 @@ from typing import Iterator
 import pytest
 from babel.messages.mofile import write_mo
 from babel.messages.pofile import read_po
-from PySide6.QtCore import QMetaObject, QTranslator, QUrl
+from PySide6.QtCore import QMetaObject, QObject, QPointF, QTranslator, QUrl
 from PySide6.QtQml import QQmlComponent, QQmlEngine, QQmlExpression, qmlContext
 from PySide6.QtQuick import QQuickItem, QQuickWindow
 from PySide6.QtWidgets import QApplication
@@ -202,12 +202,13 @@ def test_feature_actions_translated_at_minimum_width_do_not_overlap(
     names = [actions_name]
     if page_name == "DuplicatesPage.qml":
         names.extend([
-            "duplicateDetectionOptions", "duplicateRetentionOptions",
+            "duplicateDetectionOptions", "duplicateRetentionOptions", "duplicateGroupFilters",
             "duplicateComparisonActions-0", "duplicateComparisonActions-1",
         ])
     for name in names:
         flow = _find_visual_item(page, name)
         assert flow is not None
+        qtbot.waitUntil(lambda: flow.isVisible() and flow.width() > 0)
         assert QMetaObject.invokeMethod(flow, "forceLayout")
         items = [child for child in flow.childItems() if child.isVisible() and child.width() > 0]
         assert items
@@ -224,6 +225,24 @@ def test_feature_actions_translated_at_minimum_width_do_not_overlap(
                     or left.y() + left.height() <= right.y() + 1
                     or right.y() + right.height() <= left.y() + 1
                 )
+    if page_name == "DuplicatesPage.qml":
+        for side in (0, 1):
+            keep = _find_visual_item(page, f"duplicateKeep-{side}")
+            remove = _find_visual_item(page, f"duplicateBin-{side}")
+            assert keep is not None and remove is not None
+            assert keep.y() == remove.y()
+        panes = [_find_visual_item(page, f"duplicateComparisonActions-{side}") for side in (0, 1)]
+        skip = _find_visual_item(page, "duplicateSkip")
+        pill = _find_visual_item(page, "duplicateReferencePill")
+        apply = _find_visual_item(page, "duplicateApplyButton")
+        assert panes[0] is not None and panes[1] is not None
+        assert skip is not None and pill is not None and apply is not None
+        assert skip.parentItem() is panes[0]
+        pill_pos = pill.mapToItem(page, QPointF(0, 0))
+        skip_pos = skip.mapToItem(page, QPointF(0, 0))
+        assert skip_pos.x() >= pill_pos.x() + pill.width() or skip_pos.y() > pill_pos.y()
+        assert apply.mapToItem(page, QPointF(0, apply.height())).y() <= panes[0].mapToItem(page, QPointF(0, 0)).y()
+        assert apply.property("text") == catalog_translator.translate("", "Apply reviewed…")
     window.close()
     page.deleteLater()
     duplicate.detach()

@@ -32,6 +32,8 @@ class DuplicateController(QObject):
     reportChanged = Signal()
     operationCompleted = Signal(object)
     operationFailed = Signal(str)
+    # Emitted after (re)opening the database; the saved review is not loaded yet.
+    attached = Signal()
 
     def __init__(
         self, db_path: Path, settings: SettingsModel | None,
@@ -102,6 +104,7 @@ class DuplicateController(QObject):
         self._images = images
         self._folders = folders
         self._key = key
+        self.attached.emit()
 
     def detach(self) -> None:
         worker = self._worker
@@ -152,11 +155,19 @@ class DuplicateController(QObject):
         self.reportChanged.emit()
 
     @Slot("QVariantList")
-    def startScan(self, scope_paths: list[object]) -> None:
+    @Slot("QVariantList", "QVariantList")
+    def startScan(self, scope_paths: list[object], set_ids: list[object] | None = None) -> None:
         try:
             self._ensure_available()
             if not all(isinstance(item, str) for item in scope_paths):
                 raise ValueError(_("Invalid duplicate folder scope"))
+            requested_sets = list(set_ids or [])
+            if not all(
+                isinstance(item, (int, float)) and not isinstance(item, bool)
+                and float(item).is_integer() and item > 0
+                for item in requested_sets
+            ):
+                raise ValueError(_("Duplicate scan scope contains an unknown image set"))
             assert self._folders is not None
             enabled = self._folders.get_enabled_folders()
             by_path = {
@@ -185,8 +196,9 @@ class DuplicateController(QObject):
             worker = DuplicateScanWorker(
                 self._db_path, self._key,
                 folder_ids=[by_path[path] for path in requested] if requested else None,
+                set_ids=[int(item) for item in requested_sets if isinstance(item, (int, float))],
                 exact=settings.exact, likely=settings.likely, visual=visual,
-                minimum_similarity=0.9 if settings.visual_precision == "close" else 0.8,
+                minimum_similarity=settings.minimum_similarity,
                 preferred_folder=settings.preferred_folder,
             )
             self._scan_warnings = warnings
@@ -307,7 +319,14 @@ class DuplicateController(QObject):
             raise ValueError(_("Invalid duplicate review action"))
         updated = SavedReviewGroup(review, group.members)
         self._model.update_group(updated)
-        self._update_details(updated)
+        finished = action in ("skip", "keep_all") or (
+            group.review.status == "pending" and review.status != "pending"
+        )
+        next_key = self._model.next_visible_key(review.key) if finished else ""
+        if next_key:
+            self.selectGroup(next_key)
+        else:
+            self._update_details(updated)
 
     @Slot(str, str)
     def setChoice(self, path: str, choice: str) -> None:
@@ -324,6 +343,24 @@ class DuplicateController(QObject):
     @Slot(str)
     def pinReference(self, path: str) -> None:
         self._run_review_action("pin", path)
+
+    @Slot()
+    def resetReview(self) -> None:
+        try:
+            if self._reviews is None:
+                raise RuntimeError(_("Duplicate review is locked"))
+            if self._worker is not None:
+                raise RuntimeError(_("Wait for the current duplicate operation"))
+            groups = self._model.all_groups()
+            reviews = self._reviews.reset([group.review.key for group in groups])
+            self._model.set_groups([
+                SavedReviewGroup(review, group.members, stale=group.stale)
+                for group, review in zip(groups, reviews)
+            ])
+            if self._selected_key:
+                self._update_details(self._model.get_group(self._selected_key))
+        except (KeyError, OSError, ValueError, RuntimeError, sqlcipher3.DatabaseError) as exc:
+            self.operationFailed.emit(str(exc))
 
     def _run_review_action(self, action: str, path: str = "", choice: str = "") -> None:
         try:

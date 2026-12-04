@@ -1,9 +1,11 @@
 from __future__ import annotations
 
+import json
 import os
 from pathlib import Path
 
 import pytest
+from PIL import Image
 
 from exif_turbo.data.duplicate_review_repository import DuplicateReviewRepository, SavedReviewGroup
 from exif_turbo.data.image_index_repository import ImageIndexRepository
@@ -76,6 +78,77 @@ def test_scan_all_folders_includes_remaining_folder(tmp_path: Path) -> None:
     assert {member.path for member in result.groups[0].members} == set(paths)
     images.close()
     folders.close()
+
+
+def test_scan_set_filter_limits_scope_to_set_members_in_selected_folders(tmp_path: Path) -> None:
+    # Arrange
+    db_path = tmp_path / "index.db"
+    images = ImageIndexRepository(db_path, key="")
+    folders = IndexedFolderRepository(db_path, key="")
+    records = []
+    paths: list[Path] = []
+    for name in ("Originals", "Exports"):
+        folder = tmp_path / name
+        folder.mkdir()
+        record = folders.add(str(folder))
+        records.append(record)
+        for stem in ("a", "b", "c"):
+            path = folder / f"{stem}.jpg"
+            path.write_bytes(b"identical")
+            images.upsert_image(str(path), path.name, 0, 9, {}, "", folder_id=record.id)
+            paths.append(path)
+    first = images.create_image_set("First")
+    second = images.create_image_set("Second")
+    images.add_images_to_set(first, [str(paths[0]), str(paths[3])])
+    images.add_images_to_set(second, [str(paths[1])])
+    service = DuplicateScanService(images, folders, DuplicateReviewRepository(images))
+
+    # Act
+    result = service.scan(folder_ids=[records[0].id], set_ids=[first, second], likely=False)
+
+    # Assert
+    assert len(result.groups) == 1
+    assert {member.path for member in result.groups[0].members} == {str(paths[0]), str(paths[1])}
+    assert json.loads(result.scope_key)["sets"] == sorted([first, second])
+    images.close()
+    folders.close()
+
+
+def test_scan_unknown_set_raises_value_error(tmp_path: Path) -> None:
+    # Arrange
+    db_path = tmp_path / "index.db"
+    images = ImageIndexRepository(db_path, key="")
+    folders = IndexedFolderRepository(db_path, key="")
+    folders.add(str(tmp_path))
+    service = DuplicateScanService(images, folders, DuplicateReviewRepository(images))
+
+    # Act / Assert
+    with pytest.raises(ValueError, match="unknown image set"):
+        service.scan(set_ids=[999], likely=False)
+    images.close()
+    folders.close()
+
+
+def test_suggest_reference_prefers_resolution_then_name_without_copy_marker(tmp_path: Path) -> None:
+    # Arrange
+    def png(name: str, size: int) -> str:
+        path = tmp_path / name
+        Image.new("RGB", (size, size), "white").save(path)
+        return str(path)
+
+    small_original = png("photo.png", 10)
+    large_copy = png("photo - Copy.png", 20)
+    numbered = png("shot (1).png", 10)
+    copied = png("shot - Kopie.png", 10)
+    plain = png("shot.png", 10)
+
+    # Act
+    by_resolution = duplicate_scan.suggest_reference([small_original, large_copy])
+    by_name = duplicate_scan.suggest_reference([numbered, copied, plain])
+
+    # Assert
+    assert by_resolution == large_copy
+    assert by_name == plain
 
 
 def test_scan_preferred_folder_suggests_reference_without_overriding_review(tmp_path: Path) -> None:

@@ -19,6 +19,7 @@ from PySide6.QtNetwork import QLocalServer, QLocalSocket
 from PySide6.QtQml import QQmlApplicationEngine
 from PySide6.QtQuickControls2 import QQuickStyle
 from PySide6.QtWebEngineQuick import QtWebEngineQuick
+from shiboken6 import Shiboken
 
 from .. import __version__
 from ..config import db_path_for_name, default_db_path, settings_path, thumb_cache_dir
@@ -369,7 +370,12 @@ def main() -> None:
 
     settings.retranslateRequested.connect(_on_retranslate)
 
-    sys.exit(app.exec())
+    exit_code = app.exec()
+    # Destroy the QML scene while the Python-owned controllers it binds to are
+    # still alive; otherwise interpreter teardown may free them first and every
+    # binding to them re-evaluates against null.
+    Shiboken.delete(engine)
+    sys.exit(exit_code)
 
 
 if __name__ == "__main__":
