@@ -23,11 +23,14 @@ from ..data.indexed_folder_repository import IndexedFolderRepository
 from ..i18n import _
 from ..models.indexed_folder import IndexedFolder
 from ..tagging.sidecar_repository import FilesystemSidecarRepository
+from ..utils.preview_cache import CachedPreviewReader
 from .exact_duplicates import (
     ExactDuplicateGroup, FileIdentity, ScanIssue, fingerprint_file, find_exact_duplicates,
 )
 from .likely_duplicates import LikelyDuplicate, find_likely_duplicates
-from .perceptual_hash import PERCEPTUAL_HASH_VERSION, PerceptualHash, perceptual_hash
+from .perceptual_hash import (
+    PERCEPTUAL_HASH_VERSION, PREVIEW_HASH_EDGE, PerceptualHash, perceptual_hash,
+)
 from .visual_duplicates import VisualDuplicate, find_visual_duplicates
 
 # Markers added by file managers when duplicating a file, e.g. "photo - Copy",
@@ -94,10 +97,13 @@ class DuplicateScanService:
         images: ImageIndexRepository,
         folders: IndexedFolderRepository,
         reviews: DuplicateReviewRepository,
+        *,
+        preview_reader: CachedPreviewReader | None = None,
     ) -> None:
         self._images = images
         self._folders = folders
         self._reviews = reviews
+        self._preview_reader = preview_reader
 
     def reload(
         self, scan_id: str, *, cancel_check: Callable[[], bool] | None = None,
@@ -196,7 +202,7 @@ class DuplicateScanService:
             "minimum_similarity": minimum_similarity if visual_backend is not None else None,
         }, sort_keys=True, separators=(",", ":"))
         offline = tuple(folder.path for folder in selected if not Path(folder.path).is_dir())
-        paths = self._scoped_paths(selected_ids, selected, selected_sets)
+        paths, stamps = self._scoped_paths(selected_ids, selected, selected_sets)
         scan_id = self._reviews.start_scan(scope_key)
         issues: list[ScanIssue] = []
         seen_pairs: set[frozenset[str]] = set()
@@ -267,14 +273,31 @@ class DuplicateScanService:
                 if publish("visual", [Path(pair.first), Path(pair.second)]):
                     seen_pairs.add(key)
 
+        def cached_preview(path: Path) -> Callable[[os.stat_result], Image.Image | None] | None:
+            reader = self._preview_reader
+            stamp = stamps.get(path)
+            if reader is None or stamp is None:
+                return None
+            raw_path, mtime, size = stamp
+
+            def load(info: os.stat_result) -> Image.Image | None:
+                # The preview is named after the indexed stamp; it only
+                # represents the file while that stamp still matches.
+                if info.st_mtime != mtime or info.st_size != size:
+                    return None
+                return reader.load(raw_path, mtime, size, draft_edge=PREVIEW_HASH_EDGE)
+
+            return load
+
         def cached_perceptual_hash(path: Path) -> PerceptualHash:
             identity, checksum = fingerprint_file(path, cancel_check=canceled)
             cached = self._reviews.get_perceptual_hash(str(path), checksum, PERCEPTUAL_HASH_VERSION)
             if cached is not None:
                 return PerceptualHash(cached, identity)
-            result = perceptual_hash(path)
-            final_identity, final_checksum = fingerprint_file(path, cancel_check=canceled)
-            if result.identity != identity or final_identity != identity or final_checksum != checksum:
+            result = perceptual_hash(path, preview=cached_preview(path))
+            # Identity covers device, inode, size and mtime, so an unchanged
+            # identity means the checksum read above still applies.
+            if result.identity != identity or FileIdentity.from_stat(path.lstat()) != identity:
                 raise ValueError(_("Image changed while computing perceptual hash: {path}").format(path=path))
             self._reviews.save_perceptual_hash(
                 str(path), checksum, result.value, PERCEPTUAL_HASH_VERSION,
@@ -285,6 +308,7 @@ class DuplicateScanService:
             if exact and not canceled():
                 result = find_exact_duplicates(
                     paths, cancel_check=canceled, on_progress=progress("exact"), on_group=exact_group,
+                    on_size_progress=progress("sizes"),
                 )
                 issues.extend(result.issues)
             if likely and not canceled():
@@ -295,6 +319,7 @@ class DuplicateScanService:
                 )
                 issues.extend(likely_result.issues)
             if visual_backend is not None and not canceled():
+                progress("visual_prepare")(0, 0)
                 visual_result = find_visual_duplicates(
                     visual_backend, (str(path) for path in paths),
                     minimum_similarity=minimum_similarity, cancel_check=canceled,
@@ -314,9 +339,9 @@ class DuplicateScanService:
     def _scoped_paths(
         self, selected_ids: set[int], folders: list[IndexedFolder],
         selected_sets: set[int] | None = None,
-    ) -> list[Path]:
+    ) -> tuple[list[Path], dict[Path, tuple[str, float, int]]]:
         if not selected_ids:
-            return []
+            return [], {}
         placeholders = ",".join("?" for _ in selected_ids)
         set_clause = ""
         set_params: tuple[int, ...] = ()
@@ -328,7 +353,7 @@ class DuplicateScanService:
             )
             set_params = tuple(sorted(selected_sets))
         rows = self._images.conn.execute(
-            "SELECT images.path FROM images WHERE (EXISTS ("
+            "SELECT images.path, images.mtime, images.size FROM images WHERE (EXISTS ("
             "SELECT 1 FROM image_folders WHERE image_folders.image_id = images.id "
             f"AND image_folders.folder_id IN ({placeholders})) "
             "OR NOT EXISTS (SELECT 1 FROM image_folders WHERE image_folders.image_id = images.id))"
@@ -336,8 +361,9 @@ class DuplicateScanService:
             tuple(selected_ids) + set_params,
         ).fetchall()
         paths: list[Path] = []
+        stamps: dict[Path, tuple[str, float, int]] = {}
         bin_cache: dict[Path, bool] = {}
-        for (raw_path,) in rows:
+        for raw_path, mtime, size in rows:
             path = Path(raw_path)
             parent = path.parent
             in_scope = False
@@ -360,4 +386,5 @@ class DuplicateScanService:
                 )
             if not bin_cache[parent]:
                 paths.append(path)
-        return sorted(paths, key=lambda path: os.path.normcase(str(path)))
+                stamps[path] = (raw_path, float(mtime), int(size))
+        return sorted(paths, key=lambda path: os.path.normcase(str(path))), stamps

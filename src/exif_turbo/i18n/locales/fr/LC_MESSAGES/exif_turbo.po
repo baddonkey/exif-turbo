@@ -5079,3 +5079,39 @@ msgstr "Sélectionnez au moins une entrée à supprimer"
 
 msgid "Recycle Bin contents changed; confirm deletion again"
 msgstr "Le contenu de la corbeille a changé ; confirmez à nouveau la suppression"
+
+msgid "Step %1 of %2"
+msgstr "Étape %1 sur %2"
+
+msgid "%1 of %2 files (%3%)"
+msgstr "%1 sur %2 fichiers (%3%)"
+
+msgid "Elapsed %1"
+msgstr "Écoulé %1"
+
+msgid "about %1 left in this step"
+msgstr "environ %1 restant pour cette étape"
+
+msgid "Duplicate groups found so far: %1"
+msgstr "Groupes de doublons trouvés jusqu’ici : %1"
+
+msgid "Preparing scan…"
+msgstr "Préparation de l’analyse…"
+
+msgid "Loading previous results…"
+msgstr "Chargement des résultats précédents…"
+
+msgid "Checking file sizes…"
+msgstr "Vérification de la taille des fichiers…"
+
+msgid "Loading AI image vectors…"
+msgstr "Chargement des vecteurs d’image IA…"
+
+msgid "%1 groups"
+msgstr "%1 groupes"
+
+msgid "%1 of %2 groups"
+msgstr "%1 sur %2 groupes"
+
+msgid "Cannot decode image: {error}"
+msgstr "Impossible de décoder l’image : {error}"

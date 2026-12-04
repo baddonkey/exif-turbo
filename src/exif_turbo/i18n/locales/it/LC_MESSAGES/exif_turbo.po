@@ -5078,3 +5078,39 @@ msgstr "Selezionare almeno una voce da eliminare"
 
 msgid "Recycle Bin contents changed; confirm deletion again"
 msgstr "Il contenuto del cestino è cambiato; confermare di nuovo l'eliminazione"
+
+msgid "Step %1 of %2"
+msgstr "Passo %1 di %2"
+
+msgid "%1 of %2 files (%3%)"
+msgstr "%1 di %2 file (%3%)"
+
+msgid "Elapsed %1"
+msgstr "Trascorso %1"
+
+msgid "about %1 left in this step"
+msgstr "circa %1 rimanenti in questo passo"
+
+msgid "Duplicate groups found so far: %1"
+msgstr "Gruppi di duplicati trovati finora: %1"
+
+msgid "Preparing scan…"
+msgstr "Preparazione della scansione…"
+
+msgid "Loading previous results…"
+msgstr "Caricamento dei risultati precedenti…"
+
+msgid "Checking file sizes…"
+msgstr "Verifica delle dimensioni dei file…"
+
+msgid "Loading AI image vectors…"
+msgstr "Caricamento dei vettori immagine IA…"
+
+msgid "%1 groups"
+msgstr "%1 gruppi"
+
+msgid "%1 of %2 groups"
+msgstr "%1 di %2 gruppi"
+
+msgid "Cannot decode image: {error}"
+msgstr "Impossibile decodificare l’immagine: {error}"

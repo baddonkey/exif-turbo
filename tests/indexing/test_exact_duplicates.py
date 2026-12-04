@@ -143,3 +143,24 @@ def test_find_exact_duplicates_canceled_bucket_is_not_published(tmp_path: Path) 
     # Assert
     assert result.canceled
     assert not result.groups
+
+
+def test_find_exact_duplicates_reports_size_check_progress_before_hashing(tmp_path: Path) -> None:
+    # Arrange
+    paths = []
+    for name, content in (("a.jpg", b"same"), ("b.jpg", b"same"), ("c.jpg", b"other!")):
+        path = tmp_path / name
+        path.write_bytes(content)
+        paths.append(path)
+    events: list[tuple[str, int, int]] = []
+
+    # Act
+    find_exact_duplicates(
+        paths,
+        on_size_progress=lambda done, total: events.append(("sizes", done, total)),
+        on_progress=lambda done, total: events.append(("exact", done, total)),
+    )
+
+    # Assert
+    assert events[:4] == [("sizes", 0, 3), ("sizes", 1, 3), ("sizes", 2, 3), ("sizes", 3, 3)]
+    assert events[4:] == [("exact", 0, 2), ("exact", 1, 2), ("exact", 2, 2)]

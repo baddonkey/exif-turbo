@@ -2,7 +2,9 @@ from __future__ import annotations
 
 import json
 import logging
+import math
 import os
+import time
 from datetime import timedelta
 from pathlib import Path
 from typing import Callable, Sequence
@@ -23,6 +25,15 @@ from ..models.settings_model import SettingsModel
 from ..workers.duplicate_worker import DuplicateApplyWorker, DuplicateScanWorker
 
 _log = logging.getLogger(__name__)
+_monotonic = time.monotonic
+
+# Worker stages grouped into the detection methods the user enabled.
+_STEP_OF_STAGE = {
+    "sizes": "exact", "exact": "exact", "likely": "likely",
+    "visual_prepare": "visual", "visual": "visual",
+}
+# Wait this long into a stage before estimating its remaining time.
+_ESTIMATE_AFTER_SECONDS = 2.0
 
 
 class DuplicateController(QObject):
@@ -51,6 +62,7 @@ class DuplicateController(QObject):
         self._key = ""
         self._model = DuplicateGroupListModel()
         self._model.setParent(self)
+        self._model.set_reference_loader(self._load_group_reference_data)
         self._worker: DuplicateScanWorker | DuplicateApplyWorker | None = None
         self._result: DuplicateScanResult | DuplicateScanReload | DuplicateApplyResult | None = None
         self._error = ""
@@ -61,6 +73,10 @@ class DuplicateController(QObject):
         self._stage = ""
         self._done = 0
         self._total = 0
+        self._steps: tuple[str, ...] = ()
+        self._groups_found = 0
+        self._stage_started = 0.0
+        self._remaining = -1
         self._scan_warnings: list[str] = []
 
     @Property(QObject, constant=True)
@@ -82,6 +98,25 @@ class DuplicateController(QObject):
     @Property(int, notify=progressChanged)
     def progressTotal(self) -> int:
         return self._total
+
+    @Property(int, notify=progressChanged)
+    def progressStep(self) -> int:
+        """1-based detection step of the current stage, or 0 outside detection."""
+        step = _STEP_OF_STAGE.get(self._stage)
+        return self._steps.index(step) + 1 if step in self._steps else 0
+
+    @Property(int, notify=progressChanged)
+    def progressSteps(self) -> int:
+        return len(self._steps)
+
+    @Property(int, notify=progressChanged)
+    def groupsFound(self) -> int:
+        return self._groups_found
+
+    @Property(int, notify=progressChanged)
+    def remainingSeconds(self) -> int:
+        """Estimated seconds left in the current stage, or -1 when unknown."""
+        return self._remaining
 
     @Property(str, notify=selectedGroupChanged)
     def selectedGroupJson(self) -> str:
@@ -121,6 +156,9 @@ class DuplicateController(QObject):
         self._details = "{}"
         self._retry_entries = "[]"
         self._done = self._total = 0
+        self._steps = ()
+        self._groups_found = 0
+        self._remaining = -1
         self._scan_warnings = []
         self._model.set_groups([])
         self._model.clear_reference_data()
@@ -137,12 +175,18 @@ class DuplicateController(QObject):
         if self._worker is not None or self._is_other_busy():
             raise RuntimeError(_("Another operation is already running"))
 
-    def _start_worker(self, worker: DuplicateScanWorker | DuplicateApplyWorker) -> None:
+    def _start_worker(
+        self, worker: DuplicateScanWorker | DuplicateApplyWorker, steps: tuple[str, ...] = (),
+    ) -> None:
         self._worker = worker
         self._result = None
         self._error = self._report = ""
         self._stage = ""
         self._done = self._total = 0
+        self._steps = steps
+        self._groups_found = 0
+        self._stage_started = _monotonic()
+        self._remaining = -1
         worker.progress.connect(self._on_progress)
         if isinstance(worker, DuplicateScanWorker):
             worker.group_ready.connect(self._on_group)
@@ -200,9 +244,11 @@ class DuplicateController(QObject):
                 exact=settings.exact, likely=settings.likely, visual=visual,
                 minimum_similarity=settings.minimum_similarity,
                 preferred_folder=settings.preferred_folder,
+                cache_dir=self._cache_dir,
             )
             self._scan_warnings = warnings
-            self._start_worker(worker)
+            steps = (("exact",) if settings.exact else ()) + (("likely",) if settings.likely else ())
+            self._start_worker(worker, steps + (("visual",) if visual else ()))
             if warnings:
                 self._report = "\n".join(warnings)
                 self.reportChanged.emit()
@@ -233,6 +279,7 @@ class DuplicateController(QObject):
     def selectGroup(self, group_key: str) -> None:
         try:
             group = self._model.get_group(group_key)
+            self._model.ensure_loaded(group_key)
             self._selected_key = group_key
             self._update_details(group)
         except (KeyError, ValueError, sqlcipher3.DatabaseError) as exc:
@@ -442,14 +489,23 @@ class DuplicateController(QObject):
     def _on_progress(self, stage: str, done: int, total: int) -> None:
         if self._worker is None or self.sender() is not self._worker:
             return
+        now = _monotonic()
+        if stage != self._stage:
+            self._stage_started = now
         self._stage, self._done, self._total = stage, done, total
+        elapsed = now - self._stage_started
+        self._remaining = (
+            math.ceil(elapsed / done * (total - done))
+            if 0 < done < total and elapsed >= _ESTIMATE_AFTER_SECONDS else -1
+        )
         self.progressChanged.emit()
 
     @Slot(object)
     def _on_group(self, group: object) -> None:
         if self._worker is not None and self.sender() is self._worker and isinstance(group, SavedReviewGroup):
-            self._load_group_reference_data([group])
             self._model.add_group(group)
+            self._groups_found += 1
+            self.progressChanged.emit()
 
     def _load_group_reference_data(self, groups: Sequence[SavedReviewGroup]) -> None:
         if self._images is None:
@@ -483,7 +539,6 @@ class DuplicateController(QObject):
         self._worker = None
         result, error = self._result, self._error
         if isinstance(result, (DuplicateScanResult, DuplicateScanReload)):
-            self._load_group_reference_data(result.groups)
             self._model.set_groups(result.groups)
             messages = self._scan_warnings + [
                 _("{path}: {error}").format(path=issue.path, error=issue.message)

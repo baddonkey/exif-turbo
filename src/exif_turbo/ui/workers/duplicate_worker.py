@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import logging
 import threading
+import time
+from collections.abc import Callable
 from dataclasses import replace
 from datetime import timedelta
 from pathlib import Path
@@ -19,8 +21,34 @@ from ...indexing.duplicate_apply import DuplicateApplyGroup, DuplicateApplyServi
 from ...indexing.duplicate_scan import DuplicateScanResult, DuplicateScanService
 from ...indexing.recycle_bin_storage import RecycleBinStorage
 from ...utils.media_cache_cleanup import remove_media_caches
+from ...utils.preview_cache import CachedPreviewReader
 
 _log = logging.getLogger(__name__)
+
+
+class ProgressThrottle:
+    """Forward progress at most every ``interval`` seconds per stage.
+
+    Stage changes and completed stages (``done >= total``) always pass, so the
+    UI never misses a new stage or a final count.
+    """
+
+    def __init__(
+        self, emit: Callable[[str, int, int], None], interval: float = 0.1,
+        clock: Callable[[], float] = time.monotonic,
+    ) -> None:
+        self._emit = emit
+        self._interval = interval
+        self._clock = clock
+        self._stage: str | None = None
+        self._last = 0.0
+
+    def __call__(self, stage: str, done: int, total: int) -> None:
+        now = self._clock()
+        if stage == self._stage and done < total and now - self._last < self._interval:
+            return
+        self._stage, self._last = stage, now
+        self._emit(stage, done, total)
 
 
 class DuplicateScanWorker(QThread):
@@ -36,10 +64,12 @@ class DuplicateScanWorker(QThread):
         visual: bool = False, minimum_similarity: float = 0.9,
         preferred_folder: str = "",
         reload_scan_id: str | None = None,
+        cache_dir: Path | None = None,
     ) -> None:
         super().__init__()
         self._db_path = db_path
         self._key = key
+        self._cache_dir = cache_dir
         self._folder_ids = list(folder_ids) if folder_ids is not None else None
         self._set_ids = list(set_ids or [])
         self._exact = exact
@@ -58,11 +88,19 @@ class DuplicateScanWorker(QThread):
         images: ImageIndexRepository | None = None
         folders: IndexedFolderRepository | None = None
         session: AiSearchSession | None = None
+        progress = ProgressThrottle(self.progress.emit)
+        progress("reload" if self._reload_scan_id is not None else "prepare", 0, 0)
         try:
             images = ImageIndexRepository(self._db_path, key=self._key)
             folders = IndexedFolderRepository(self._db_path, key=self._key)
             reviews = DuplicateReviewRepository(images)
-            service = DuplicateScanService(images, folders, reviews)
+            service = DuplicateScanService(
+                images, folders, reviews,
+                preview_reader=(
+                    CachedPreviewReader(self._cache_dir, self._key)
+                    if self._cache_dir is not None else None
+                ),
+            )
             if self._reload_scan_id is not None:
                 self.result_ready.emit(
                     service.reload(self._reload_scan_id, cancel_check=self._cancel.is_set)
@@ -76,7 +114,7 @@ class DuplicateScanWorker(QThread):
                     minimum_similarity=self._minimum_similarity,
                     preferred_folder=self._preferred_folder,
                     cancel_check=self._cancel.is_set,
-                    on_progress=self.progress.emit, on_group=self.group_ready.emit,
+                    on_progress=progress, on_group=self.group_ready.emit,
                 )
 
             if self._visual:

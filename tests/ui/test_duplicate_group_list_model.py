@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
+
 from exif_turbo.data.duplicate_review_repository import (
     DuplicateReviewRepository,
     ReviewFile,
@@ -63,4 +65,92 @@ def test_duplicate_model_reference_change_updates_card_details(tmp_path: Path) -
     assert model.data(index, model.DateRole) == "2026:12:04 01:02:03"
     assert model.data(index, model.DimensionsRole) == ""
     assert model.data(index, model.FileSizeRole) == 200
+    images.close()
+
+
+def _groups(tmp_path: Path, count: int) -> tuple[ImageIndexRepository, list[SavedReviewGroup]]:
+    images = ImageIndexRepository(tmp_path / "index.db", key="")
+    repository = DuplicateReviewRepository(images)
+    groups: list[SavedReviewGroup] = []
+    for number in range(count):
+        members = (
+            ReviewFile(str(tmp_path / f"{number}a.jpg"), f"{number:064x}", None),
+            ReviewFile(str(tmp_path / f"{number}b.jpg"), f"{number:064x}", None),
+        )
+        review = repository.get_or_create("exact", list(members), members[0].path)
+        groups.append(SavedReviewGroup(review, members))
+    return images, groups
+
+
+def test_duplicate_model_pages_rows_and_loads_references_per_page(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # Arrange
+    monkeypatch.setattr(DuplicateGroupListModel, "PAGE_SIZE", 2)
+    images, groups = _groups(tmp_path, 5)
+    loaded: list[list[str]] = []
+    model = DuplicateGroupListModel()
+    model.set_reference_loader(lambda page: loaded.append([group.review.key for group in page]))
+    model.set_groups(groups)
+    first_page = model.rowCount()
+
+    # Act
+    model.fetchMore()
+    second_page = model.rowCount()
+    row = model.ensure_loaded(groups[4].review.key)
+
+    # Assert
+    keys = [group.review.key for group in groups]
+    assert (first_page, second_page, row, model.rowCount()) == (2, 4, 4, 5)
+    assert loaded == [keys[:2], keys[2:4], keys[4:]]
+    assert not model.canFetchMore()
+    assert (model.visibleCount, model.totalCount) == (5, 5)
+    images.close()
+
+
+def test_duplicate_model_published_groups_beyond_first_page_wait_for_fetch(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # Arrange
+    monkeypatch.setattr(DuplicateGroupListModel, "PAGE_SIZE", 2)
+    images, groups = _groups(tmp_path, 3)
+    loaded: list[str] = []
+    model = DuplicateGroupListModel()
+    model.set_reference_loader(lambda page: loaded.extend(group.review.key for group in page))
+
+    # Act
+    for group in groups:
+        model.add_group(group)
+
+    # Assert
+    assert model.rowCount() == 2
+    assert model.canFetchMore()
+    assert model.visibleCount == 3
+    assert loaded == [group.review.key for group in groups[:2]]
+    images.close()
+
+
+def test_duplicate_model_decision_updates_rows_in_place_without_reset(tmp_path: Path) -> None:
+    # Arrange
+    images, groups = _groups(tmp_path, 3)
+    repository = DuplicateReviewRepository(images)
+    model = DuplicateGroupListModel()
+    model.set_groups(groups)
+    model.setFilter("", True)
+    resets: list[bool] = []
+    removed: list[int] = []
+    model.modelReset.connect(lambda: resets.append(True))
+    model.rowsRemoved.connect(lambda _parent, first, _last: removed.append(first))
+    middle = groups[1].review.key
+
+    # Act
+    model.update_group(SavedReviewGroup(repository.keep_all(middle), groups[1].members))
+    hidden_rows = model.rowCount()
+    model.update_group(SavedReviewGroup(repository.reset([middle])[0], groups[1].members))
+
+    # Assert
+    assert not resets
+    assert removed == [1]
+    assert hidden_rows == 2
+    assert model.rowOf(middle) == 1
     images.close()

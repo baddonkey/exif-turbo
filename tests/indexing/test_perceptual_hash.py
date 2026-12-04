@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 from PIL import Image, ImageDraw
 
-from exif_turbo.indexing.perceptual_hash import perceptual_hash
+from exif_turbo.indexing.perceptual_hash import perceptual_hash, perceptual_hash_image
 
 
 def _scene() -> Image.Image:
@@ -60,3 +60,35 @@ def test_perceptual_hash_video_is_rejected(tmp_path: Path) -> None:
     # Act / Assert
     with pytest.raises(ValueError, match="not supported for video"):
         perceptual_hash(video)
+
+
+def test_perceptual_hash_preview_at_hash_resolution_replaces_original(tmp_path: Path) -> None:
+    # Arrange
+    original = tmp_path / "original.png"
+    with _scene() as image:
+        image.save(original)
+    preview = _scene().transpose(Image.Transpose.FLIP_TOP_BOTTOM).resize((512, 384))
+    with preview.copy() as expected_source:
+        expected_source.thumbnail((256, 256), Image.Resampling.LANCZOS)
+        expected = perceptual_hash_image(expected_source)
+
+    # Act
+    result = perceptual_hash(original, preview=lambda _info: preview)
+
+    # Assert
+    assert result.value == expected
+    assert result.value != perceptual_hash(original).value
+
+
+def test_perceptual_hash_preview_below_hash_resolution_uses_original(tmp_path: Path) -> None:
+    # Arrange
+    original = tmp_path / "original.png"
+    with _scene() as image:
+        image.save(original)
+    small = _scene().transpose(Image.Transpose.FLIP_TOP_BOTTOM).resize((128, 96))
+
+    # Act
+    result = perceptual_hash(original, preview=lambda _info: small)
+
+    # Assert
+    assert result.value == perceptual_hash(original).value

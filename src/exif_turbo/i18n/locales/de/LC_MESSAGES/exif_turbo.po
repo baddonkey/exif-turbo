@@ -5079,3 +5079,39 @@ msgstr "Wählen Sie mindestens einen Eintrag zum Löschen aus"
 
 msgid "Recycle Bin contents changed; confirm deletion again"
 msgstr "Der Inhalt des Papierkorbs hat sich geändert; bestätigen Sie das Löschen erneut"
+
+msgid "Step %1 of %2"
+msgstr "Schritt %1 von %2"
+
+msgid "%1 of %2 files (%3%)"
+msgstr "%1 von %2 Dateien (%3%)"
+
+msgid "Elapsed %1"
+msgstr "Verstrichen %1"
+
+msgid "about %1 left in this step"
+msgstr "noch etwa %1 in diesem Schritt"
+
+msgid "Duplicate groups found so far: %1"
+msgstr "Bisher gefundene Duplikatgruppen: %1"
+
+msgid "Preparing scan…"
+msgstr "Suche wird vorbereitet…"
+
+msgid "Loading previous results…"
+msgstr "Vorherige Ergebnisse werden geladen…"
+
+msgid "Checking file sizes…"
+msgstr "Dateigrößen werden geprüft…"
+
+msgid "Loading AI image vectors…"
+msgstr "KI-Bildvektoren werden geladen…"
+
+msgid "%1 groups"
+msgstr "%1 Gruppen"
+
+msgid "%1 of %2 groups"
+msgstr "%1 von %2 Gruppen"
+
+msgid "Cannot decode image: {error}"
+msgstr "Bild kann nicht dekodiert werden: {error}"

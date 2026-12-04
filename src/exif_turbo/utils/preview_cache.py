@@ -9,8 +9,16 @@ settings) rather than a fixed 144×144 thumbnail.  Lives in a separate
 from __future__ import annotations
 
 import hashlib
+import io
+import logging
 import os
 from pathlib import Path
+
+from PIL import Image
+
+from .thumb_crypto import ThumbCrypto
+
+_log = logging.getLogger(__name__)
 
 # Directory name (relative to the per-DB cache dir) where rendered previews live.
 PREVIEW_SUBDIR = "previews"
@@ -113,3 +121,40 @@ def clear_cached_previews_for(
         except OSError:
             pass
     return removed
+
+class CachedPreviewReader:
+    """Read previews written by the preview builder, if one exists for a stamp."""
+
+    def __init__(self, cache_dir: Path, key: str) -> None:
+        self._dir = preview_dir(cache_dir)
+        self._cache_dir = cache_dir
+        self._key = key
+        self._crypto: ThumbCrypto | None = None
+
+    def load(
+        self, path: str, mtime: float, size: int, *, draft_edge: int = 0,
+    ) -> Image.Image | None:
+        """Return the cached preview for *path* at (*mtime*, *size*), or ``None``.
+
+        The result is already oriented. Missing, undecryptable, or corrupt
+        files return ``None`` so callers can fall back to the original.
+        """
+        name = preview_cache_name_from_stamp(path, mtime, size)
+        target = self._dir / (name[:-4] + ".jpg.enc" if self._key else name)
+        try:
+            data = target.read_bytes()
+        except OSError:
+            return None
+        try:
+            if self._key:
+                if self._crypto is None:
+                    self._crypto = ThumbCrypto(self._key, self._cache_dir)
+                data = self._crypto.decrypt(data)
+            image = Image.open(io.BytesIO(data))
+            if draft_edge > 0:
+                image.draft("RGB", (draft_edge, draft_edge))
+            image.load()
+            return image
+        except Exception as exc:  # noqa: BLE001 — any unreadable preview means "use the original"
+            _log.debug("Cached preview unusable for %s: %s", path, exc)
+            return None

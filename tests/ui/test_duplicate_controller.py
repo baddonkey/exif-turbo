@@ -5,6 +5,8 @@ import json
 from datetime import datetime, timezone
 from pathlib import Path
 
+import pytest
+from PySide6.QtCore import QObject
 from pytestqt.qtbot import QtBot
 
 from exif_turbo.data.image_index_repository import ImageIndexRepository
@@ -13,6 +15,7 @@ from exif_turbo.data.recycle_bin_repository import RecycleBinRepository
 from exif_turbo.indexing.duplicate_apply import DuplicateApplyResult
 from exif_turbo.indexing.recycle_bin_storage import RecycleBinStorage
 from exif_turbo.ui.models.settings_model import SettingsModel
+from exif_turbo.ui.view_models import duplicate_controller
 from exif_turbo.ui.view_models.duplicate_controller import DuplicateController
 from exif_turbo.utils.thumb_cache import thumb_cache_name_from_stamp
 
@@ -234,3 +237,66 @@ def test_duplicate_controller_retries_interrupted_reviewed_removal(
     controller.detach()
     folders.close()
     images.close()
+
+
+def test_duplicate_controller_scan_progress_reports_steps_and_found_groups(
+    tmp_path: Path, qtbot: QtBot,
+) -> None:
+    # Arrange
+    db_path = tmp_path / "index.db"
+    images = ImageIndexRepository(db_path, key="")
+    folders = IndexedFolderRepository(db_path, key="")
+    folder = folders.add(str(tmp_path))
+    for name, content in (("a1.jpg", b"first"), ("a2.jpg", b"first"),
+                          ("b1.jpg", b"second"), ("b2.jpg", b"second")):
+        path = tmp_path / name
+        path.write_bytes(content)
+        images.upsert_image(str(path), name, 0, len(content), {}, "", folder_id=folder.id)
+    controller = DuplicateController(
+        db_path, SettingsModel(tmp_path / "settings.json"), is_other_busy=lambda: False,
+    )
+    controller.attach(images, folders, "")
+    seen: list[tuple[str, int, int, int]] = []
+    controller.progressChanged.connect(lambda: seen.append((
+        controller.progressStage, controller.progressStep, controller.progressSteps,
+        controller.groupsFound,
+    )))
+
+    # Act
+    with qtbot.waitSignal(controller.operationCompleted, timeout=10000):
+        controller.startScan([])
+
+    # Assert
+    steps = {stage: (step, total) for stage, step, total, _found in seen}
+    assert steps["prepare"] == (0, 2)
+    assert steps["sizes"] == steps["exact"] == (1, 2)
+    assert steps["likely"] == (2, 2)
+    assert seen[-1][3] == 2
+    controller.detach()
+    folders.close()
+    images.close()
+
+
+def test_duplicate_controller_progress_estimates_remaining_time_after_warmup(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # Arrange
+    clock = [100.0]
+    monkeypatch.setattr(duplicate_controller, "_monotonic", lambda: clock[0])
+    controller = DuplicateController(tmp_path / "index.db", None, is_other_busy=lambda: False)
+    worker = QObject()
+    controller._worker = worker  # type: ignore[assignment]
+    monkeypatch.setattr(controller, "sender", lambda: worker)
+    controller._on_progress("likely", 0, 100)
+    clock[0] = 101.0
+    controller._on_progress("likely", 10, 100)
+    early = controller.remainingSeconds
+
+    # Act
+    clock[0] = 104.0
+    controller._on_progress("likely", 40, 100)
+
+    # Assert
+    assert early == -1
+    assert controller.remainingSeconds == 6
+    controller._worker = None

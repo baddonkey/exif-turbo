@@ -8,7 +8,7 @@ from exif_turbo.data.duplicate_review_repository import SavedReviewGroup
 from exif_turbo.data.image_index_repository import ImageIndexRepository
 from exif_turbo.data.indexed_folder_repository import IndexedFolderRepository
 from exif_turbo.indexing.duplicate_scan import DuplicateScanResult
-from exif_turbo.ui.workers.duplicate_worker import DuplicateScanWorker
+from exif_turbo.ui.workers.duplicate_worker import DuplicateScanWorker, ProgressThrottle
 
 
 def test_scan_worker_emits_incremental_groups_and_finished_result(tmp_path: Path) -> None:
@@ -65,3 +65,21 @@ def test_scan_worker_background_thread_uses_its_own_connections(
     assert len(results[0].groups) == 1
     images.close()
     folders.close()
+
+
+def test_progress_throttle_drops_rapid_updates_but_keeps_stage_changes_and_completion() -> None:
+    # Arrange
+    clock = [0.0]
+    emitted: list[tuple[str, int, int]] = []
+    throttle = ProgressThrottle(lambda *args: emitted.append(args), interval=0.1, clock=lambda: clock[0])
+
+    # Act
+    throttle("sizes", 0, 3)
+    throttle("sizes", 1, 3)
+    clock[0] = 0.2
+    throttle("sizes", 2, 3)
+    throttle("sizes", 3, 3)
+    throttle("exact", 0, 2)
+
+    # Assert
+    assert emitted == [("sizes", 0, 3), ("sizes", 2, 3), ("sizes", 3, 3), ("exact", 0, 2)]

@@ -1371,12 +1371,25 @@ ApplicationWindow {
         closePolicy: Popup.NoAutoClose
         visible: root._duplicatesBusy
         property bool showProgress: false
-        onOpened: { showProgress = false; duplicateProgressDelay.restart() }
+        property double startedAt: 0
+        property int elapsedSeconds: 0
+        onOpened: {
+            showProgress = false
+            startedAt = Date.now()
+            elapsedSeconds = 0
+            duplicateProgressDelay.restart()
+        }
         onClosed: { duplicateProgressDelay.stop(); showProgress = false }
         Timer {
             id: duplicateProgressDelay
             interval: 3000
             onTriggered: duplicateBusyPopup.showProgress = true
+        }
+        Timer {
+            interval: 1000
+            repeat: true
+            running: duplicateBusyPopup.visible
+            onTriggered: duplicateBusyPopup.elapsedSeconds = Math.floor((Date.now() - duplicateBusyPopup.startedAt) / 1000)
         }
         background: Rectangle {
             color: duplicateBusyPopup.showProgress ? Qt.rgba(0, 0, 0, 0.25) : "transparent"
@@ -1395,7 +1408,7 @@ ApplicationWindow {
                 objectName: "duplicateProgressPane"
                 visible: duplicateBusyPopup.showProgress
                 anchors.centerIn: parent
-                width: 340
+                width: 400
                 Material.elevation: 8
                 padding: 28
                 background: Rectangle {
@@ -1405,8 +1418,21 @@ ApplicationWindow {
                 }
                 ColumnLayout {
                     anchors.fill: parent
-                    spacing: 14
+                    spacing: 10
                     Label {
+                        objectName: "duplicateProgressStep"
+                        Layout.fillWidth: true
+                        visible: !!root._duplicates && root._duplicates.progressSteps > 1
+                                 && root._duplicates.progressStep > 0
+                        text: root._duplicates
+                            ? qsTr("Step %1 of %2").arg(root._duplicates.progressStep).arg(root._duplicates.progressSteps)
+                            : ""
+                        font.pixelSize: 11
+                        opacity: 0.7
+                        horizontalAlignment: Text.AlignHCenter
+                    }
+                    Label {
+                        objectName: "duplicateProgressStage"
                         Layout.fillWidth: true
                         text: root._duplicateStageText(root._duplicates ? root._duplicates.progressStage : "")
                         font.pixelSize: 14
@@ -1423,10 +1449,36 @@ ApplicationWindow {
                         value: root._duplicates ? root._duplicates.progress : 0
                     }
                     Label {
+                        objectName: "duplicateProgressCount"
                         Layout.alignment: Qt.AlignHCenter
                         visible: !!root._duplicates && root._duplicates.progressTotal > 0
+                        text: root._duplicates && root._duplicates.progressTotal > 0
+                            ? qsTr("%1 of %2 files (%3%)")
+                                .arg(root._formatCount(root._duplicates.progress))
+                                .arg(root._formatCount(root._duplicates.progressTotal))
+                                .arg(Math.floor(100 * root._duplicates.progress / root._duplicates.progressTotal))
+                            : ""
+                        font.pixelSize: 12
+                    }
+                    Label {
+                        objectName: "duplicateProgressTime"
+                        Layout.alignment: Qt.AlignHCenter
+                        text: {
+                            var elapsed = qsTr("Elapsed %1").arg(root._formatDuration(duplicateBusyPopup.elapsedSeconds))
+                            var remaining = root._duplicates ? root._duplicates.remainingSeconds : -1
+                            return remaining >= 0
+                                ? elapsed + " · " + qsTr("about %1 left in this step").arg(root._formatDuration(remaining))
+                                : elapsed
+                        }
+                        font.pixelSize: 12
+                        opacity: 0.7
+                    }
+                    Label {
+                        objectName: "duplicateProgressGroups"
+                        Layout.alignment: Qt.AlignHCenter
+                        visible: !!root._duplicates && root._duplicates.progressStep > 0
                         text: root._duplicates
-                            ? root._duplicates.progress + " / " + root._duplicates.progressTotal
+                            ? qsTr("Duplicate groups found so far: %1").arg(root._formatCount(root._duplicates.groupsFound))
                             : ""
                         font.pixelSize: 12
                         opacity: 0.7
@@ -1444,8 +1496,23 @@ ApplicationWindow {
             }
         }
     }
+    function _formatCount(value) {
+        return Number(value).toLocaleString(Qt.locale(), "f", 0)
+    }
+    function _formatDuration(seconds) {
+        var s = Math.max(0, Math.round(seconds))
+        var h = Math.floor(s / 3600)
+        var m = Math.floor((s % 3600) / 60)
+        var rest = s % 60
+        var mm = h > 0 && m < 10 ? "0" + m : "" + m
+        return (h > 0 ? h + ":" : "") + mm + ":" + (rest < 10 ? "0" : "") + rest
+    }
     function _duplicateStageText(stage) {
         switch (stage) {
+        case "prepare": return qsTr("Preparing scan…")
+        case "reload": return qsTr("Loading previous results…")
+        case "sizes": return qsTr("Checking file sizes…")
+        case "visual_prepare": return qsTr("Loading AI image vectors…")
         case "exact": return qsTr("Finding identical files…")
         case "likely": return qsTr("Comparing similar images…")
         case "visual": return qsTr("Comparing images with local AI…")

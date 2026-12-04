@@ -111,6 +111,7 @@ def find_exact_duplicates(
     cancel_check: Callable[[], bool] | None = None,
     on_progress: Callable[[int, int], None] | None = None,
     on_group: Callable[[ExactDuplicateGroup], None] | None = None,
+    on_size_progress: Callable[[int, int], None] | None = None,
 ) -> ExactDuplicateScan:
     """Find byte-identical files without modifying them.
 
@@ -123,8 +124,11 @@ def find_exact_duplicates(
     groups: list[ExactDuplicateGroup] = []
     issues: list[ScanIssue] = []
     seen: set[str] = set()
+    path_list = list(paths)
 
-    for path in paths:
+    for index, path in enumerate(path_list):
+        if on_size_progress is not None:
+            on_size_progress(index, len(path_list))
         if canceled():
             return ExactDuplicateScan(tuple(groups), tuple(issues), True)
         key = os.path.normcase(os.path.abspath(path))
@@ -140,6 +144,8 @@ def find_exact_duplicates(
             issues.append(ScanIssue(path, str(exc)))
             continue
         buckets[identity.size].append(ExactMatch(path, identity))
+    if on_size_progress is not None:
+        on_size_progress(len(path_list), len(path_list))
 
     candidates = [bucket for bucket in buckets.values() if len(bucket) > 1]
     total = sum(len(bucket) for bucket in candidates)

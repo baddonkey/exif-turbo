@@ -10,6 +10,7 @@ Run with:
 from __future__ import annotations
 
 import json
+import re
 import shutil
 from pathlib import Path
 from threading import Event, Thread, get_ident
@@ -377,6 +378,43 @@ def test_duplicate_busy_overlay_blocks_input_and_shows_progress_after_delay(
     assert not shown_immediately
     qtbot.waitUntil(lambda: not popup.property("visible"), timeout=2000)
     assert not pane.isVisible()
+
+
+def test_duplicate_busy_overlay_shows_step_counts_time_and_found_groups(
+    qtbot: QtBot, window: tuple[AppController, SearchListModel, QQuickWindow],
+) -> None:
+    # Arrange
+    controller, _, root = window
+    controller.unlock(_TEST_PASSWORD)
+    qtbot.waitUntil(lambda: not controller.isLocked and not controller.isSearching, timeout=10000)
+    duplicates = controller._duplicates
+    pane = root.findChild(QQuickItem, "duplicateProgressPane")
+    assert pane is not None
+    duplicates._worker = object()  # type: ignore[assignment]
+    duplicates._steps = ("exact", "likely")
+    duplicates.busyChanged.emit()
+    qtbot.waitUntil(pane.isVisible, timeout=5000)
+
+    # Act
+    duplicates._stage, duplicates._done, duplicates._total = "likely", 1234, 5000
+    duplicates._groups_found, duplicates._remaining = 7, 95
+    duplicates.progressChanged.emit()
+    qtbot.wait(50)
+
+    # Assert
+    def text(name: str) -> str:
+        label = root.findChild(QQuickItem, name)
+        assert label is not None
+        return str(label.property("text"))
+
+    assert text("duplicateProgressStep") == "Step 2 of 2"
+    assert text("duplicateProgressStage") == "Comparing similar images…"
+    assert re.fullmatch(r"1\D?234 of 5\D?000 files \(24%\)", text("duplicateProgressCount"))
+    assert text("duplicateProgressTime").endswith("about 1:35 left in this step")
+    assert text("duplicateProgressGroups") == "Duplicate groups found so far: 7"
+    duplicates._worker = None
+    duplicates._steps = ()
+    duplicates.busyChanged.emit()
 
 
 def test_maintenance_completion_keeps_worker_alive_until_native_join(

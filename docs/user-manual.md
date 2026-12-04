@@ -1094,7 +1094,9 @@ Choose which detection methods to use:
 - **Exact** compares complete SHA-256 file fingerprints and finds byte-identical
   image and video files.
 - **Likely** uses perceptual-image matching for still images that appear similar
-  after resizing/encoding differences.
+  after resizing/encoding differences. When an up-to-date cached preview exists
+  (see **Build Previews**), Likely matching reads the preview instead of decoding
+  the full original, which makes the first scan of a large library much faster.
 - **Visual (local AI)** compares stored AI image vectors. Enable local AI
   indexing first. Choose how strict the match must be (minimum AI similarity):
   **Nearly identical** (0.97), **Very close match** (0.94), **Close match**
@@ -1126,8 +1128,16 @@ by side on the right.
    **Scan selected sets**.
 2. Wait for the scan. The window is locked while it runs: short scans only
    show a busy cursor; if the scan takes longer than 3 seconds, a progress
-   window shows the current step and a **Cancel** button.
-3. Filter the results above the list by match type or **Pending only**.
+   window shows the current step (for example *Step 2 of 3 — Comparing similar
+   images…*), how many files have been processed, the elapsed time, an
+   estimate of the time left in the current step, the number of duplicate
+   groups found so far, and a **Cancel** button. Before matching starts, the
+   window shows preparation steps such as *Checking file sizes…* or *Loading AI
+   image vectors…*.
+3. Filter the results above the list by match type or **Pending only**. The
+   line below the filters shows how many groups are listed (for example
+   *120 of 3,400 groups* while a filter is active). Large result lists load
+   more groups automatically as you scroll down.
 4. Select a group and compare the images. The left image is the reference,
    marked by the **Reference** pill next to its buttons; click **Pin reference**
    next to the right image's buttons to make it the reference instead.

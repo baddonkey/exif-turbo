@@ -326,7 +326,6 @@ Item {
                         objectName: "duplicateScanButton"
                         text: root.activeScopeMode === "sets" ? qsTr("Scan selected sets")
                                                               : qsTr("Scan selected folders")
-                        highlighted: true
                         enabled: !root.duplicateController.busy && root.folders.length > 0
                         onClicked: root.startScan()
                     }
@@ -351,7 +350,6 @@ Item {
                     Button {
                         objectName: "duplicateApplyButton"
                         text: qsTr("Apply reviewed…")
-                        highlighted: true
                         enabled: !root.duplicateController.busy
                         onClicked: {
                             var preview = root.duplicateController.applyPreview()
@@ -453,6 +451,20 @@ Item {
                         }
                         CheckBox { id: pendingCheck; text: qsTr("Pending only"); onToggled: root.updateFilter() }
                     }
+                    Label {
+                        objectName: "duplicateGroupCount"
+                        readonly property var groupModel: root.duplicateController.model
+                        Layout.fillWidth: true
+                        Layout.leftMargin: 4
+                        visible: groupModel.totalCount > 0
+                        text: groupModel.visibleCount === groupModel.totalCount
+                              ? qsTr("%1 groups").arg(Number(groupModel.totalCount).toLocaleString(Qt.locale(), "f", 0))
+                              : qsTr("%1 of %2 groups")
+                                    .arg(Number(groupModel.visibleCount).toLocaleString(Qt.locale(), "f", 0))
+                                    .arg(Number(groupModel.totalCount).toLocaleString(Qt.locale(), "f", 0))
+                        font.pixelSize: 11
+                        opacity: 0.7
+                    }
                     ListView {
                         id: groups
                         objectName: "duplicateGroupList"
@@ -461,6 +473,7 @@ Item {
                         clip: true
                         model: root.duplicateController.model
                         ScrollBar.vertical: ScrollBar {}
+                        onAtYEndChanged: if (atYEnd && count > 0) root.duplicateController.model.loadMore()
                         delegate: ItemDelegate {
                             id: groupCard
                             required property string groupKey

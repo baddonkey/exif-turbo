@@ -5075,3 +5075,39 @@ msgstr "Tschernai almain ina endataziun per stizzar"
 
 msgid "Recycle Bin contents changed; confirm deletion again"
 msgstr "Il cuntegn dal chanaster da rument è sa midà; confermai danovamain il stizzar"
+
+msgid "Step %1 of %2"
+msgstr "Pass %1 da %2"
+
+msgid "%1 of %2 files (%3%)"
+msgstr "%1 da %2 datotecas (%3%)"
+
+msgid "Elapsed %1"
+msgstr "Passà %1"
+
+msgid "about %1 left in this step"
+msgstr "anc var %1 en quest pass"
+
+msgid "Duplicate groups found so far: %1"
+msgstr "Gruppas da duplicats chattadas fin ussa: %1"
+
+msgid "Preparing scan…"
+msgstr "La tschertga vegn preparada…"
+
+msgid "Loading previous results…"
+msgstr "Ils resultats precedents vegnan chargiads…"
+
+msgid "Checking file sizes…"
+msgstr "Las grondezzas da datotecas vegnan controlladas…"
+
+msgid "Loading AI image vectors…"
+msgstr "Ils vecturs da maletg IA vegnan chargiads…"
+
+msgid "%1 groups"
+msgstr "%1 gruppas"
+
+msgid "%1 of %2 groups"
+msgstr "%1 da %2 gruppas"
+
+msgid "Cannot decode image: {error}"
+msgstr "Impussibel da decodar il maletg: {error}"

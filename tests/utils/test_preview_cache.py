@@ -1,10 +1,14 @@
 from __future__ import annotations
 
+import io
 from pathlib import Path
 
 from PIL import Image
 
+from exif_turbo.utils.thumb_crypto import ThumbCrypto
+
 from exif_turbo.utils.preview_cache import (
+    CachedPreviewReader,
     clear_cached_previews_for,
     count_cached_previews,
     expected_preview_filenames,
@@ -103,3 +107,24 @@ def test_clear_cached_previews_tolerates_missing_files(tmp_path: Path) -> None:
     stamps = {"/x.jpg": (1.0, 100)}
     # Nothing seeded — must not raise and should report zero removals.
     assert clear_cached_previews_for(tmp_path, stamps, encrypted=False) == 0
+
+
+def test_cached_preview_reader_encrypted_preview_returns_decoded_image(tmp_path: Path) -> None:
+    # Arrange
+    name = preview_cache_name_from_stamp("/x/y.jpg", 100.0, 1024)
+    buffer = io.BytesIO()
+    Image.new("RGB", (400, 300), "red").save(buffer, "JPEG")
+    preview_dir(tmp_path).mkdir()
+    encrypted = ThumbCrypto("secret", tmp_path).encrypt(buffer.getvalue())
+    (preview_dir(tmp_path) / (name[:-4] + ".jpg.enc")).write_bytes(encrypted)
+    reader = CachedPreviewReader(tmp_path, "secret")
+
+    # Act
+    image = reader.load("/x/y.jpg", 100.0, 1024)
+    other_stamp = reader.load("/x/y.jpg", 200.0, 1024)
+    wrong_key = CachedPreviewReader(tmp_path, "other").load("/x/y.jpg", 100.0, 1024)
+
+    # Assert
+    assert image is not None and image.size == (400, 300)
+    assert other_stamp is None and wrong_key is None
+    image.close()

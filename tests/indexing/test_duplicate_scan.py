@@ -13,7 +13,9 @@ from exif_turbo.data.indexed_folder_repository import IndexedFolderRepository
 from exif_turbo.indexing.duplicate_scan import DuplicateScanService
 from exif_turbo.indexing import duplicate_scan
 from exif_turbo.indexing.exact_duplicates import FileIdentity
-from exif_turbo.indexing.perceptual_hash import PerceptualHash
+from exif_turbo.indexing.exact_duplicates import fingerprint_file
+from exif_turbo.indexing.perceptual_hash import PERCEPTUAL_HASH_VERSION, PerceptualHash, perceptual_hash
+from exif_turbo.utils.preview_cache import CachedPreviewReader, preview_cache_name_from_stamp, preview_dir
 
 
 def test_scan_selected_folders_compares_across_scope_and_persists_groups(tmp_path: Path) -> None:
@@ -221,7 +223,7 @@ def test_scan_perceptual_cache_reuses_unchanged_files_and_invalidates_rewrites(
         images.upsert_image(str(path), path.name, 0, 5, {}, "", folder_id=folder.id)
     calls: list[Path] = []
 
-    def fake_hash(path: Path) -> PerceptualHash:
+    def fake_hash(path: Path, **_kwargs: object) -> PerceptualHash:
         calls.append(path)
         return PerceptualHash(0, FileIdentity.from_stat(path.stat()))
 
@@ -300,3 +302,143 @@ def test_reload_removed_index_row_marks_review_stale(tmp_path: Path) -> None:
     assert all("no longer indexed" in issue.message for issue in loaded.issues)
     folders.close()
     images.close()
+
+
+def _gradient(size: tuple[int, int], *, flipped: bool = False) -> Image.Image:
+    image = Image.linear_gradient("L").resize(size).convert("RGB")
+    return image.transpose(Image.Transpose.FLIP_TOP_BOTTOM) if flipped else image
+
+
+def test_scan_perceptual_hash_uses_cached_preview_only_while_indexed_stamp_matches(
+    tmp_path: Path,
+) -> None:
+    # Arrange
+    db_path = tmp_path / "index.db"
+    cache_dir = tmp_path / "cache"
+    preview_dir(cache_dir).mkdir(parents=True)
+    images = ImageIndexRepository(db_path, key="")
+    folders = IndexedFolderRepository(db_path, key="")
+    root = tmp_path / "photos"
+    root.mkdir()
+    folder = folders.add(str(root))
+    current, outdated = root / "current.png", root / "outdated.png"
+    for path in (current, outdated):
+        _gradient((320, 240)).save(path)
+    current_info = current.stat()
+    images.upsert_image(str(current), current.name, current_info.st_mtime, current_info.st_size, {}, "",
+                        folder_id=folder.id)
+    images.upsert_image(str(outdated), outdated.name, 1.0, outdated.stat().st_size, {}, "", folder_id=folder.id)
+    for path, mtime in ((current, current_info.st_mtime), (outdated, 1.0)):
+        name = preview_cache_name_from_stamp(str(path), mtime, path.stat().st_size)
+        _gradient((512, 384), flipped=True).save(preview_dir(cache_dir) / name, "JPEG", quality=95)
+    reviews = DuplicateReviewRepository(images)
+    service = DuplicateScanService(
+        images, folders, reviews, preview_reader=CachedPreviewReader(cache_dir, ""),
+    )
+
+    # Act
+    service.scan(exact=False)
+
+    # Assert
+    def saved(path: Path) -> int | None:
+        return reviews.get_perceptual_hash(
+            str(path), fingerprint_file(path)[1], PERCEPTUAL_HASH_VERSION,
+        )
+
+    original = perceptual_hash(outdated).value
+    assert saved(outdated) == original
+    assert saved(current) is not None and saved(current) != original
+    images.close()
+    folders.close()
+
+
+def test_scan_perceptual_hash_miss_reads_each_file_once(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # Arrange
+    db_path = tmp_path / "index.db"
+    images = ImageIndexRepository(db_path, key="")
+    folders = IndexedFolderRepository(db_path, key="")
+    folder = folders.add(str(tmp_path))
+    paths = [tmp_path / "first.jpg", tmp_path / "second.jpg"]
+    for path in paths:
+        path.write_bytes(b"image")
+        images.upsert_image(str(path), path.name, 0, 5, {}, "", folder_id=folder.id)
+    reads: list[Path] = []
+
+    def counting_fingerprint(path: Path, **kwargs: object) -> tuple[FileIdentity, str]:
+        reads.append(path)
+        return fingerprint_file(path, **kwargs)  # type: ignore[arg-type]
+
+    def distinct_hash(path: Path, **_kwargs: object) -> PerceptualHash:
+        value = 0 if path == paths[0] else (1 << 63) - 1
+        return PerceptualHash(value, FileIdentity.from_stat(path.stat()))
+
+    monkeypatch.setattr(duplicate_scan, "fingerprint_file", counting_fingerprint)
+    monkeypatch.setattr(duplicate_scan, "perceptual_hash", distinct_hash)
+    service = DuplicateScanService(images, folders, DuplicateReviewRepository(images))
+
+    # Act
+    result = service.scan(exact=False)
+
+    # Assert
+    assert sorted(reads) == sorted(paths)
+    assert not result.issues
+    images.close()
+    folders.close()
+
+
+def test_scan_perceptual_hash_file_changed_during_hash_is_reported(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # Arrange
+    db_path = tmp_path / "index.db"
+    images = ImageIndexRepository(db_path, key="")
+    folders = IndexedFolderRepository(db_path, key="")
+    folder = folders.add(str(tmp_path))
+    path = tmp_path / "photo.jpg"
+    path.write_bytes(b"image")
+    images.upsert_image(str(path), path.name, 0, 5, {}, "", folder_id=folder.id)
+    reviews = DuplicateReviewRepository(images)
+
+    def rewriting_hash(target: Path, **_kwargs: object) -> PerceptualHash:
+        identity = FileIdentity.from_stat(target.stat())
+        target.write_bytes(b"rewritten image")
+        return PerceptualHash(0, identity)
+
+    monkeypatch.setattr(duplicate_scan, "perceptual_hash", rewriting_hash)
+    service = DuplicateScanService(images, folders, reviews)
+
+    # Act
+    result = service.scan(exact=False)
+
+    # Assert
+    assert ["changed while computing" in issue.message for issue in result.issues] == [True]
+    assert reviews.get_perceptual_hash(
+        str(path), fingerprint_file(path)[1], PERCEPTUAL_HASH_VERSION,
+    ) is None
+    images.close()
+    folders.close()
+
+
+def test_scan_likely_undecodable_image_is_reported_without_failing_scan(tmp_path: Path) -> None:
+    # Arrange
+    db_path = tmp_path / "index.db"
+    images = ImageIndexRepository(db_path, key="")
+    folders = IndexedFolderRepository(db_path, key="")
+    folder = folders.add(str(tmp_path))
+    broken, good = tmp_path / "broken.jpg", tmp_path / "good.png"
+    broken.write_bytes(b"not an image")
+    _gradient((64, 48)).save(good)
+    for path in (broken, good):
+        images.upsert_image(str(path), path.name, 0, path.stat().st_size, {}, "", folder_id=folder.id)
+    service = DuplicateScanService(images, folders, DuplicateReviewRepository(images))
+
+    # Act
+    result = service.scan(exact=False)
+
+    # Assert
+    assert not result.canceled
+    assert [issue.path for issue in result.issues] == [broken]
+    images.close()
+    folders.close()
