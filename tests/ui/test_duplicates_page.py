@@ -19,6 +19,7 @@ from exif_turbo.data.image_index_repository import ImageIndexRepository
 from exif_turbo.data.indexed_folder_repository import IndexedFolderRepository
 from exif_turbo.models.duplicate_evidence import VisualPairEvidence
 from exif_turbo.ui.models.settings_model import SettingsModel
+from exif_turbo.ui.view_models import duplicate_controller
 from exif_turbo.ui.view_models.duplicate_controller import DuplicateController
 from tests.ui.test_recycle_bin_page import _PreviewProvider, _wheel
 
@@ -53,6 +54,106 @@ def _event_clock_ms() -> int:
     clock = QElapsedTimer()
     clock.start()
     return clock.msecsSinceReference()
+
+
+@pytest.mark.parametrize("width", [760, 1300])
+def test_duplicates_page_detection_labels_align_with_controls(
+    tmp_path: Path, qtbot: QtBot, width: int,
+) -> None:
+    # Arrange
+    controller = DuplicateController(tmp_path / "index.db", None, is_other_busy=lambda: False)
+    settings = SettingsModel(tmp_path / "settings.json")
+    app_controller = _Folders()
+    engine = QQmlEngine()
+    component = QQmlComponent(engine, QUrl.fromLocalFile(str(
+        Path(__file__).resolve().parents[2]
+        / "src" / "exif_turbo" / "ui" / "qml" / "DuplicatesPage.qml"
+    )))
+    page = component.createWithInitialProperties({
+        "duplicateController": controller, "appController": app_controller,
+        "appSettings": settings,
+    })
+    assert isinstance(page, QQuickItem), [error.toString() for error in component.errors()]
+    window = QQuickWindow()
+    window.resize(width, 850)
+    page.setParentItem(window.contentItem())
+    page.setSize(window.size())
+    window.show()
+    label = page.findChild(QQuickItem, "duplicateNearestNeighborsLabel")
+    spinbox = page.findChild(QQuickItem, "duplicateNearestNeighbors")
+    precision = page.findChild(QQuickItem, "duplicateVisualPrecision")
+    assert label is not None and spinbox is not None and precision is not None
+
+    def center(item: QQuickItem) -> QPointF:
+        return item.mapToScene(QPointF(item.width() / 2, item.height() / 2))
+
+    # Act
+    qtbot.waitUntil(lambda: spinbox.width() > 0 and label.width() > 0)
+
+    # Assert
+    assert center(label).y() == pytest.approx(center(spinbox).y(), abs=1)
+    assert spinbox.mapToScene(QPointF(spinbox.width(), 0)).x() <= width
+    if width == 1300:
+        assert center(precision).y() == pytest.approx(center(spinbox).y(), abs=1)
+    else:
+        assert label.mapToScene(QPointF(0, 0)).y() >= precision.mapToScene(
+            QPointF(0, precision.height()),
+        ).y()
+    window.close()
+    page.deleteLater()
+
+
+def test_duplicates_page_shows_error_report_link_and_opens_default_editor(
+    tmp_path: Path, qtbot: QtBot, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # Arrange
+    controller = DuplicateController(tmp_path / "index.db", None, is_other_busy=lambda: False)
+    settings = SettingsModel(tmp_path / "settings.json")
+    app_controller = _Folders()
+    opened: list[QUrl] = []
+
+    def open_url(url: QUrl) -> bool:
+        opened.append(url)
+        return False
+
+    monkeypatch.setattr(duplicate_controller.QDesktopServices, "openUrl", open_url)
+    engine = QQmlEngine()
+    component = QQmlComponent(engine, QUrl.fromLocalFile(str(
+        Path(__file__).resolve().parents[2]
+        / "src" / "exif_turbo" / "ui" / "qml" / "DuplicatesPage.qml"
+    )))
+    page = component.createWithInitialProperties({
+        "duplicateController": controller, "appController": app_controller,
+        "appSettings": settings,
+    })
+    assert isinstance(page, QQuickItem), [error.toString() for error in component.errors()]
+    window = QQuickWindow()
+    window.resize(1100, 850)
+    page.setParentItem(window.contentItem())
+    page.setSize(window.size())
+    window.show()
+    link = page.findChild(QQuickItem, "duplicateErrorReportLink")
+    status = page.findChild(QObject, "duplicateStatus")
+    assert link is not None and status is not None
+    assert not link.property("visible")
+
+    # Act
+    controller.startScan([])
+    qtbot.waitUntil(lambda: bool(link.property("visible")) and link.width() > 0)
+    QTest.mouseClick(window, Qt.LeftButton, pos=link.mapToScene(
+        QPointF(link.width() / 2, link.height() / 2),
+    ).toPoint())
+
+    # Assert
+    qtbot.waitUntil(lambda: bool(opened))
+    assert opened == [QUrl(controller.errorReportUrl)]
+    assert "Duplicate review is locked" in Path(opened[0].toLocalFile()).read_text(encoding="utf-8")
+    assert not status.property("visible")
+    fallback = page.findChild(QObject, "duplicateErrorReportError")
+    assert fallback is not None and fallback.property("visible")
+    assert "Unable to open error report" in fallback.property("text")
+    window.close()
+    page.deleteLater()
 
 
 def test_duplicates_page_keeps_reference_and_reviews_other_group_images_individually(

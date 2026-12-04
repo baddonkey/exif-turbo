@@ -285,6 +285,16 @@ class ImageIndexRepository:
                 "ALTER TABLE images ADD COLUMN ext TEXT NOT NULL DEFAULT ''"
             )
             self.conn.commit()
+        if "content_sha256" not in existing_cols:
+            # Whole-file digest cached when the preview builder or a duplicate
+            # scan reads the original, bound to the stat identity of that read.
+            for statement in (
+                "ALTER TABLE images ADD COLUMN content_sha256 TEXT",
+                "ALTER TABLE images ADD COLUMN content_sha256_size INTEGER",
+                "ALTER TABLE images ADD COLUMN content_sha256_mtime_ns INTEGER",
+            ):
+                self.conn.execute(statement)
+            self.conn.commit()
         self.conn.execute(
             "CREATE INDEX IF NOT EXISTS idx_images_ext ON images(ext)"
         )
@@ -2397,6 +2407,49 @@ class ImageIndexRepository:
             "SELECT 1 FROM sqlite_master WHERE type='table' AND name='indexed_folders'"
         )
         return cur.fetchone() is not None
+
+    def set_content_hashes(self, items: list[tuple[str, str, int, int]]) -> None:
+        """Store whole-file SHA-256 digests as ``(path, sha256, size, mtime_ns)``.
+
+        ``size``/``mtime_ns`` must come from the stat identity verified during
+        the hashing read; readers compare them against a live stat before
+        trusting the digest. Unknown paths are ignored.
+        """
+        if not items:
+            return
+        self.conn.executemany(
+            "UPDATE images SET content_sha256 = ?, content_sha256_size = ?, "
+            "content_sha256_mtime_ns = ? WHERE path = ?",
+            [(sha256, size, mtime_ns, path) for path, sha256, size, mtime_ns in items],
+        )
+        self.conn.commit()
+
+    def get_content_hashes(self, paths: list[str]) -> dict[str, tuple[str, int, int]]:
+        """Return ``{path: (sha256, size, mtime_ns)}`` for stored content digests.
+
+        A digest only describes the file as it existed at ``(size, mtime_ns)``;
+        callers must validate that identity against the current file.
+        """
+        result: dict[str, tuple[str, int, int]] = {}
+        for start in range(0, len(paths), 500):
+            chunk = paths[start:start + 500]
+            rows = self.conn.execute(
+                "SELECT path, content_sha256, content_sha256_size, content_sha256_mtime_ns "
+                "FROM images WHERE content_sha256 IS NOT NULL "
+                f"AND path IN ({','.join('?' * len(chunk))})",
+                chunk,
+            ).fetchall()
+            for row in rows:
+                result[str(row[0])] = (str(row[1]), int(row[2]), int(row[3]))
+        return result
+
+    def get_paths_without_content_hash(self) -> set[str]:
+        """Return the paths of indexed images that have no stored content digest."""
+        return {
+            str(row[0]) for row in self.conn.execute(
+                "SELECT path FROM images WHERE content_sha256 IS NULL"
+            )
+        }
 
     def get_images_by_paths(
         self,

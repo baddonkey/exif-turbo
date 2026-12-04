@@ -254,6 +254,9 @@ class AppController(QObject):
         self._last_bin_entry_ids: list[str] = []
         self._key = ""
         self._search_model = search_model
+        self._search_model.set_sha256_loader(
+            lambda path: self._stored_sha256_label(path) or ""
+        )
         self._exif_model = exif_model
         self._folder_model = folder_model
         self._status_text = _("Enter the database password to continue")
@@ -3574,6 +3577,29 @@ class AppController(QObject):
                 return pr
         return -1
 
+    def _stored_sha256_label(self, path: str) -> str | None:
+        """Stored content digest for the Metadata panel, or None when absent.
+
+        Appends a warning when the file's live stat no longer matches the
+        identity the digest was read under.
+        """
+        if not path or self._repo is None:
+            return None
+        try:
+            stored = self._repo.get_content_hashes([path]).get(path)
+        except sqlcipher3.DatabaseError:
+            return None
+        if stored is None:
+            return None
+        digest, size, mtime_ns = stored
+        try:
+            info = os.stat(path)
+        except OSError:
+            return digest
+        if (info.st_size, info.st_mtime_ns) != (size, mtime_ns):
+            return digest + " " + _("(file changed since hashing)")
+        return digest
+
     def _select_source_row(self, row: int) -> None:
         """Select a result by its source-model row (no proxy mapping)."""
         # A new selection supersedes any in-flight preview.  Resume workers
@@ -3587,6 +3613,9 @@ class AppController(QObject):
             return
         try:
             parsed = json.loads(meta_json)
+            sha256 = self._stored_sha256_label(path)
+            if sha256 is not None:
+                parsed = {"File:SHA256": sha256, **parsed}
             plain_text = json.dumps(parsed, ensure_ascii=False, indent=2)
         except Exception:
             plain_text = meta_json

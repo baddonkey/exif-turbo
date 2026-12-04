@@ -6,13 +6,16 @@ import math
 import os
 import time
 from dataclasses import asdict, replace
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Callable, Sequence
+from uuid import uuid4
 
 import sqlcipher3
-from PySide6.QtCore import Property, QObject, Signal, Slot
+from PySide6.QtCore import Property, QObject, QUrl, Signal, Slot
+from PySide6.QtGui import QDesktopServices
 
+from ...config import database_data_dir
 from ...data.duplicate_review_repository import (
     DuplicateReviewRepository, ReviewChoice, SavedReviewGroup,
 )
@@ -71,6 +74,10 @@ class DuplicateController(QObject):
         self._result: DuplicateScanResult | DuplicateScanReload | DuplicateApplyResult | None = None
         self._error = ""
         self._report = ""
+        self._report_issues: list[str] = []
+        self._error_report_url = ""
+        self._error_report_error = ""
+        self.operationFailed.connect(self.recordError)
         self._selected_key = ""
         self._details = "{}"
         self._family_details = "{}"
@@ -85,7 +92,6 @@ class DuplicateController(QObject):
         self._groups_found = 0
         self._stage_started = 0.0
         self._remaining = -1
-        self._scan_warnings: list[str] = []
         self._scan_id = ""
         self._scan_metadata: dict[str, object] | None = None
 
@@ -144,6 +150,63 @@ class DuplicateController(QObject):
     def report(self) -> str:
         return self._report
 
+    @Property(str, notify=reportChanged)
+    def errorReportUrl(self) -> str:
+        return self._error_report_url
+
+    @Property(str, notify=reportChanged)
+    def errorReportError(self) -> str:
+        return self._error_report_error
+
+    def _save_error_report(self, issues: Sequence[str]) -> None:
+        if not issues:
+            return
+        self._report_issues.extend(issues)
+        created = datetime.now(timezone.utc)
+        directory = database_data_dir(self._db_path) / "reports"
+        path = directory / f"duplicates-errors-{created:%Y%m%d-%H%M%S}-{uuid4().hex}.txt"
+        try:
+            directory.mkdir(parents=True, exist_ok=True)
+            path.write_text(
+                _("Duplicate error report") + "\n"
+                + _("Created: {time}").format(time=created.isoformat()) + "\n"
+                + _("Database: {path}").format(path=self._db_path) + "\n\n"
+                + "\n".join(self._report_issues) + "\n",
+                encoding="utf-8",
+                errors="backslashreplace",
+            )
+            url = QUrl.fromLocalFile(str(path.resolve())).toString()
+        except OSError as exc:
+            _log.exception("Could not write duplicate error report")
+            _log.error("Duplicate issues:\n%s", "\n".join(self._report_issues))
+            self._error_report_url = ""
+            self._error_report_error = _(
+                "Unable to write error report: {error}. See the application log for details."
+            ).format(error=exc)
+        else:
+            self._error_report_url = url
+            self._error_report_error = ""
+        self.reportChanged.emit()
+
+    @Slot(str)
+    def recordError(self, message: str) -> None:
+        self._save_error_report([message])
+
+    @Slot()
+    def openErrorReport(self) -> None:
+        url = QUrl(self._error_report_url)
+        try:
+            if not self._error_report_url or not Path(url.toLocalFile()).is_file():
+                raise FileNotFoundError(_("The error report is no longer available"))
+            if not QDesktopServices.openUrl(url):
+                raise OSError(_("The default text editor could not open the error report"))
+        except OSError as exc:
+            _log.exception("Could not open duplicate error report")
+            self._error_report_error = _("Unable to open error report: {error}").format(error=exc)
+        else:
+            self._error_report_error = ""
+        self.reportChanged.emit()
+
     def attach(
         self, images: ImageIndexRepository, folders: IndexedFolderRepository, key: str,
     ) -> None:
@@ -167,6 +230,8 @@ class DuplicateController(QObject):
         self._key = ""
         self._result = None
         self._error = self._report = self._selected_key = self._stage = ""
+        self._report_issues = []
+        self._error_report_url = self._error_report_error = ""
         self._details = "{}"
         self._family_details = "{}"
         self._family_path = ""
@@ -175,7 +240,6 @@ class DuplicateController(QObject):
         self._steps = ()
         self._groups_found = 0
         self._remaining = -1
-        self._scan_warnings = []
         self._scan_id = ""
         self._scan_metadata = None
         self._model.set_groups([])
@@ -199,6 +263,8 @@ class DuplicateController(QObject):
         self._worker = worker
         self._result = None
         self._error = self._report = ""
+        self._report_issues = []
+        self._error_report_url = self._error_report_error = ""
         self._stage = ""
         self._done = self._total = 0
         self._steps = steps
@@ -269,12 +335,9 @@ class DuplicateController(QObject):
                 preferred_folder=settings.preferred_folder,
                 cache_dir=self._cache_dir,
             )
-            self._scan_warnings = warnings
             steps = (("exact",) if settings.exact else ()) + (("likely",) if settings.likely else ())
             self._start_worker(worker, steps + (("visual",) if visual else ()))
-            if warnings:
-                self._report = "\n".join(warnings)
-                self.reportChanged.emit()
+            self._save_error_report(warnings)
         except (OSError, ValueError, RuntimeError, sqlcipher3.DatabaseError) as exc:
             self.operationFailed.emit(str(exc))
 
@@ -286,7 +349,6 @@ class DuplicateController(QObject):
             latest = self._reviews.latest_saved_scan()
             if latest is None:
                 return
-            self._scan_warnings = []
             self._start_worker(DuplicateScanWorker(
                 self._db_path, self._key, reload_scan_id=latest.scan_id,
             ))
@@ -766,12 +828,13 @@ class DuplicateController(QObject):
                     self._details = self._family_details = "{}"
                     self._retry_entries = "[]"
                     self.selectedGroupChanged.emit()
-            messages = self._scan_warnings + [
+            issues = [
                 _("{path}: {error}").format(path=issue.path, error=issue.message)
                 for issue in result.issues
             ]
+            messages: list[str] = []
             if isinstance(result, DuplicateScanResult):
-                messages.extend(
+                issues.extend(
                     _("Folder unavailable: {path}").format(path=path)
                     for path in result.offline_folders
                 )
@@ -789,7 +852,7 @@ class DuplicateController(QObject):
             if result.canceled:
                 messages.append(_("Operation canceled."))
             self._report = "\n".join(messages)
-            self._scan_warnings = []
+            self._save_error_report(issues)
         elif isinstance(result, DuplicateApplyResult):
             moved_paths = {path for _entry_id, path in result.moved}
             groups = [
@@ -821,14 +884,13 @@ class DuplicateController(QObject):
             self._report = "\n".join([
                 _("Moved {count} file(s) to the Recycle Bin.").format(count=len(result.moved)),
                 *([_("Operation canceled.")] if result.canceled else []),
-                *[
-                    _("{path}: {error}").format(path=failure.path, error=failure.message)
-                    for failure in result.failures
-                ],
-                *[
-                    _("Cache cleanup failed: {error}").format(error=warning)
-                    for warning in result.warnings
-                ],
+            ])
+            self._save_error_report([
+                _("{path}: {error}").format(path=failure.path, error=failure.message)
+                for failure in result.failures
+            ] + [
+                _("Cache cleanup failed: {error}").format(error=warning)
+                for warning in result.warnings
             ])
         if was_scan and (error or result is None):
             self._model.set_groups([])

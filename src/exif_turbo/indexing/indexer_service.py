@@ -17,13 +17,21 @@ from ..models.indexed_image import IndexedImage
 from ..tagging.custom_tag_migration import CustomTagMigrationService
 from ..tagging.sidecar_synchronizer import SidecarSynchronizer
 from ..utils.media_mutation_lock import MediaMutationLock
+from .exact_duplicates import fingerprint_file
 from .exif_metadata_extractor import ExifMetadataExtractor
 from .image_finder import ImageFinder
 from .metadata_extractor import MetadataExtractor
 
 
 class _UnchangedType:
-    """Sentinel: the file's mtime/size match the DB — no re-extraction needed."""
+    """Sentinel: the file's mtime/size match the DB — no re-extraction needed.
+
+    May still carry a freshly computed content hash when the indexed file was
+    missing one (backfill for databases indexed before hashes existed).
+    """
+
+    def __init__(self, content_hash: tuple[str, int, int] | None = None) -> None:
+        self.content_hash = content_hash
 
 
 _UNCHANGED = _UnchangedType()
@@ -236,6 +244,7 @@ class IndexerService:
         # without waiting for the full scan to finish.
         # Empty when force=True so every file is re-extracted.
         known_stamps = {} if force else self.repo.get_all_stamps()
+        unhashed_paths = set() if force else self.repo.get_paths_without_content_hash()
         if cancel_check and cancel_check():
             return 0, 0
 
@@ -287,6 +296,16 @@ class IndexerService:
         scan_thread = threading.Thread(target=_scan_producer, daemon=True)
         scan_thread.start()
 
+        def unchanged_result(path: Path) -> _UnchangedType:
+            """Backfill the content hash of an unchanged file that lacks one."""
+            if str(path) not in unhashed_paths:
+                return _UNCHANGED
+            try:
+                identity, digest = fingerprint_file(path, cancel_check=cancel_check)
+            except (OSError, ValueError, InterruptedError):
+                return _UNCHANGED
+            return _UnchangedType((digest, identity.size, identity.mtime_ns))
+
         def build_item(
             path: Path,
             find_mtime: float | None,
@@ -301,7 +320,7 @@ class IndexerService:
                     # find already called lstat(); use its mtime+size directly.
                     # 1-second tolerance handles BSD stat integer precision on macOS.
                     if int(stamp[0]) == int(find_mtime) and stamp[1] == find_size:
-                        return _UNCHANGED
+                        return unchanged_result(path)
                     # Changed file — trust find's fresh values, no extra stat needed.
                     mtime: float = find_mtime
                     size: int = find_size
@@ -309,7 +328,7 @@ class IndexerService:
                     # macOS/Windows fallback: no find stamp available.
                     stat = path.stat()
                     if stamp and stamp[0] == stat.st_mtime and stamp[1] == stat.st_size:
-                        return _UNCHANGED
+                        return unchanged_result(path)
                     mtime = stat.st_mtime
                     size = stat.st_size
                 if cancel_check and cancel_check():
@@ -317,6 +336,17 @@ class IndexerService:
                 metadata = self.extractor.extract(path)
                 metadata_text = metadata_to_text(metadata)
                 captured_at = _resolve_captured_at(metadata, path, mtime)
+                # Hash new/changed files while indexing already visits them, so
+                # exact-duplicate scans and integrity checks never re-read
+                # unchanged originals. Hashing failures don't block indexing.
+                content_hash: tuple[str, int, int] | None = None
+                try:
+                    identity, digest = fingerprint_file(path, cancel_check=cancel_check)
+                    content_hash = (digest, identity.size, identity.mtime_ns)
+                except (OSError, ValueError) as exc:
+                    _log.warning("Could not hash %s: %s", path, exc)
+                except InterruptedError:
+                    pass
                 return IndexedImage(
                     path=str(path),
                     filename=path.name,
@@ -325,6 +355,7 @@ class IndexerService:
                     metadata=metadata,
                     metadata_text=metadata_text,
                     captured_at=captured_at,
+                    content_hash=content_hash,
                 )
             except Exception as exc:
                 _log.warning("Skipping %s: %s", path, exc)
@@ -335,15 +366,24 @@ class IndexerService:
 
         _BATCH_SIZE = 100
         _write_batch: list[tuple[str, str, float, int, dict, str, int | None]] = []
+        _hash_batch: list[tuple[str, str, int, int]] = []
 
         def flush_batch() -> None:
             if _write_batch:
                 self.repo.upsert_images_batch(_write_batch)
                 _write_batch.clear()
+            if _hash_batch:
+                self.repo.set_content_hashes(_hash_batch)
+                _hash_batch.clear()
 
         def record(item: IndexedImage | None | _UnchangedType, path: Path) -> None:
             nonlocal count, error_count
             if isinstance(item, _UnchangedType):
+                if item.content_hash is not None:
+                    digest, hashed_size, hashed_mtime_ns = item.content_hash
+                    _hash_batch.append((str(path), digest, hashed_size, hashed_mtime_ns))
+                    if len(_hash_batch) >= _BATCH_SIZE:
+                        flush_batch()
                 existing_paths.append(str(path))
                 count += 1
                 return
@@ -354,6 +394,9 @@ class IndexerService:
                 item.path, item.filename, item.mtime, item.size,
                 item.metadata, item.metadata_text, folder_id, item.captured_at,
             ))
+            if item.content_hash is not None:
+                digest, hashed_size, hashed_mtime_ns = item.content_hash
+                _hash_batch.append((item.path, digest, hashed_size, hashed_mtime_ns))
             existing_paths.append(item.path)
             count += 1
             if len(_write_batch) >= _BATCH_SIZE:
@@ -494,7 +537,6 @@ class IndexerService:
             ).fetchone()
             if has_pending_table:
                 from ..data.recycle_bin_repository import RecycleBinRepository
-                from .exact_duplicates import fingerprint_file
 
                 bin_repo = RecycleBinRepository(self.repo)
                 pending = bin_repo.pending_restores()

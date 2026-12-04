@@ -20,6 +20,7 @@ from pathlib import Path
 from PySide6.QtCore import QThread, Signal
 
 from ...data.image_index_repository import ImageIndexRepository
+from ...indexing.exact_duplicates import fingerprint_file
 from ...utils.preview_cache import preview_cache_name_from_stamp, preview_dir
 from ...utils.preview_render import render_preview
 from ...utils.thumb_crypto import ThumbCrypto
@@ -113,6 +114,7 @@ class PreviewBuildWorker(QThread):
             try:
                 stamps = repo.get_folder_stamps(self._folder_id)
                 pixel_counts = repo.get_folder_image_pixel_counts(self._folder_id)
+                stored_hashes = repo.get_content_hashes(list(stamps))
             finally:
                 repo.close()
 
@@ -143,13 +145,47 @@ class PreviewBuildWorker(QThread):
 
             built = 0
             oversized_count = 0
+            content_hashes: list[tuple[str, str, int, int]] = []
 
-            def build_one(path: str) -> tuple[bool, bool]:
-                """Return (rendered_ok, was_oversized)."""
+            def store_hashes() -> None:
+                """Persist collected digests; hashing is best-effort extra work."""
+                if not content_hashes:
+                    return
+                try:
+                    hash_repo = ImageIndexRepository(self._db_path, key=self._key)
+                    try:
+                        hash_repo.set_content_hashes(content_hashes)
+                    finally:
+                        hash_repo.close()
+                except Exception as exc:  # noqa: BLE001
+                    _log.warning("Could not store preview content hashes: %s", exc)
+                content_hashes.clear()
+
+            def content_hash(path: str) -> tuple[str, str, int, int] | None:
+                """Hash the just-decoded source while it is warm in the page cache.
+
+                Skipped when the indexer already stored a digest whose identity
+                still matches the file, so sources are not hashed twice.
+                """
+                stored = stored_hashes.get(path)
+                try:
+                    if stored is not None:
+                        info = os.stat(path)
+                        if (stored[1], stored[2]) == (info.st_size, info.st_mtime_ns):
+                            return None
+                    identity, digest = fingerprint_file(
+                        Path(path), cancel_check=self._cancel_event.is_set,
+                    )
+                except (OSError, ValueError, InterruptedError):
+                    return None
+                return path, digest, identity.size, identity.mtime_ns
+
+            def build_one(path: str) -> tuple[bool, bool, tuple[str, str, int, int] | None]:
+                """Return (rendered_ok, was_oversized, content_hash)."""
                 if self._cancel_event.is_set():
-                    return False, False
+                    return False, False, None
                 if not os.path.exists(path):
-                    return False, False
+                    return False, False, None
                 try:
                     img = render_preview(
                         path, self._target,
@@ -166,14 +202,14 @@ class PreviewBuildWorker(QThread):
                         out_path.write_bytes(crypto.encrypt(buf.getvalue()))
                     else:
                         out_path.write_bytes(buf.getvalue())
-                    return True, False
+                    return True, False, content_hash(path)
                 except RuntimeError as exc:
                     msg = str(exc)
                     if msg.startswith("preview source too large"):
                         _log.warning("[oversized] Skipping %r: %s", path, msg)
-                        return False, True
+                        return False, True, None
                     _log.warning("Preview build failed for %r: %s", path, exc)
-                    return False, False
+                    return False, False, None
                 except TimeoutError:
                     _log.warning("Preview decode timed out for %r — writing skip sentinel", path)
                     try:
@@ -182,10 +218,10 @@ class PreviewBuildWorker(QThread):
                         )
                     except OSError:
                         pass
-                    return False, False
+                    return False, False, None
                 except Exception as exc:  # noqa: BLE001
                     _log.warning("Preview build failed for %r: %s", path, exc)
-                    return False, False
+                    return False, False, None
 
             if self._workers > 1 and missing > 0:
                 with ThreadPoolExecutor(
@@ -197,12 +233,17 @@ class PreviewBuildWorker(QThread):
                     for future in as_completed(futures):
                         if self._cancel_event.is_set():
                             executor.shutdown(wait=False, cancel_futures=True)
+                            store_hashes()
                             self.canceled.emit(built, total)
                             return
                         path = futures[future]
                         completed += 1
                         self.progress.emit(completed, missing, path)
-                        ok, too_big = future.result()
+                        ok, too_big, hash_entry = future.result()
+                        if hash_entry is not None:
+                            content_hashes.append(hash_entry)
+                            if len(content_hashes) >= 100:
+                                store_hashes()
                         if ok:
                             built += 1
                         elif too_big:
@@ -211,15 +252,21 @@ class PreviewBuildWorker(QThread):
                 _lower_thread_priority()
                 for idx, path in enumerate(paths, start=1):
                     if self._cancel_event.is_set():
+                        store_hashes()
                         self.canceled.emit(built, total)
                         return
                     self.progress.emit(idx, missing, path)
-                    ok, too_big = build_one(path)
+                    ok, too_big, hash_entry = build_one(path)
+                    if hash_entry is not None:
+                        content_hashes.append(hash_entry)
+                        if len(content_hashes) >= 100:
+                            store_hashes()
                     if ok:
                         built += 1
                     elif too_big:
                         oversized_count += 1
 
+            store_hashes()
             if oversized_count > 0:
                 self.oversized.emit(oversized_count)
             if self._cancel_event.is_set():

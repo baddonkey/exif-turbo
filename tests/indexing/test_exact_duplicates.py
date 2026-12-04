@@ -1,12 +1,13 @@
 from __future__ import annotations
 
+import hashlib
 import os
 from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
 
-from exif_turbo.indexing.exact_duplicates import find_exact_duplicates
+from exif_turbo.indexing.exact_duplicates import ExactMatch, find_exact_duplicates
 
 
 def test_find_exact_duplicates_renamed_copies_groups_by_content(tmp_path: Path) -> None:
@@ -164,3 +165,33 @@ def test_find_exact_duplicates_reports_size_check_progress_before_hashing(tmp_pa
     # Assert
     assert events[:4] == [("sizes", 0, 3), ("sizes", 1, 3), ("sizes", 2, 3), ("sizes", 3, 3)]
     assert events[4:] == [("exact", 0, 2), ("exact", 1, 2), ("exact", 2, 2)]
+
+
+def test_find_exact_duplicates_trusts_cached_hashes_and_reports_computed_ones(
+    tmp_path: Path,
+) -> None:
+    # Arrange
+    cached_file = tmp_path / "cached.jpg"
+    fresh_file = tmp_path / "fresh.jpg"
+    cached_file.write_bytes(b"same-bytes")
+    fresh_file.write_bytes(b"same-bytes")
+    expected_digest = hashlib.sha256(b"same-bytes").hexdigest()
+    cache_queries: list[str] = []
+    computed: dict[str, str] = {}
+
+    def cached_hash(match: ExactMatch) -> str | None:
+        cache_queries.append(str(match.path))
+        return expected_digest if match.path == cached_file else None
+
+    # Act
+    result = find_exact_duplicates(
+        [cached_file, fresh_file],
+        cached_hash=cached_hash,
+        on_hash=lambda match, digest: computed.__setitem__(str(match.path), digest),
+    )
+
+    # Assert
+    assert len(result.groups) == 1
+    assert result.groups[0].sha256 == expected_digest
+    assert set(cache_queries) == {str(cached_file), str(fresh_file)}
+    assert computed == {str(fresh_file): expected_digest}

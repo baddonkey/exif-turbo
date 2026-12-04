@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 from collections.abc import Iterator
@@ -369,8 +370,10 @@ def test_scan_perceptual_cache_reuses_unchanged_files_and_invalidates_rewrites(
     service.scan(exact=False)
     assert len(calls) == 2
     original = paths[1].stat()
+    # A rewrite announces itself through the stat identity; content hidden
+    # behind a restored mtime is intentionally trusted until apply re-reads.
     paths[1].write_bytes(b"other")
-    os.utime(paths[1], ns=(original.st_atime_ns, original.st_mtime_ns))
+    os.utime(paths[1], ns=(original.st_atime_ns, original.st_mtime_ns + 1_000_000_000))
     calls.clear()
 
     # Act
@@ -577,5 +580,117 @@ def test_scan_likely_undecodable_image_is_reported_without_failing_scan(tmp_path
     # Assert
     assert not result.canceled
     assert [issue.path for issue in result.issues] == [broken]
+    images.close()
+    folders.close()
+
+
+def test_exact_scan_reuses_stored_hashes_and_rehashes_changed_files(tmp_path: Path) -> None:
+    # Arrange
+    db_path = tmp_path / "index.db"
+    images = ImageIndexRepository(db_path, key="")
+    folders = IndexedFolderRepository(db_path, key="")
+    folder = folders.add(str(tmp_path))
+    first, second = tmp_path / "first.jpg", tmp_path / "second.jpg"
+    for path in (first, second):
+        path.write_bytes(b"identical")
+        images.upsert_image(str(path), path.name, 0, 9, {}, "", folder_id=folder.id)
+    identity = FileIdentity.from_stat(first.lstat())
+    service = DuplicateScanService(images, folders, DuplicateReviewRepository(images))
+
+    # Act
+    initial = service.scan(folder_ids=[], likely=False)
+    stored = images.get_content_hashes([str(first), str(second)])
+    # A stored digest with a matching identity is trusted without re-reading:
+    # corrupting it makes the byte-identical pair invisible to the next scan.
+    images.set_content_hashes([(str(first), "0" * 64, identity.size, identity.mtime_ns)])
+    trusted = service.scan(folder_ids=[], likely=False)
+    # Touching the file invalidates the stored identity and forces a re-hash.
+    changed_ns = identity.mtime_ns + 1_000_000_000
+    os.utime(first, ns=(changed_ns, changed_ns))
+    rehashed = service.scan(folder_ids=[], likely=False)
+
+    # Assert
+    expected = hashlib.sha256(b"identical").hexdigest()
+    assert len(initial.groups) == 1
+    assert stored[str(first)] == (expected, identity.size, identity.mtime_ns)
+    assert stored[str(second)][0] == expected
+    assert trusted.groups == ()
+    assert len(rehashed.groups) == 1
+    assert images.get_content_hashes([str(first)])[str(first)] == (
+        expected, identity.size, first.lstat().st_mtime_ns,
+    )
+    images.close()
+    folders.close()
+
+
+def test_likely_scan_trusts_stored_content_hash_for_cache_and_publish(tmp_path: Path) -> None:
+    # Arrange
+    db_path = tmp_path / "index.db"
+    images = ImageIndexRepository(db_path, key="")
+    folders = IndexedFolderRepository(db_path, key="")
+    folder = folders.add(str(tmp_path))
+    paths = []
+    for name in ("one.jpg", "two.jpg"):
+        path = tmp_path / name
+        Image.new("RGB", (32, 32), "red").save(path, "JPEG")
+        images.upsert_image(str(path), name, 0, path.stat().st_size, {}, "", folder_id=folder.id)
+        paths.append(path)
+    reviews = DuplicateReviewRepository(images)
+    service = DuplicateScanService(images, folders, reviews)
+
+    # Act
+    first = service.scan(exact=False, likely=True)
+    backfilled = images.get_content_hashes([str(path) for path in paths])
+    sentinel = "e" * 64
+    identity = FileIdentity.from_stat(paths[0].lstat())
+    images.set_content_hashes([(str(paths[0]), sentinel, identity.size, identity.mtime_ns)])
+    second = service.scan(exact=False, likely=True)
+
+    # Assert — the rescan trusted the sentinel digest without reading the file:
+    # the perceptual cache is re-keyed under it and the published member records it.
+    expected = hashlib.sha256(paths[0].read_bytes()).hexdigest()
+    assert len(first.groups) == 1 and len(second.groups) == 1
+    assert backfilled[str(paths[0])][0] == expected
+    assert reviews.get_perceptual_hash(str(paths[0]), sentinel, PERCEPTUAL_HASH_VERSION) is not None
+    members = {member.path: member.content_sha256 for member in second.groups[0].members}
+    assert members[str(paths[0])] == sentinel
+    assert members[str(paths[1])] == hashlib.sha256(paths[1].read_bytes()).hexdigest()
+    images.close()
+    folders.close()
+
+
+def test_reload_trusts_stored_content_hash_and_rereads_after_identity_change(
+    tmp_path: Path,
+) -> None:
+    # Arrange
+    db_path = tmp_path / "index.db"
+    images = ImageIndexRepository(db_path, key="")
+    folders = IndexedFolderRepository(db_path, key="")
+    folder = folders.add(str(tmp_path))
+    first, second = tmp_path / "first.jpg", tmp_path / "second.jpg"
+    for path in (first, second):
+        path.write_bytes(b"identical")
+        images.upsert_image(str(path), path.name, 0, 9, {}, "", folder_id=folder.id)
+    service = DuplicateScanService(images, folders, DuplicateReviewRepository(images))
+    result = service.scan(folder_ids=[], likely=False)
+
+    # Act
+    baseline = service.reload(result.scan_id)
+    sentinel = "d" * 64
+    identity = FileIdentity.from_stat(first.lstat())
+    images.set_content_hashes([(str(first), sentinel, identity.size, identity.mtime_ns)])
+    trusted = service.reload(result.scan_id)
+    bumped = identity.mtime_ns + 1_000_000_000
+    os.utime(first, ns=(bumped, bumped))
+    reread = service.reload(result.scan_id)
+
+    # Assert — the sentinel was believed without reading (stale), until the
+    # identity change forced a real read that matches the review again.
+    assert [group.stale for group in baseline.groups] == [False]
+    assert [group.stale for group in trusted.groups] == [True]
+    assert [group.stale for group in reread.groups] == [False]
+    assert images.get_content_hashes([str(first)])[str(first)] == (
+        hashlib.sha256(b"identical").hexdigest(), identity.size, first.lstat().st_mtime_ns,
+    )
     images.close()
     folders.close()

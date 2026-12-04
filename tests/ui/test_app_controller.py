@@ -10,6 +10,7 @@ Run with:
 from __future__ import annotations
 
 import json
+import os
 import re
 import shutil
 from pathlib import Path
@@ -2639,6 +2640,44 @@ def test_selectResult_rapid_calls_use_last_path(
     path_part = src.split("?", 1)[0]
     assert path_part.endswith(encoded_2)
     assert src.startswith("image://preview/") or src.startswith("image://raw/")
+
+
+def test_selectResult_details_show_stored_sha256_with_change_warning(
+    qtbot: QtBot,
+    bare_controller: AppController,
+) -> None:
+    # Arrange
+    with qtbot.waitSignal(bare_controller.totalResultsChanged, timeout=3000):
+        bare_controller.unlock(_TEST_PASSWORD)
+    path = bare_controller._search_model.get_path(0)
+    digest = "a" * 64
+    info = os.stat(path)
+    bare_controller._repo.set_content_hashes([(path, digest, info.st_size, info.st_mtime_ns)])
+
+    # Act
+    bare_controller.selectResult(0)
+    fresh = bare_controller.detailsHtml
+    card_sha = bare_controller._search_model.data(
+        bare_controller._search_model.index(0, 0), SearchListModel.Sha256Role,
+    )
+    bare_controller._repo.set_content_hashes([(path, digest, info.st_size, info.st_mtime_ns + 1)])
+    bare_controller.selectResult(0)
+    stale = bare_controller.detailsHtml
+    bare_controller.selectResult(1)
+    unhashed = bare_controller.detailsHtml
+
+    # Assert
+    assert "File:SHA256" in fresh and digest in fresh
+    assert "file changed since hashing" not in fresh
+    assert card_sha == digest
+    assert digest in stale and "file changed since hashing" in stale
+    assert "File:SHA256" not in unhashed
+    # The demo DB is module-scoped — leave no hash behind for other tests.
+    bare_controller._repo.conn.execute(
+        "UPDATE images SET content_sha256 = NULL, content_sha256_size = NULL, "
+        "content_sha256_mtime_ns = NULL"
+    )
+    bare_controller._repo.commit()
 
 
 def test_clear_details_cancels_pending_preview(

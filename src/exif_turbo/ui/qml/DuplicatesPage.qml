@@ -41,7 +41,6 @@ Item {
     property var details: duplicateController ? JSON.parse(duplicateController.selectedGroupJson) : ({})
     readonly property var family: duplicateController ? JSON.parse(duplicateController.selectedFamilyJson) : ({})
     property string comparedPath: ""
-    property string errorText: ""
     property real referenceZoom: 1
     property real comparedZoom: 1
     property Item referencePreview: null
@@ -55,6 +54,9 @@ Item {
     onReferencePathChanged: setComparisonZoom(0, 1)
     onComparedPathChanged: setComparisonZoom(1, 1)
     onDuplicateSettingsChanged: neighborSpinBox.value = root.duplicateSettings.nearestNeighbors
+    onDuplicateSettingsErrorChanged: {
+        if (duplicateSettingsError) duplicateController.recordError(duplicateSettingsError)
+    }
 
     function memberForPath(path) {
         for (var i = 0; i < members.length; ++i)
@@ -176,8 +178,6 @@ Item {
     }
     Connections {
         target: root.duplicateController
-        function onOperationFailed(message) { root.errorText = message }
-        function onOperationCompleted(result) { root.errorText = "" }
         function onSelectedGroupChanged() {
             var row = root.duplicateController.model.rowOf(root.details.key || "")
             if (row >= 0) groups.positionViewAtIndex(row, ListView.Contain)
@@ -377,7 +377,7 @@ Item {
                                 applyDialog.preview = preview
                                 applyDialog.open()
                             } else if (preview === "[]") {
-                                root.errorText = qsTr("No reviewed files are selected for removal.")
+                                root.duplicateController.recordError(qsTr("No reviewed files are selected for removal."))
                             }
                         }
                     }
@@ -397,30 +397,44 @@ Item {
                         objectName: "duplicateDetectionOptions"
                         Layout.fillWidth: true
                         spacing: 6
-                        CheckBox { id: exactCheck; text: qsTr("Exact"); checked: root.duplicateSettings.exact }
-                        CheckBox { id: likelyCheck; text: qsTr("Likely"); checked: root.duplicateSettings.likely }
-                        CheckBox { id: visualCheck; text: qsTr("Visual (local AI)"); checked: root.duplicateSettings.visual }
-                        CompactComboBox {
-                            id: precision
-                            model: root.visualPrecisionLabels
-                            currentIndex: Math.max(0, root.visualPrecisionKeys.indexOf(root.duplicateSettings.visualPrecision))
-                            enabled: visualCheck.checked
+                        RowLayout {
+                            id: detectionMethods
+                            height: Math.max(implicitHeight, neighborOptions.implicitHeight)
+                            spacing: 6
+                            CheckBox { id: exactCheck; text: qsTr("Exact"); checked: root.duplicateSettings.exact }
+                            CheckBox { id: likelyCheck; text: qsTr("Likely"); checked: root.duplicateSettings.likely }
+                            CheckBox { id: visualCheck; text: qsTr("Visual (local AI)"); checked: root.duplicateSettings.visual }
+                            CompactComboBox {
+                                id: precision
+                                objectName: "duplicateVisualPrecision"
+                                model: root.visualPrecisionLabels
+                                currentIndex: Math.max(0, root.visualPrecisionKeys.indexOf(root.duplicateSettings.visualPrecision))
+                                enabled: visualCheck.checked
+                            }
                         }
-                        Label { text: qsTr("Nearest-neighbor candidates") }
-                        SpinBox {
-                            id: neighborSpinBox
-                            objectName: "duplicateNearestNeighbors"
-                            from: 1
-                            to: 1000
-                            value: root.duplicateSettings.nearestNeighbors
-                            enabled: visualCheck.checked && !root.duplicateController.busy
+                        RowLayout {
+                            id: neighborOptions
+                            height: Math.max(implicitHeight, detectionMethods.implicitHeight)
+                            spacing: 6
+                            Label {
+                                objectName: "duplicateNearestNeighborsLabel"
+                                text: qsTr("Nearest-neighbor candidates")
+                            }
+                            SpinBox {
+                                id: neighborSpinBox
+                                objectName: "duplicateNearestNeighbors"
+                                from: 1
+                                to: 1000
+                                value: root.duplicateSettings.nearestNeighbors
+                                enabled: visualCheck.checked && !root.duplicateController.busy
+                            }
                         }
-                        Label {
-                            Layout.fillWidth: true
-                            visible: visualCheck.checked
-                            wrapMode: Text.Wrap
-                            text: qsTr("Distinct candidate images per query image considered before applying the similarity threshold.")
-                        }
+                    }
+                    Label {
+                        Layout.fillWidth: true
+                        visible: visualCheck.checked
+                        wrapMode: Text.Wrap
+                        text: qsTr("Distinct candidate images per query image considered before applying the similarity threshold.")
                     }
                     Flow {
                         objectName: "duplicateRetentionOptions"
@@ -869,16 +883,42 @@ Item {
                     }
                 }
             }
-            Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: Material.dividerColor }
+            Rectangle {
+                visible: duplicateStatusRow.visible
+                Layout.fillWidth: true
+                Layout.preferredHeight: 1
+                color: Material.dividerColor
+            }
             RowLayout {
+                id: duplicateStatusRow
+                visible: root.duplicateController.report !== ""
+                    || root.duplicateController.errorReportUrl !== ""
+                    || root.duplicateController.errorReportError !== ""
                 Layout.fillWidth: true
                 spacing: 12
                 Label {
                     objectName: "duplicateStatus"
                     Layout.fillWidth: true
-                    text: root.errorText || root.duplicateSettingsError || root.duplicateController.report
-                    color: root.errorText || root.duplicateSettingsError ? Material.color(Material.Red) : Material.foreground
-                    opacity: root.errorText || root.duplicateSettingsError ? 1 : 0.75
+                    visible: text !== ""
+                    text: root.duplicateController.report
+                    opacity: 0.75
+                    wrapMode: Text.Wrap
+                    textFormat: Text.PlainText
+                }
+                Label {
+                    objectName: "duplicateErrorReportLink"
+                    visible: root.duplicateController.errorReportUrl !== ""
+                    text: "<a href='report'>" + qsTr("Open error report") + "</a>"
+                    textFormat: Text.RichText
+                    linkColor: Material.accentColor
+                    onLinkActivated: root.duplicateController.openErrorReport()
+                }
+                Label {
+                    objectName: "duplicateErrorReportError"
+                    visible: text !== ""
+                    Layout.fillWidth: true
+                    text: root.duplicateController.errorReportError
+                    color: Material.color(Material.Red)
                     wrapMode: Text.Wrap
                     textFormat: Text.PlainText
                 }

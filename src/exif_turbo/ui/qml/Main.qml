@@ -2124,6 +2124,7 @@ ApplicationWindow {
                             readonly property string _date:   model.date   ?? ""
                             readonly property string _dims:   model.dims   ?? ""
                             readonly property string _lens:   model.lens   ?? ""
+                            readonly property string _sha256: model.sha256 ?? ""
 
                             // Card background with border
                             Rectangle {
@@ -2207,6 +2208,7 @@ ApplicationWindow {
                                             { label: qsTr("Dimensions"), value: _dims     },
                                             { label: qsTr("Exposure"),   value: _lens     },
                                             { label: qsTr("File size"),  value: _sizeText },
+                                            { label: qsTr("SHA-256"),    value: _sha256   },
                                         ]
                                         delegate: RowLayout {
                                             visible: modelData.value !== ""
@@ -3364,6 +3366,7 @@ ApplicationWindow {
                             readonly property string _date:   model.date   ?? ""
                             readonly property string _dims:   model.dims   ?? ""
                             readonly property string _lens:   model.lens   ?? ""
+                            readonly property string _sha256: model.sha256 ?? ""
 
                             Rectangle {
                                 anchors { fill: parent; leftMargin: 6; rightMargin: 6; topMargin: 3; bottomMargin: 3 }
@@ -3431,6 +3434,7 @@ ApplicationWindow {
                                             { label: qsTr("Dimensions"), value: _dims     },
                                             { label: qsTr("Exposure"),   value: _lens     },
                                             { label: qsTr("File size"),  value: _sizeText },
+                                            { label: qsTr("SHA-256"),    value: _sha256   },
                                         ]
                                         delegate: RowLayout {
                                             visible: modelData.value !== ""

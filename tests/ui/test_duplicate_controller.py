@@ -6,7 +6,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import pytest
-from PySide6.QtCore import QObject
+from PySide6.QtCore import QObject, QUrl
 from pytestqt.qtbot import QtBot
 
 from exif_turbo.data.duplicate_review_repository import (
@@ -15,12 +15,15 @@ from exif_turbo.data.duplicate_review_repository import (
 from exif_turbo.data.image_index_repository import ImageIndexRepository
 from exif_turbo.data.indexed_folder_repository import IndexedFolderRepository
 from exif_turbo.data.recycle_bin_repository import RecycleBinRepository
-from exif_turbo.indexing.duplicate_apply import DuplicateApplyResult
+from exif_turbo.indexing.duplicate_apply import DuplicateApplyFailure, DuplicateApplyResult
+from exif_turbo.indexing.duplicate_scan import DuplicateScanResult
+from exif_turbo.indexing.exact_duplicates import ScanIssue
 from exif_turbo.indexing.recycle_bin_storage import RecycleBinStorage
 from exif_turbo.models.duplicate_evidence import RepresentativeAudit, VisualPairEvidence
 from exif_turbo.ui.models.settings_model import SettingsModel
 from exif_turbo.ui.view_models import duplicate_controller
 from exif_turbo.ui.view_models.duplicate_controller import DuplicateController
+from exif_turbo.ui.workers.duplicate_worker import DuplicateApplyWorker, DuplicateScanWorker
 from exif_turbo.utils.thumb_cache import thumb_cache_name_from_stamp
 
 
@@ -445,20 +448,36 @@ def test_duplicate_controller_finishing_group_selects_next_group(
     images.close()
 
 
-def test_duplicate_controller_invalid_scope_reports_error(tmp_path: Path, qtbot: QtBot) -> None:
+def test_duplicate_controller_invalid_scope_saves_and_opens_error_report(
+    tmp_path: Path, qtbot: QtBot, monkeypatch: pytest.MonkeyPatch,
+) -> None:
     # Arrange
     db_path = tmp_path / "index.db"
     images = ImageIndexRepository(db_path, key="")
     folders = IndexedFolderRepository(db_path, key="")
     controller = DuplicateController(db_path, None, is_other_busy=lambda: False)
     controller.attach(images, folders, "")
+    opened: list[QUrl] = []
+
+    def open_url(url: QUrl) -> bool:
+        opened.append(url)
+        return True
+
+    monkeypatch.setattr(duplicate_controller.QDesktopServices, "openUrl", open_url)
 
     # Act
     with qtbot.waitSignal(controller.operationFailed, timeout=3000) as error:
         controller.startScan([str(tmp_path / "unknown")])
+    report_url = QUrl(controller.errorReportUrl)
+    report_path = Path(report_url.toLocalFile())
+    controller.openErrorReport()
 
     # Assert
     assert "unknown folder" in error.args[0]
+    assert error.args[0] in report_path.read_text(encoding="utf-8")
+    assert report_path.suffix == ".txt" and report_url.isLocalFile()
+    assert opened == [report_url]
+    assert not controller.report and not controller.errorReportError
     assert not controller.busy
     controller.detach()
     folders.close()
@@ -490,10 +509,142 @@ def test_duplicate_controller_ai_disabled_scans_exact_and_reports_skipped_visual
 
     # Assert
     assert controller.model.rowCount() == 1
-    assert "Visual matching was skipped" in controller.report
+    report = Path(QUrl(controller.errorReportUrl).toLocalFile()).read_text(encoding="utf-8")
+    assert "Visual matching was skipped" in report
+    assert "Visual matching was skipped" not in controller.report
     controller.detach()
     folders.close()
     images.close()
+
+
+@pytest.mark.parametrize("fatal", [False, True])
+def test_duplicate_controller_worker_issues_saved_and_next_scan_clears_link(
+    tmp_path: Path, qtbot: QtBot, monkeypatch: pytest.MonkeyPatch, fatal: bool,
+) -> None:
+    # Arrange
+    bad_path = str(tmp_path / "\u00e4.jpg")
+    problem = "Unable to read image"
+    clean_result = DuplicateScanResult("", "", (), (), (), 0, 0, False)
+
+    class ReportWorker(DuplicateScanWorker):
+        def run(self) -> None:
+            if fatal:
+                self.failed.emit(problem)
+            else:
+                self.result_ready.emit(DuplicateScanResult(
+                    "", "", (), (ScanIssue(bad_path, problem),), ("offline-folder",), 0, 0, False,
+                ))
+
+    monkeypatch.setattr(duplicate_controller, "DuplicateScanWorker", ReportWorker)
+    db_path = tmp_path / "index.db"
+    images = ImageIndexRepository(db_path, key="")
+    folders = IndexedFolderRepository(db_path, key="")
+    controller = DuplicateController(db_path, None, is_other_busy=lambda: False)
+    controller.attach(images, folders, "")
+
+    # Act
+    signal = controller.operationFailed if fatal else controller.operationCompleted
+    with qtbot.waitSignal(signal, timeout=10000):
+        controller.startScan([])
+    report_path = Path(QUrl(controller.errorReportUrl).toLocalFile())
+    contents = report_path.read_text(encoding="utf-8")
+
+    def clean_run(self: ReportWorker) -> None:
+        self.result_ready.emit(clean_result)
+
+    monkeypatch.setattr(ReportWorker, "run", clean_run)
+    with qtbot.waitSignal(controller.operationCompleted, timeout=10000):
+        controller.startScan([])
+
+    # Assert
+    assert problem in contents
+    if not fatal:
+        assert bad_path in contents and "offline-folder" in contents
+    assert problem not in controller.report
+    assert controller.errorReportUrl == controller.errorReportError == ""
+    assert report_path.read_text(encoding="utf-8") == contents
+    controller.detach()
+    folders.close()
+    images.close()
+
+
+def test_duplicate_controller_report_write_failure_surfaces_error_and_logs_details(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture,
+) -> None:
+    # Arrange
+    controller = DuplicateController(tmp_path / "index.db", None, is_other_busy=lambda: False)
+
+    def fail_write(self: Path, *args: object, **kwargs: object) -> int:
+        raise OSError("Disk is full")
+
+    monkeypatch.setattr(Path, "write_text", fail_write)
+
+    # Act
+    controller.startScan([])
+
+    # Assert
+    assert not controller.errorReportUrl
+    assert "Disk is full" in controller.errorReportError
+    assert "Duplicate review is locked" in caplog.text
+
+
+def test_duplicate_controller_removal_failures_and_cleanup_warnings_saved_in_report(
+    tmp_path: Path, qtbot: QtBot,
+) -> None:
+    # Arrange
+    target = str(tmp_path / "target.jpg")
+
+    class ReportWorker(DuplicateApplyWorker):
+        def run(self) -> None:
+            self.result_ready.emit(DuplicateApplyResult(
+                "batch", (), (DuplicateApplyFailure("group", target, "Permission denied"),),
+                False, ("Cache is unavailable",),
+            ))
+
+    db_path = tmp_path / "index.db"
+    images = ImageIndexRepository(db_path, key="")
+    folders = IndexedFolderRepository(db_path, key="")
+    controller = DuplicateController(db_path, None, is_other_busy=lambda: False)
+    controller.attach(images, folders, "")
+    worker = ReportWorker(db_path, "", [], retention=None)
+
+    # Act
+    with qtbot.waitSignal(controller.operationCompleted, timeout=10000):
+        controller._start_worker(worker)
+    contents = Path(QUrl(controller.errorReportUrl).toLocalFile()).read_text(encoding="utf-8")
+
+    # Assert
+    assert target in contents and "Permission denied" in contents
+    assert "Cache cleanup failed: Cache is unavailable" in contents
+    assert controller.report == "Moved 0 file(s) to the Recycle Bin."
+    controller.detach()
+    folders.close()
+    images.close()
+
+
+@pytest.mark.parametrize("missing", [False, True])
+def test_duplicate_controller_report_open_failure_is_visible(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, missing: bool,
+) -> None:
+    # Arrange
+    controller = DuplicateController(tmp_path / "index.db", None, is_other_busy=lambda: False)
+    controller.startScan([])
+    if missing:
+        Path(QUrl(controller.errorReportUrl).toLocalFile()).unlink()
+    opened: list[QUrl] = []
+
+    def fail_open(url: QUrl) -> bool:
+        opened.append(url)
+        return False
+
+    monkeypatch.setattr(duplicate_controller.QDesktopServices, "openUrl", fail_open)
+
+    # Act
+    controller.openErrorReport()
+
+    # Assert
+    assert "Unable to open error report" in controller.errorReportError
+    assert bool(opened) is not missing
 
 
 def test_duplicate_controller_retries_interrupted_reviewed_removal(

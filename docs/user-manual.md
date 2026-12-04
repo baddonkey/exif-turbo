@@ -567,7 +567,11 @@ shown next to the **RESULTS** badge in the panel header.
 ### Opening images from results
 
 **Single-click** a result card to select it and load the preview and metadata
-panels.
+panels. Each card lists the camera, date, dimensions, exposure, and file size,
+plus the file's **SHA-256** content fingerprint when one is stored. The same
+details appear on the file cards in the Browse tab. Fingerprints are recorded
+when a file is indexed; rescanning a folder fills them in for files indexed
+before fingerprints existed, without re-reading unchanged metadata.
 
 **Double-click** a result card to open the file or folder in your system's
 default application:
@@ -984,6 +988,12 @@ search bar and find any tag value. Press **F3** (or click the ▼ / ▲ arrows) 
 jump through all matches. Search terms from the main search bar are highlighted
 automatically.
 
+When the file's SHA-256 content fingerprint is stored (computed during
+indexing, preview building, or an Exact duplicate scan), it appears as a
+**File:SHA256** entry at the top. If the file on disk has been modified since
+the fingerprint was recorded, the entry is marked
+**(file changed since hashing)**. The same panel is shown in the Browse tab.
+
 #### GPS location bar
 
 When the selected image contains GPS coordinates in its EXIF metadata, a thin
@@ -1092,7 +1102,11 @@ you select; a scan scope cannot include a disabled or unknown folder.
 Choose which detection methods to use:
 
 - **Exact** compares complete SHA-256 file fingerprints and finds byte-identical
-  image and video files.
+  image and video files. Indexing stores a file's fingerprint whenever it reads
+  a new or changed file, and **Build Previews** and Exact scans fill in any
+  fingerprint that is still missing — so an Exact scan only reads files whose
+  fingerprint is missing or out of date, instead of re-reading the whole
+  library every time.
 - **Likely** uses perceptual-image matching for still images that appear similar
   after resizing/encoding differences. When an up-to-date cached preview exists
   (see **Build Previews**), Likely matching reads the preview instead of decoding
@@ -1246,11 +1260,24 @@ and sets.
 Reference changes and individual choices are saved immediately in the encrypted
 database; there is no separate save step. When you open the tab after unlocking, the latest review is
 loaded automatically with your decisions. **Refresh** re-checks the files of
-that review against the disk and marks groups whose files have changed as stale.
+that review against the disk and marks groups whose files have changed as
+stale. The check relies on the stored fingerprints, so unchanged files are not
+re-read.
 
 If an image or adjacent sidecar changes after a review, the group is marked
 stale and must be rescanned before it can be applied. If a folder is offline,
 it is reported and is not silently treated as an empty duplicate result.
+
+Scan and removal errors, unavailable folders, and skipped detection methods
+are saved to a text report instead of filling the bottom of the screen.
+Click **Open error report** to review the details in your operating system's
+default text editor. If saving or opening the report fails, a short error
+message appears on the screen; saving failures also log the original details.
+
+Reports are retained in the **reports** subfolder of the database's private
+data directory. They are plain-text files and may contain image paths.
+Delete them manually when no longer needed. Starting another operation clears
+the link, but does not delete earlier reports.
 
 ### Applying the review
 

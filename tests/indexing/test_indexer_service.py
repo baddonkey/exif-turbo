@@ -7,7 +7,9 @@ These tests create real image files on disk, run the full indexing pipeline
 and verify the results are queryable via search.  No mocking.
 """
 
+import hashlib
 import json
+import os
 from pathlib import Path
 from typing import List
 from unittest.mock import MagicMock
@@ -159,6 +161,74 @@ def test_build_index_skips_unchanged_file_on_second_run(
 
     # Assert — extractor was not called again
     assert first_call_count == 1
+    assert len(extract_calls) == 1
+
+
+def test_build_index_stores_content_hash_for_new_and_changed_files(
+    repo: ImageIndexRepository, image_folder: Path
+) -> None:
+    # Arrange
+    changing = _make_jpeg(image_folder / "changing.jpg")
+    stable = _make_jpeg(image_folder / "stable.jpg")
+    service = IndexerService(repo, extractor=_FakeExtractor())
+
+    # Act — first run hashes both new files
+    service.build_index([image_folder])
+    initial = repo.get_content_hashes([str(changing), str(stable)])
+    # Mark the stable file's stored digest so a rewrite would be detectable,
+    # then change only the other file and rescan.
+    stable_stat = stable.stat()
+    sentinel = "f" * 64
+    repo.set_content_hashes([
+        (str(stable), sentinel, stable_stat.st_size, stable_stat.st_mtime_ns),
+    ])
+    Image.new("RGB", (16, 16), color=(1, 2, 3)).save(str(changing), format="JPEG")
+    # The rescan detects changes via mtime/size with 1 s tolerance; make the
+    # rewrite unambiguous instead of racing the clock.
+    bumped = changing.stat().st_mtime + 10
+    os.utime(changing, (bumped, bumped))
+    service.build_index([image_folder])
+    after_rescan = repo.get_content_hashes([str(changing), str(stable)])
+
+    # Assert
+    changing_stat = changing.stat()
+    assert initial[str(changing)][0] != after_rescan[str(changing)][0]
+    assert after_rescan[str(changing)] == (
+        hashlib.sha256(changing.read_bytes()).hexdigest(),
+        changing_stat.st_size, changing_stat.st_mtime_ns,
+    )
+    assert initial[str(stable)][0] == hashlib.sha256(stable.read_bytes()).hexdigest()
+    assert after_rescan[str(stable)][0] == sentinel, "unchanged file must not be re-hashed"
+
+
+def test_build_index_rescan_backfills_missing_hash_without_reextracting(
+    repo: ImageIndexRepository, image_folder: Path
+) -> None:
+    # Arrange — index once, then simulate a database from before hashes existed.
+    img = _make_jpeg(image_folder / "photo.jpg")
+    extract_calls: list[Path] = []
+
+    class _TrackingExtractor(MetadataExtractor):
+        def extract(self, path: Path) -> dict[str, str]:
+            extract_calls.append(path)
+            return {}
+
+    service = IndexerService(repo, extractor=_TrackingExtractor())
+    service.build_index([image_folder])
+    repo.conn.execute(
+        "UPDATE images SET content_sha256 = NULL, content_sha256_size = NULL, "
+        "content_sha256_mtime_ns = NULL"
+    )
+    repo.commit()
+
+    # Act
+    service.build_index([image_folder])
+
+    # Assert — the hash is back without a second metadata extraction.
+    st = img.stat()
+    assert repo.get_content_hashes([str(img)])[str(img)] == (
+        hashlib.sha256(img.read_bytes()).hexdigest(), st.st_size, st.st_mtime_ns,
+    )
     assert len(extract_calls) == 1
 
 
