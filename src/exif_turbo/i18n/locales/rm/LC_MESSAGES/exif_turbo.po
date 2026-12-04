@@ -5045,3 +5045,12 @@ msgstr "Restaurar"
 
 msgid "The Recycle Bin is empty"
 msgstr "La chista da rument è vida"
+
+msgid "Retry"
+msgstr "Repeter"
+
+msgid "Duplicate review"
+msgstr "Revisiun da duplicats"
+
+msgid "Moved manually"
+msgstr "Spustà manualmain"

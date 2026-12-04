@@ -1505,7 +1505,14 @@ ApplicationWindow {
             }
         }
 
+        function ensureCurrentTabVisible() {
+            if (contentItem && currentIndex >= 0)
+                contentItem.positionViewAtIndex(currentIndex, ListView.Contain)
+        }
+        onWidthChanged: Qt.callLater(ensureCurrentTabVisible)
+
         onCurrentIndexChanged: {
+            Qt.callLater(ensureCurrentTabVisible)
             controller.setActionImageSet(currentIndex === root.setsTab ? setsPage.selectedSetId : 0)
             if (taggingDrawer.visible)
                 taggingDrawer.close()

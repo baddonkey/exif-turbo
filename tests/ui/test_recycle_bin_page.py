@@ -315,3 +315,56 @@ def test_bin_page_shown_selects_first_row_with_in_row_actions_and_clear_selectio
     page.deleteLater()
     controller.detach()
     images.close()
+
+
+def test_bin_page_interrupted_entry_shows_only_retry_pill(tmp_path: Path, qtbot: QtBot) -> None:
+    # Arrange
+    db_path = tmp_path / "index.db"
+    images = ImageIndexRepository(db_path, key="")
+    for name in ("stuck.jpg", "normal.jpg"):
+        path = tmp_path / name
+        path.write_bytes(b"image")
+        images.upsert_image(str(path), name, 0, 5, {}, "")
+        images.mark_image(str(path), True)
+    controller = RecycleBinController(db_path)
+    controller.attach(images, "")
+    with qtbot.waitSignal(controller.operationCompleted, timeout=10000):
+        controller.start("move_marked")
+    entries = {Path(entry.original_path).name: entry.id for entry in RecycleBinRepository(images).list_entries()}
+    RecycleBinRepository(images).transition(
+        entries["stuck.jpg"], "binned", "restoring", destination=tmp_path / "restored.jpg",
+    )
+    controller.refresh()
+    engine = QQmlEngine()
+    engine.addImageProvider("recyclebin", _PreviewProvider())
+    component = QQmlComponent(
+        engine,
+        QUrl.fromLocalFile(str(
+            Path(__file__).resolve().parents[2]
+            / "src" / "exif_turbo" / "ui" / "qml" / "RecycleBinPage.qml"
+        )),
+    )
+    page = component.createWithInitialProperties({"binController": controller})
+    assert isinstance(page, QQuickItem), [error.toString() for error in component.errors()]
+    window = QQuickWindow()
+    window.resize(1200, 760)
+    page.setParentItem(window.contentItem())
+    page.setWidth(1200)
+    page.setHeight(760)
+
+    # Act
+    window.show()
+    qtbot.waitUntil(lambda: _visual_item(page, f"binEntry-{entries['normal.jpg']}") is not None, timeout=3000)
+    stuck = _visual_item(page, f"binEntry-{entries['stuck.jpg']}")
+    normal = _visual_item(page, f"binEntry-{entries['normal.jpg']}")
+
+    # Assert
+    assert stuck is not None and normal is not None
+    assert _visual_item(stuck, "binRetryEntry").isVisible()
+    assert not _visual_item(stuck, "binRestoreEntry").isVisible()
+    assert not _visual_item(normal, "binRetryEntry").isVisible()
+    assert _visual_item(normal, "binRestoreEntry").isVisible()
+    window.close()
+    page.deleteLater()
+    controller.detach()
+    images.close()

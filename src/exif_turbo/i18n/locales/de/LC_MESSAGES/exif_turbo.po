@@ -5049,3 +5049,12 @@ msgstr "Wiederherstellen"
 
 msgid "The Recycle Bin is empty"
 msgstr "Der Papierkorb ist leer"
+
+msgid "Retry"
+msgstr "Wiederholen"
+
+msgid "Duplicate review"
+msgstr "Duplikatprüfung"
+
+msgid "Moved manually"
+msgstr "Manuell verschoben"

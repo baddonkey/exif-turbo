@@ -1247,7 +1247,9 @@ changes the expected storage location and does not automatically migrate the bin
 The Recycle Bin uses the same layout as the Search tab: a list of entry
 cards on the left, a draggable vertical divider, and a large preview on the
 right. Each card shows a thumbnail, the filename, the original path, the
-source (**Duplicates** or **Marked images**), removal time, expiry time (or
+source (**Duplicate review** for files binned by **Apply reviewed…**, or
+**Moved manually** for files binned by **Move Marked Images to Recycle Bin…**),
+removal time, expiry time (or
 **Until emptied manually**), file size, and any state/error. Search by
 filename or original folder, or filter by source. Large bins load further
 entries automatically as you scroll.
@@ -1310,8 +1312,12 @@ storage are available; unavailable original folders and incomplete operations
 may defer expiry or report an error.
 
 Cancelled operations and filesystem failures can leave entries in staging,
-prepared, restoring, purging, or error states. Use the entry's **Retry
-selected** action where it applies, or reconcile and review the reported error.
+prepared, restoring, purging, or error states. Such an entry shows a **Retry**
+pill on its card instead of the restore pills. **Retry** finishes the
+interrupted operation: it completes an interrupted marked-image removal,
+finishes a restore to its recorded destination, or completes a permanent
+deletion. Interrupted duplicate removals show no **Retry** pill; return to
+duplicate review to retry them there.
 An empty result of maintenance is not evidence that all external copies have
 been securely erased; normal file deletion can leave recoverable disk blocks.
 

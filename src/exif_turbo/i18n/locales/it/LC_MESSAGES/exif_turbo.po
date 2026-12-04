@@ -808,10 +808,10 @@ msgid "Pin reference"
 msgstr "Fissa il riferimento"
 
 msgid "Preferred exact keeper folder:"
-msgstr "Cartella preferita per i riferimenti alle copie esatte:"
+msgstr "Cartella preferita (copie esatte):"
 
 msgid "Preferred exact keeper:"
-msgstr "Riferimento preferito per le copie esatte:"
+msgstr "Riferimento esatto preferito:"
 
 msgid "Recycle Bin operation"
 msgstr "Operazione del cestino"
@@ -5048,3 +5048,12 @@ msgstr "Ripristina"
 
 msgid "The Recycle Bin is empty"
 msgstr "Il cestino è vuoto"
+
+msgid "Retry"
+msgstr "Riprova"
+
+msgid "Duplicate review"
+msgstr "Revisione duplicati"
+
+msgid "Moved manually"
+msgstr "Spostato manualmente"

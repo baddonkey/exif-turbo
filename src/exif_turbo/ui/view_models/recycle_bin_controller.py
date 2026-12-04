@@ -235,13 +235,10 @@ class RecycleBinController(QObject):
         except (KeyError, OSError, RuntimeError, ValueError, sqlcipher3.DatabaseError) as exc:
             self.operationFailed.emit(str(exc))
 
-    @Slot()
-    def retrySelected(self) -> None:
+    @Slot(str)
+    def retryEntry(self, entry_id: str) -> None:
         try:
-            ids = self._model.selected_ids()
-            if not ids:
-                raise ValueError(_("Select at least one entry to retry"))
-            self.start("retry", entry_ids=list(ids))
+            self.start("retry", entry_ids=[entry_id])
         except (OSError, RuntimeError, ValueError, sqlcipher3.DatabaseError) as exc:
             self.operationFailed.emit(str(exc))
 

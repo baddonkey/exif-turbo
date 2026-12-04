@@ -286,6 +286,10 @@ def test_duplicate_settings_translated_and_visible_without_clipping(
         assert tab.width() + 1 >= float(tab.property("implicitContentWidth"))
     last_tab = _find_visual_item(root.contentItem(), "mainTab-7")
     assert last_tab is not None
+    qtbot.waitUntil(
+        lambda: last_tab.mapToItem(tab_bar, QPointF(0, 0)).x() + last_tab.width() <= tab_bar.width() + 1,
+        timeout=3000,
+    )
     position = last_tab.mapToItem(tab_bar, QPointF(0, 0))
     assert position.x() >= -1
     assert position.x() + last_tab.width() <= tab_bar.width() + 1

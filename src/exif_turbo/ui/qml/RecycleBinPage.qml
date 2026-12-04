@@ -158,18 +158,13 @@ Item {
                 CompactComboBox {
                     id: sourceFilter
                     objectName: "binSourceFilter"
-                    model: [qsTr("All sources"), qsTr("Duplicates"), qsTr("Marked images")]
+                    model: [qsTr("All sources"), qsTr("Duplicate review"), qsTr("Moved manually")]
                     onCurrentIndexChanged: root.updateFilter()
                 }
                 Button {
                     text: qsTr("Restore selected (%1)").arg(root.binModel.selectedCount)
                     enabled: !root.binController.busy && root.binModel.selectedCount > 0
                     onClicked: root.binController.restoreSelected()
-                }
-                Button {
-                    text: qsTr("Retry selected")
-                    enabled: !root.binController.busy && root.binModel.selectedCount > 0
-                    onClicked: root.binController.retrySelected()
                 }
                 Button {
                     objectName: "clearBinSelectionButton"
@@ -261,6 +256,9 @@ Item {
                             required property int imageBytes
                             readonly property bool isActive: ListView.isCurrentItem
                             readonly property bool actionsEnabled: !root.binController.busy && entryState === "binned"
+                            // Interrupted duplicate removals are retried from duplicate review instead.
+                            readonly property bool retryable: entryState !== "binned"
+                                && !(source === "duplicates" && (entryState === "staging" || entryState === "prepared"))
                             objectName: "binEntry-" + entryId
                             width: entryList.width
                             height: 210
@@ -340,7 +338,7 @@ Item {
                                     Item { implicitHeight: 6 }
                                     Repeater {
                                         model: [
-                                            { label: qsTr("Source"), value: card.source === "duplicates" ? qsTr("Duplicates") : qsTr("Marked images") },
+                                            { label: qsTr("Source"), value: card.source === "duplicates" ? qsTr("Duplicate review") : qsTr("Moved manually") },
                                             { label: qsTr("Removed"), value: root.dateText(card.removedAt) },
                                             { label: qsTr("Expires"), value: card.expiresAt ? root.dateText(card.expiresAt) : qsTr("Until emptied manually") },
                                             { label: qsTr("File size"), value: root.sizeText(card.imageBytes) },
@@ -400,7 +398,15 @@ Item {
                                 spacing: 6
                                 layoutDirection: Qt.RightToLeft
                                 ActionPill {
+                                    objectName: "binRetryEntry"
+                                    text: qsTr("Retry")
+                                    visible: card.retryable
+                                    enabled: !root.binController.busy
+                                    onClicked: root.binController.retryEntry(card.entryId)
+                                }
+                                ActionPill {
                                     text: qsTr("Choose restore folder")
+                                    visible: card.entryState === "binned"
                                     enabled: card.actionsEnabled
                                     onClicked: {
                                         root.activate(card.index)
@@ -410,6 +416,7 @@ Item {
                                 }
                                 ActionPill {
                                     text: qsTr("Restore with a new name")
+                                    visible: card.entryState === "binned"
                                     enabled: card.actionsEnabled
                                     onClicked: {
                                         root.activate(card.index)
@@ -420,6 +427,7 @@ Item {
                                 ActionPill {
                                     objectName: "binRestoreEntry"
                                     text: qsTr("Restore")
+                                    visible: card.entryState === "binned"
                                     enabled: card.actionsEnabled
                                     onClicked: root.binController.restoreEntry(card.entryId)
                                 }

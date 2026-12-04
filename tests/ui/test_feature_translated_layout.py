@@ -170,7 +170,7 @@ def test_feature_actions_translated_at_minimum_width_do_not_overlap(
     # Assert
     assert controls
     expected_source = (
-        "Scan selected folders" if page_name == "DuplicatesPage.qml" else "Retry selected"
+        "Scan selected folders" if page_name == "DuplicatesPage.qml" else "Clear selection"
     )
     expected = catalog_translator.translate("", expected_source)
     assert expected != expected_source
