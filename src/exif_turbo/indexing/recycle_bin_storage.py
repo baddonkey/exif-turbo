@@ -17,6 +17,7 @@ from ..data.recycle_bin_repository import RecycleBinEntry, RecycleBinRepository
 from ..i18n import _
 from ..models.image_sidecar import ImageSidecar
 from ..tagging.sidecar_repository import FilesystemSidecarRepository
+from ..utils.media_cipher import MediaCipher
 from ..utils.media_mutation_lock import MediaMutationLock
 from ..utils.media_path_lock import MediaPathLock
 from .exact_duplicates import FileIdentity
@@ -56,12 +57,26 @@ def _rename_no_replace(source: Path, destination: Path) -> None:
 
 
 class RecycleBinStorage:
-    """Stage verified copies and remove originals only after verification."""
+    """Stage verified encrypted copies and remove originals only after verification.
+
+    Stored media and sidecars are encrypted with a key held in the SQLCipher
+    database, so they are protected by the database password.  Checksums are
+    always computed over plaintext; legacy plaintext copies remain readable.
+    """
 
     def __init__(self, repository: RecycleBinRepository, db_path: Path) -> None:
         self._repository = repository
         self._db_path = db_path
         self._root = recycle_bin_dir(db_path)
+        self._cipher = MediaCipher(repository.media_key())
+
+    @property
+    def cipher(self) -> MediaCipher:
+        return self._cipher
+
+    def read_stored(self, path: Path) -> bytes:
+        """Return the plaintext of a stored Recycle Bin file."""
+        return self._cipher.read_bytes(path)
 
     def image_path(self, entry: RecycleBinEntry) -> Path:
         return self._entry_dir(entry) / ("image" + Path(entry.original_path).suffix)
@@ -102,7 +117,7 @@ class RecycleBinStorage:
                     if not stat.S_ISREG(stored_info.st_mode):
                         raise ValueError(_("Unexpected Recycle Bin storage item: {path}").format(path=stored))
                     files.add(stored.name)
-                    total += stored_info.st_size
+                    total += self._cipher.plaintext_size(stored)
                 entry = directories[child.name]
                 if entry.state in ("prepared", "binned", "restoring"):
                     required = {self.image_path(entry).name}
@@ -262,14 +277,25 @@ class RecycleBinStorage:
             return
         raise ValueError(_("Path appeared after staging: {path}").format(path=path))
 
-    def _verify_stored(self, stored: Path, checksum: str) -> None:
+    def _verify_stored(self, stored: Path, checksum: str, *, encrypted: bool = True) -> None:
         info = stored.lstat()
         if (
             not stat.S_ISREG(info.st_mode)
-            or self._digest_file(stored) != checksum
+            or self._read_digest(stored, encrypted=encrypted) != checksum
             or FileIdentity.from_stat(stored.lstat()) != FileIdentity.from_stat(info)
         ):
             raise ValueError(_("Stored file failed verification: {path}").format(path=stored))
+
+    def _read_digest(
+        self, path: Path, *, encrypted: bool,
+        cancel_check: Callable[[], bool] | None = None,
+    ) -> str:
+        if encrypted:
+            try:
+                return self._cipher.digest(path, cancel_check)
+            except ValueError:
+                return ""
+        return self._digest_file(path, cancel_check)
 
     def _verify_source(self, source: Path, checksum: str) -> bool:
         try:
@@ -396,7 +422,7 @@ class RecycleBinStorage:
                 entry.image_restore_rename and not image_temp.exists() and destination.exists()
             )
             if image_renamed:
-                self._verify_stored(destination, entry.image_sha256)
+                self._verify_stored(destination, entry.image_sha256, encrypted=False)
             else:
                 self._restore_image_temp(entry, image_temp)
                 self._link_restore(entry, image_temp, destination, sidecar=False)
@@ -407,7 +433,10 @@ class RecycleBinStorage:
                     and sidecar_destination.exists()
                 )
                 if sidecar_renamed:
-                    self._verify_stored(sidecar_destination, hashlib.sha256(sidecar_bytes).hexdigest())
+                    self._verify_stored(
+                        sidecar_destination, hashlib.sha256(sidecar_bytes).hexdigest(),
+                        encrypted=False,
+                    )
                 else:
                     self._restore_bytes_temp(sidecar_temp, sidecar_bytes)
                     self._link_restore(entry, sidecar_temp, sidecar_destination, sidecar=True)
@@ -428,7 +457,10 @@ class RecycleBinStorage:
         if entry.sidecar_sha256 is None:
             raise ValueError(_("Entry has no sidecar checksum"))
         self._verify_stored(self.sidecar_path(entry), entry.sidecar_sha256)
-        sidecar_bytes = self.sidecar_path(entry).read_bytes()
+        try:
+            sidecar_bytes = self._cipher.read_bytes(self.sidecar_path(entry))
+        except ValueError as exc:
+            raise ValueError(_("Stored sidecar changed while restoring")) from exc
         if hashlib.sha256(sidecar_bytes).hexdigest() != entry.sidecar_sha256:
             raise ValueError(_("Stored sidecar changed while restoring"))
         if destination.name != Path(entry.original_path).name:
@@ -528,7 +560,7 @@ class RecycleBinStorage:
         self, destination: Path, temp: Path, checksum: str,
         require_temp: bool, renamed: bool,
     ) -> None:
-        self._verify_stored(destination, checksum)
+        self._verify_stored(destination, checksum, encrypted=False)
         try:
             info = temp.lstat()
         except FileNotFoundError:
@@ -544,7 +576,9 @@ class RecycleBinStorage:
         try:
             info = temp.lstat()
         except FileNotFoundError:
-            checksum = self._copy_verified(self.image_path(entry), temp, entry.image_size)
+            checksum = self._copy_verified(
+                self.image_path(entry), temp, entry.image_size, decrypt=True,
+            )
             if checksum != entry.image_sha256:
                 raise ValueError(_("Stored image changed while restoring"))
         else:
@@ -593,13 +627,11 @@ class RecycleBinStorage:
                 digest.update(chunk)
         return digest.hexdigest()
 
-    @staticmethod
-    def _is_prefix(partial: Path, reference: Path) -> bool:
-        with partial.open("rb") as left, reference.open("rb") as right:
-            while chunk := left.read(_CHUNK_SIZE):
-                if chunk != right.read(len(chunk)):
-                    return False
-        return True
+    def _is_prefix(self, partial: Path, reference: Path) -> bool:
+        try:
+            return self._cipher.is_plaintext_prefix(partial, reference)
+        except ValueError:
+            return False
 
     @staticmethod
     def _sync_directory(path: Path) -> None:
@@ -615,12 +647,18 @@ class RecycleBinStorage:
         self, source: Path, destination: Path, expected_size: int,
         *, expected_sha256: str | None = None,
         cancel_check: Callable[[], bool] | None = None,
+        decrypt: bool = False,
     ) -> str:
+        """Copy *source* to *destination* with plaintext checksum verification.
+
+        By default the plaintext source is encrypted into the Recycle Bin;
+        with *decrypt* a stored file is decrypted back to plaintext.
+        """
         before = source.lstat()
         if not stat.S_ISREG(before.st_mode):
             raise ValueError(_("Not a regular file: {path}").format(path=source))
         identity = FileIdentity.from_stat(before)
-        if identity.size != expected_size:
+        if not decrypt and identity.size != expected_size:
             raise ValueError(_("File size changed: {path}").format(path=source))
         flags = os.O_RDONLY | getattr(os, "O_BINARY", 0) | getattr(os, "O_NOFOLLOW", 0)
         source_fd = os.open(source, flags)
@@ -629,29 +667,28 @@ class RecycleBinStorage:
                 raise ValueError(_("File changed before copying: {path}").format(path=source))
             fd, temp_name = tempfile.mkstemp(prefix=".copy-", dir=destination.parent)
             temp_path = Path(temp_name)
-            digest = hashlib.sha256()
             with os.fdopen(fd, "wb") as target:
-                while True:
-                    if cancel_check is not None and cancel_check():
-                        raise InterruptedError(_("File operation canceled"))
-                    chunk = source_file.read(_CHUNK_SIZE)
-                    if not chunk:
-                        break
-                    digest.update(chunk)
-                    target.write(chunk)
+                try:
+                    if decrypt:
+                        checksum, size = self._cipher.decrypt_stream(source_file, target, cancel_check)
+                    else:
+                        checksum, size = self._cipher.encrypt_stream(source_file, target, cancel_check)
+                except InterruptedError as exc:
+                    raise InterruptedError(_("File operation canceled")) from exc
                 target.flush()
                 os.fsync(target.fileno())
             if FileIdentity.from_stat(os.fstat(source_file.fileno())) != identity:
                 raise ValueError(_("File changed while copying: {path}").format(path=source))
         if FileIdentity.from_stat(source.lstat()) != identity:
             raise ValueError(_("File changed while copying: {path}").format(path=source))
-        checksum = digest.hexdigest()
+        if size != expected_size:
+            raise ValueError(_("File size changed: {path}").format(path=source))
         if expected_sha256 is not None and checksum != expected_sha256:
             raise ValueError(_("File content changed since removal was reviewed: {path}").format(path=source))
-        if self._digest_file(temp_path, cancel_check) != checksum:
+        if self._read_digest(temp_path, encrypted=not decrypt, cancel_check=cancel_check) != checksum:
             raise OSError(_("Verification failed for copied file: {path}").format(path=source))
         if (
-            self._digest_file(source, cancel_check) != checksum
+            self._read_digest(source, encrypted=decrypt, cancel_check=cancel_check) != checksum
             or FileIdentity.from_stat(source.lstat()) != identity
         ):
             raise ValueError(_("File changed while verifying: {path}").format(path=source))
@@ -662,7 +699,7 @@ class RecycleBinStorage:
         try:
             os.link(temp_path, destination)
         except FileExistsError:
-            if destination.is_symlink() or self._digest_file(destination) != checksum:
+            if destination.is_symlink() or self._read_digest(destination, encrypted=not decrypt) != checksum:
                 raise ValueError(_("Stored copy conflicts with source: {path}").format(path=source))
         except OSError as exc:
             if not _can_rename_instead_of_link(exc):
@@ -671,8 +708,52 @@ class RecycleBinStorage:
                 _rename_no_replace(temp_path, destination)
                 renamed = True
             except FileExistsError:
-                if destination.is_symlink() or self._digest_file(destination) != checksum:
+                if destination.is_symlink() or self._read_digest(destination, encrypted=not decrypt) != checksum:
                     raise ValueError(_("Stored copy conflicts with source: {path}").format(path=source))
         if not renamed:
             temp_path.unlink()
         return checksum
+
+    def needs_encryption(self, entry: RecycleBinEntry) -> bool:
+        """Return whether a held entry still has legacy plaintext copies."""
+        if entry.state not in ("prepared", "binned"):
+            return False
+        paths = [self.image_path(entry)]
+        if entry.sidecar_size is not None:
+            paths.append(self.sidecar_path(entry))
+        return any(path.exists() and not MediaCipher.is_encrypted(path) for path in paths)
+
+    def encrypt_legacy(self, entry_id: str) -> bool:
+        """Encrypt legacy plaintext copies in place; return whether anything changed."""
+        with MediaMutationLock(self._db_path):
+            entry = self._repository.get_entry(entry_id)
+            if entry.state not in ("prepared", "binned"):
+                return False
+            files = [(self.image_path(entry), entry.image_sha256, entry.image_size)]
+            if entry.sidecar_size is not None:
+                files.append((self.sidecar_path(entry), entry.sidecar_sha256, entry.sidecar_size))
+            changed = False
+            for stored, checksum, size in files:
+                if checksum is None or MediaCipher.is_encrypted(stored):
+                    continue
+                self._verify_stored(stored, checksum)
+                before = stored.lstat()
+                fd, temp_name = tempfile.mkstemp(prefix=".copy-", dir=stored.parent)
+                temp_path = Path(temp_name)
+                with os.fdopen(fd, "wb") as target, stored.open("rb") as source_file:
+                    digest, written = self._cipher.encrypt_stream(source_file, target)
+                    target.flush()
+                    os.fsync(target.fileno())
+                if (
+                    digest != checksum or written != size
+                    or self._cipher.digest(temp_path) != checksum
+                    or FileIdentity.from_stat(stored.lstat()) != FileIdentity.from_stat(before)
+                ):
+                    temp_path.unlink()
+                    raise ValueError(_("Stored file failed verification: {path}").format(path=stored))
+                os.utime(temp_path, ns=(before.st_atime_ns, before.st_mtime_ns))
+                os.replace(temp_path, stored)
+                changed = True
+            if changed:
+                self._sync_directory(self.image_path(entry).parent)
+            return changed

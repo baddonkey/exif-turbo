@@ -172,7 +172,7 @@ def test_retry_partial_duplicate_move_rechecks_keeper_and_finishes(tmp_path: Pat
     assert not result.failures
     assert keeper.read_bytes() == b"image"
     assert not target.exists()
-    assert storage.sidecar_path(entry).read_bytes() == b"tags"
+    assert storage.read_stored(storage.sidecar_path(entry)) == b"tags"
     images.close()
 
 

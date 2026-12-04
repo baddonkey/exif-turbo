@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+import os
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Literal
@@ -104,6 +105,10 @@ class RecycleBinRepository:
                 path TEXT NOT NULL REFERENCES recycle_pending_restores(path) ON DELETE CASCADE,
                 set_token TEXT NOT NULL,
                 PRIMARY KEY (path, set_token)
+            );
+            CREATE TABLE IF NOT EXISTS recycle_bin_keys (
+                id INTEGER PRIMARY KEY CHECK (id = 1),
+                media_key BLOB NOT NULL CHECK (length(media_key) = 32)
             );
             """
         )
@@ -233,6 +238,18 @@ class RecycleBinRepository:
                 "SELECT ?, token FROM recycle_set_identities WHERE set_id = ?",
                 (entry_id, set_id),
             )
+
+    def media_key(self) -> bytes:
+        """Return the key that encrypts stored media; it lives in the encrypted database."""
+        with self._conn:
+            self._conn.execute(
+                "INSERT OR IGNORE INTO recycle_bin_keys (id, media_key) VALUES (1, ?)",
+                (os.urandom(32),),
+            )
+            row = self._conn.execute(
+                "SELECT media_key FROM recycle_bin_keys WHERE id = 1"
+            ).fetchone()
+        return bytes(row[0])
 
     @staticmethod
     def _row_to_entry(row: tuple) -> RecycleBinEntry:

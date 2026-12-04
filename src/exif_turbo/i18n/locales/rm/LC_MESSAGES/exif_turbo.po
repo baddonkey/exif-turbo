@@ -5024,3 +5024,24 @@ msgstr "Cumparegliaziun da maletgs cun IA locala…"
 
 msgid "Working…"
 msgstr "En lavur…"
+
+msgid "Clear selection"
+msgstr "Stizzar la selecziun"
+
+msgid "Empty Recycle Bin"
+msgstr "Stidar la chista da rument"
+
+msgid "Expires"
+msgstr "Scada"
+
+msgid "Files in the Recycle Bin are not a backup. Media and sidecars are encrypted with a key protected by the database password."
+msgstr "Las datotecas en la chista da rument n'èn nagina copia da segirezza. Ils medias e las datotecas accumpagnantas vegnan criptads cun ina clav ch'è protegida cun il pled-clav da la banca da datas."
+
+msgid "No entries match the filter"
+msgstr "Nagina endataziun na correspunda al filter"
+
+msgid "Restore"
+msgstr "Restaurar"
+
+msgid "The Recycle Bin is empty"
+msgstr "La chista da rument è vida"

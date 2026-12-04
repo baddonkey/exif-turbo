@@ -929,6 +929,10 @@ class AppController(QObject):
     def embeddedTagsModel(self) -> QObject:
         return self._tagging.embedded_tags_model
 
+    @property
+    def recycle_bin_controller(self) -> RecycleBinController:
+        return self._recycle_bin
+
     @Property(QObject, constant=True)
     def recycleBin(self) -> QObject:
         return self._recycle_bin

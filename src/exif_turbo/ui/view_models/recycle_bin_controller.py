@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import logging
+import threading
+import urllib.parse
 from datetime import timedelta
 from pathlib import Path
 from typing import Callable
@@ -13,7 +15,9 @@ from ...data.recycle_bin_repository import RecycleBinEntry, RecycleBinRepository
 from ...i18n import _
 from ...indexing.metadata_extractor import MetadataExtractor
 from ...indexing.recycle_bin_storage import RecycleBinStorage
+from ...utils.media_cipher import MediaCipher
 from ..models.recycle_bin_list_model import RecycleBinListModel
+from ..providers.recycle_bin_image_provider import StoredPreview
 from ..workers.recycle_bin_worker import (
     BinOperation,
     RecycleBinBatchResult,
@@ -41,6 +45,9 @@ class RecycleBinController(QObject):
         self._is_other_busy = is_other_busy or (lambda: False)
         self._model = RecycleBinListModel()
         self._model.setParent(self)
+        self._preview_lock = threading.Lock()
+        self._preview_paths: dict[str, Path] = {}
+        self._preview_cipher: MediaCipher | None = None
         self._repository: RecycleBinRepository | None = None
         self._key = ""
         self._worker: RecycleBinWorker | None = None
@@ -87,7 +94,7 @@ class RecycleBinController(QObject):
         entries = repository.list_entries()
         self._repository = repository
         self._key = key
-        self._model.set_entries(entries)
+        self._load_entries(entries)
 
     def detach(self) -> None:
         self._maintenance_timer.stop()
@@ -107,7 +114,7 @@ class RecycleBinController(QObject):
         self._report = ""
         progress_changed = self._done != 0 or self._total != 0
         self._done = self._total = 0
-        self._model.set_entries([])
+        self._load_entries([])
         self._model.setFilter("", "")
         if progress_changed:
             self.progressChanged.emit()
@@ -138,7 +145,7 @@ class RecycleBinController(QObject):
     def refresh(self) -> None:
         if self._repository is None:
             raise RuntimeError(_("Recycle Bin is locked"))
-        self._model.set_entries(self._repository.list_entries())
+        self._load_entries(self._repository.list_entries())
 
     def empty_confirmed(self, expected_entry_ids: list[str]) -> None:
         self.refresh()
@@ -194,6 +201,16 @@ class RecycleBinController(QObject):
         except (KeyError, OSError, RuntimeError, ValueError, sqlcipher3.DatabaseError) as exc:
             self.operationFailed.emit(str(exc))
 
+    @Slot(str)
+    def restoreEntry(self, entry_id: str) -> None:
+        try:
+            if self._repository is None:
+                raise RuntimeError(_("Recycle Bin is locked"))
+            entry = self._repository.get_entry(entry_id)
+            self.start("restore", destinations={entry.id: Path(entry.original_path)})
+        except (KeyError, OSError, RuntimeError, ValueError, sqlcipher3.DatabaseError) as exc:
+            self.operationFailed.emit(str(exc))
+
     @Slot(str, str)
     def restoreToUrl(self, entry_id: str, file_url: str) -> None:
         try:
@@ -238,15 +255,33 @@ class RecycleBinController(QObject):
             self.operationFailed.emit(str(exc))
 
     @Slot(str, result=str)
-    def previewPath(self, entry_id: str) -> str:
-        if self._repository is None:
+    def previewSource(self, entry_id: str) -> str:
+        with self._preview_lock:
+            known = entry_id in self._preview_paths
+        if not known:
             return ""
-        try:
-            entry = self._repository.get_entry(entry_id)
-        except (KeyError, sqlcipher3.DatabaseError) as exc:
-            self.operationFailed.emit(str(exc))
-            return ""
-        return str(RecycleBinStorage(self._repository, self._db_path).image_path(entry))
+        return "image://recyclebin/" + urllib.parse.quote(entry_id, safe="")
+
+    def stored_preview(self, entry_id: str) -> StoredPreview | None:
+        """Thread-safe lookup used by the ``recyclebin`` image provider."""
+        with self._preview_lock:
+            path = self._preview_paths.get(entry_id)
+            cipher = self._preview_cipher
+        if path is None or cipher is None:
+            return None
+        return path, cipher
+
+    def _load_entries(self, entries: list[RecycleBinEntry]) -> None:
+        paths: dict[str, Path] = {}
+        cipher: MediaCipher | None = None
+        if self._repository is not None:
+            storage = RecycleBinStorage(self._repository, self._db_path)
+            cipher = storage.cipher
+            paths = {entry.id: storage.image_path(entry) for entry in entries}
+        with self._preview_lock:
+            self._preview_paths = paths
+            self._preview_cipher = cipher
+        self._model.set_entries(entries)
 
     @Slot(result=str)
     def heldBytes(self) -> str:

@@ -348,27 +348,25 @@ Item {
                         ToolTip.text: qsTr("Clear all decisions and start the review from scratch")
                         onClicked: resetDialog.open()
                     }
-                }
-                Button {
-                    objectName: "duplicateApplyButton"
-                    Layout.alignment: Qt.AlignTop
-                    text: qsTr("Apply reviewed…")
-                    highlighted: true
-                    enabled: !root.duplicateController.busy
-                    onClicked: {
-                        var preview = root.duplicateController.applyPreview()
-                        if (preview !== "" && preview !== "[]") {
-                            applyDialog.preview = preview
-                            applyDialog.open()
-                        } else if (preview === "[]") {
-                            root.errorText = qsTr("No reviewed files are selected for removal.")
+                    Button {
+                        objectName: "duplicateApplyButton"
+                        text: qsTr("Apply reviewed…")
+                        highlighted: true
+                        enabled: !root.duplicateController.busy
+                        onClicked: {
+                            var preview = root.duplicateController.applyPreview()
+                            if (preview !== "" && preview !== "[]") {
+                                applyDialog.preview = preview
+                                applyDialog.open()
+                            } else if (preview === "[]") {
+                                root.errorText = qsTr("No reviewed files are selected for removal.")
+                            }
                         }
                     }
-                }
-                Button {
-                    Layout.alignment: Qt.AlignTop
-                    text: qsTr("Open Recycle Bin")
-                    onClicked: root.openRecycleBinRequested()
+                    Button {
+                        text: qsTr("Open Recycle Bin")
+                        onClicked: root.openRecycleBinRequested()
+                    }
                 }
             }
             Frame {

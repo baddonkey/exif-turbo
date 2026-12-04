@@ -23,11 +23,15 @@ class RecycleBinListModel(QAbstractListModel):
 
     selectionChanged = Signal()
     entriesChanged = Signal()
+    visibleCountChanged = Signal()
+
+    PAGE_SIZE = 100
 
     def __init__(self) -> None:
         super().__init__()
         self._entries: list[RecycleBinEntry] = []
         self._visible: list[RecycleBinEntry] = []
+        self._loaded = 0
         self._selected: set[str] = set()
         self._query = ""
         self._source = ""
@@ -48,10 +52,21 @@ class RecycleBinListModel(QAbstractListModel):
         }
 
     def rowCount(self, parent: QModelIndex = QModelIndex()) -> int:
-        return 0 if parent.isValid() else len(self._visible)
+        return 0 if parent.isValid() else self._loaded
+
+    def canFetchMore(self, parent: QModelIndex = QModelIndex()) -> bool:
+        return not parent.isValid() and self._loaded < len(self._visible)
+
+    def fetchMore(self, parent: QModelIndex = QModelIndex()) -> None:
+        if not self.canFetchMore(parent):
+            return
+        end = min(len(self._visible), self._loaded + self.PAGE_SIZE)
+        self.beginInsertRows(QModelIndex(), self._loaded, end - 1)
+        self._loaded = end
+        self.endInsertRows()
 
     def data(self, index: QModelIndex, role: int = Qt.ItemDataRole.DisplayRole) -> object:
-        if not index.isValid() or not 0 <= index.row() < len(self._visible):
+        if not index.isValid() or not 0 <= index.row() < self._loaded:
             return None
         entry = self._visible[index.row()]
         values: dict[int, object] = {
@@ -78,8 +93,10 @@ class RecycleBinListModel(QAbstractListModel):
         self._entries = list(entries)
         self._selected.intersection_update(ids)
         self._visible = self._filtered_entries()
+        self._loaded = min(len(self._visible), max(self.PAGE_SIZE, self._loaded))
         self.endResetModel()
         self.entriesChanged.emit()
+        self.visibleCountChanged.emit()
         if previous != self._selected:
             self.selectionChanged.emit()
 
@@ -91,7 +108,32 @@ class RecycleBinListModel(QAbstractListModel):
         self._query = query.strip().casefold()
         self._source = source
         self._visible = self._filtered_entries()
+        self._loaded = min(len(self._visible), self.PAGE_SIZE)
         self.endResetModel()
+        self.visibleCountChanged.emit()
+
+    @Property(int, notify=visibleCountChanged)
+    def visibleCount(self) -> int:
+        return len(self._visible)
+
+    @Slot(int, result=str)
+    def entryIdAt(self, row: int) -> str:
+        return self._visible[row].id if 0 <= row < self._loaded else ""
+
+    @Slot(int, result=str)
+    def originalPathAt(self, row: int) -> str:
+        return self._visible[row].original_path if 0 <= row < self._loaded else ""
+
+    @Slot(str, result=int)
+    def rowOfEntry(self, entry_id: str) -> int:
+        for row, entry in enumerate(self._visible[: self._loaded]):
+            if entry.id == entry_id:
+                return row
+        return -1
+
+    @Slot()
+    def clearSelection(self) -> None:
+        self.set_selected_ids([])
 
     def _filtered_entries(self) -> list[RecycleBinEntry]:
         return [
@@ -108,9 +150,9 @@ class RecycleBinListModel(QAbstractListModel):
         if selected == self._selected:
             return
         self._selected = selected
-        if self._visible:
+        if self._loaded:
             self.dataChanged.emit(
-                self.index(0), self.index(len(self._visible) - 1), [self.SelectedRole]
+                self.index(0), self.index(self._loaded - 1), [self.SelectedRole]
             )
         self.selectionChanged.emit()
 

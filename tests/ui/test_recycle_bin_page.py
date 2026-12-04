@@ -72,6 +72,7 @@ def test_bin_page_filters_by_filename_and_source(tmp_path: Path, qtbot: QtBot) -
     warnings: list[str] = []
     engine.warnings.connect(lambda errors: warnings.extend(error.toString() for error in errors))
     engine.addImageProvider("preview", _PreviewProvider())
+    engine.addImageProvider("recyclebin", _PreviewProvider())
     component = QQmlComponent(
         engine,
         QUrl.fromLocalFile(str(
@@ -133,6 +134,7 @@ def test_bin_page_duplicate_moved_while_hidden_appears_when_opened(
     warnings: list[str] = []
     engine.warnings.connect(lambda errors: warnings.extend(error.toString() for error in errors))
     engine.addImageProvider("preview", _PreviewProvider())
+    engine.addImageProvider("recyclebin", _PreviewProvider())
     component = QQmlComponent(
         engine, QUrl.fromLocalFile(str(
             Path(__file__).resolve().parents[2]
@@ -219,6 +221,7 @@ def test_bin_page_empty_confirmation_covers_filtered_out_entries(
         controller.start("move_marked")
     engine = QQmlEngine()
     engine.addImageProvider("preview", _PreviewProvider())
+    engine.addImageProvider("recyclebin", _PreviewProvider())
     component = QQmlComponent(
         engine,
         QUrl.fromLocalFile(str(
@@ -251,6 +254,63 @@ def test_bin_page_empty_confirmation_covers_filtered_out_entries(
 
     # Assert
     assert controller.model.totalCount == 0
+    window.close()
+    page.deleteLater()
+    controller.detach()
+    images.close()
+
+
+def test_bin_page_shown_selects_first_row_with_in_row_actions_and_clear_selection(
+    tmp_path: Path, qtbot: QtBot,
+) -> None:
+    # Arrange
+    db_path = tmp_path / "index.db"
+    images = ImageIndexRepository(db_path, key="")
+    for name in ("first.jpg", "second.jpg"):
+        path = tmp_path / name
+        path.write_bytes(b"image")
+        images.upsert_image(str(path), name, 0, 5, {}, "")
+        images.mark_image(str(path), True)
+    controller = RecycleBinController(db_path)
+    controller.attach(images, "")
+    with qtbot.waitSignal(controller.operationCompleted, timeout=10000):
+        controller.start("move_marked")
+    engine = QQmlEngine()
+    engine.addImageProvider("recyclebin", _PreviewProvider())
+    component = QQmlComponent(
+        engine,
+        QUrl.fromLocalFile(str(
+            Path(__file__).resolve().parents[2]
+            / "src" / "exif_turbo" / "ui" / "qml" / "RecycleBinPage.qml"
+        )),
+    )
+    page = component.createWithInitialProperties({"binController": controller})
+    assert isinstance(page, QQuickItem), [error.toString() for error in component.errors()]
+    window = QQuickWindow()
+    window.resize(1200, 760)
+    page.setParentItem(window.contentItem())
+    page.setWidth(1200)
+    page.setHeight(760)
+    first_id = controller.model.entryIdAt(0)
+
+    # Act
+    window.show()
+    qtbot.waitUntil(lambda: page.property("activeEntryId") == first_id, timeout=3000)
+    controller.model.setEntrySelected(first_id, True)
+    clear = page.findChild(QObject, "clearBinSelectionButton")
+    assert clear is not None
+    assert QMetaObject.invokeMethod(clear, "click")
+
+    # Assert
+    assert page.property("previewSource") == f"image://recyclebin/{first_id}"
+    assert controller.model.selectedCount == 0
+    entry = _visual_item(page, f"binEntry-{first_id}")
+    assert entry is not None
+    actions = _visual_item(entry, "binEntryActions")
+    assert actions is not None and actions.width() > 0
+    right = actions.mapToItem(entry, QPointF(actions.width(), 0)).x()
+    assert actions.mapToItem(entry, QPointF(0, 0)).x() > entry.width() / 3
+    assert entry.width() - 80 < right <= entry.width()
     window.close()
     page.deleteLater()
     controller.detach()

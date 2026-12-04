@@ -157,7 +157,8 @@ database (indexed metadata, image paths, and cached tags), thumbnail and preview
 caches, and the AI index (vectors, image-path mappings, and model metadata).
 This does not encrypt the original images or videos, adjacent tagging sidecars,
 exported metadata, saved previews, copied originals, or tagged derivatives.
-It also does not encrypt image or sidecar copies held in the Recycle Bin.
+Image and sidecar copies held in the Recycle Bin are encrypted with a key that
+is stored inside the database, so they are protected by the database password.
 Settings files and diagnostic output are not encrypted and may reveal paths or
 other activity details. Clipboard contents are also outside this protection.
 
@@ -1223,9 +1224,13 @@ tab bar.
 ### Privacy and backup limitations
 
 The bin is recovery storage, not a backup. The Recycle Bin entry list and
-checksums are stored in the encrypted SQLCipher database, but the held image
-and sidecar files are stored as normal files outside that database. The
-database password does **not** encrypt those media or sidecar files.
+checksums are stored in the encrypted SQLCipher database. Held image and
+sidecar files are stored outside the database, encrypted (AES-GCM) with a
+random key that lives inside the database. For a password-protected database
+they can only be read after unlocking it; changing the database password
+re-protects the key without rewriting the held files. Previews are decrypted
+in memory and never written to disk. Copies held by an older version are
+encrypted in place by the next maintenance run.
 
 Recycle storage is kept alongside the database data for the current database,
 in a hashed `recycle-bin-*` directory. Backing up the database alone does not
@@ -1239,13 +1244,21 @@ changes the expected storage location and does not automatically migrate the bin
 
 ### Reviewing entries
 
-Each entry shows its source (**Duplicates** or **Marked images**), original
-path, removal time, expiry time (or **Until emptied manually**), and current
-state/error. Search by filename or original folder, or filter by source.
-Select entries with the checkboxes and preview a held file in the detail pane.
-The detail preview uses the same controls as Search: **Ctrl + scroll wheel** or
-a pinch to zoom, drag to pan, and double-click or double-tap to reset. Zoom is
-limited to **16×** and resets to fit when the preview source changes.
+The Recycle Bin uses the same layout as the Search tab: a list of entry
+cards on the left, a draggable vertical divider, and a large preview on the
+right. Each card shows a thumbnail, the filename, the original path, the
+source (**Duplicates** or **Marked images**), removal time, expiry time (or
+**Until emptied manually**), file size, and any state/error. Search by
+filename or original folder, or filter by source. Large bins load further
+entries automatically as you scroll.
+
+When the tab opens, the first entry is selected and previewed; click a card to
+preview another. Select entries with the checkbox in the bottom-right corner
+of each card; **Clear selection** unchecks all of them, including entries
+hidden by the current filter. The preview uses the same controls as Search:
+**Ctrl + scroll wheel** or a pinch to zoom, drag to pan, and double-click or
+double-tap to reset. Zoom is limited to **16×** and resets to fit when the
+preview source changes.
 
 Before removing an original, exif-turbo stages and verifies a copy of the
 image and any `.sidecar.json` tagging sidecar in Recycle Bin storage. The
@@ -1254,9 +1267,10 @@ stored copies remain there until restored or permanently emptied.
 ### Restoring files
 
 Use **Restore selected** to return checked entries to their original paths.
-For one entry, **Restore with a new name…** chooses a complete destination
-filename, and **Choose restore folder…** restores under the chosen folder
-using the original filename.
+Each card also has its own action pills, right-aligned next to the checkbox:
+**Restore** returns that entry to its original path, **Restore with a new
+name** chooses a complete destination filename, and **Choose restore folder**
+restores under the chosen folder using the original filename.
 
 Restoration never overwrites an occupied image or sidecar path. If the
 destination is unavailable or conflicts with existing files, the entry reports
@@ -1281,7 +1295,7 @@ completed batch.
 
 ### Emptying and automatic retention
 
-**Empty Recycle Bin…** asks for confirmation and permanently deletes every
+**Empty Recycle Bin** asks for confirmation and permanently deletes every
 tracked entry, including entries outside the current search/filter. The
 confirmation shows the entry count and stored logical byte size. This operation
 cannot be undone. exif-turbo does not measure how much physical disk space
@@ -1885,9 +1899,10 @@ permanently deletes held copies after confirmation.
 
 **Q: Is the Recycle Bin protected by my database password?**
 
-A: No. The database entry and checksum metadata are password-protected with
-the rest of the SQLCipher database, but held image and sidecar files are stored
-as ordinary files outside the database and are not encrypted by it.
+A: Yes. The entry and checksum metadata live in the SQLCipher database, and
+held image and sidecar files are encrypted with a key stored in that database,
+so they cannot be read without unlocking it. The Recycle Bin is still not a
+backup.
 
 **Q: Are duplicate and marked-image removals backed up automatically?**
 

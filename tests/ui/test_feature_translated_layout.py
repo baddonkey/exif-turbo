@@ -142,6 +142,7 @@ def test_feature_actions_translated_at_minimum_width_do_not_overlap(
     folder_model = _Folders(tmp_path)
     engine = QQmlEngine()
     engine.addImageProvider("preview", _PreviewProvider())
+    engine.addImageProvider("recyclebin", _PreviewProvider())
     component = QQmlComponent(engine, QUrl.fromLocalFile(str(_SOURCE / "ui" / "qml" / page_name)))
     properties = (
         {"duplicateController": duplicate, "appController": folder_model, "appSettings": settings}

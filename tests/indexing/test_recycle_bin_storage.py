@@ -95,7 +95,7 @@ def test_restore_unavailable_folder_reports_translated_error(
     assert str(failure.value) == translations.gettext(message).format(path=destination.parent)
     assert translations.gettext(message) != message
     assert repository.get_entry(entry_id).state == "binned"
-    assert storage.image_path(entry).read_bytes() == b"image"
+    assert storage.read_stored(storage.image_path(entry)) == b"image"
     images.close()
 
 
@@ -150,8 +150,8 @@ def test_prepare_image_and_sidecar_keeps_originals_and_excludes_copies(
     assert prepared.state == "prepared"
     assert prepared.image_sha256 == hashlib.sha256(b"image bytes").hexdigest()
     assert prepared.sidecar_sha256 == hashlib.sha256(b"sidecar bytes").hexdigest()
-    assert image.read_bytes() == storage.image_path(prepared).read_bytes() == b"image bytes"
-    assert sidecar.read_bytes() == storage.sidecar_path(prepared).read_bytes() == b"sidecar bytes"
+    assert image.read_bytes() == storage.read_stored(storage.image_path(prepared)) == b"image bytes"
+    assert sidecar.read_bytes() == storage.read_stored(storage.sidecar_path(prepared)) == b"sidecar bytes"
     assert found == [image]
     images.close()
 
@@ -227,7 +227,7 @@ def test_prepare_missing_sidecar_records_failure_and_can_retry(tmp_path: Path) -
     assert image.read_bytes() == b"image"
     assert retried.state == "prepared"
     assert retried.error is None
-    assert storage.sidecar_path(retried).read_bytes() == b"tag"
+    assert storage.read_stored(storage.sidecar_path(retried)) == b"tag"
     images.close()
 
 
@@ -449,8 +449,8 @@ def test_move_prepared_success_keeps_verified_copies_and_removes_catalog(
     assert entry.state == "binned"
     assert not image.exists()
     assert not sidecar.exists()
-    assert storage.image_path(entry).read_bytes() == b"image"
-    assert storage.sidecar_path(entry).read_bytes() == b"tag"
+    assert storage.read_stored(storage.image_path(entry)) == b"image"
+    assert storage.read_stored(storage.sidecar_path(entry)) == b"tag"
     assert images.count_images("") == 0
     images.close()
 
@@ -480,7 +480,7 @@ def test_move_prepared_offline_folder_keeps_journal_and_catalog(tmp_path: Path) 
     # Assert
     assert repository.get_entry(entry.id).state == "prepared"
     assert images.count_images("") == 1
-    assert storage.image_path(entry).read_bytes() == b"image"
+    assert storage.read_stored(storage.image_path(entry)) == b"image"
     images.close()
 
 
@@ -561,7 +561,7 @@ def test_restore_without_hardlinks_does_not_overwrite_new_destination(
 
     # Assert
     assert image.read_bytes() == b"other"
-    assert storage.image_path(entry).read_bytes() == b"image"
+    assert storage.read_stored(storage.image_path(entry)) == b"image"
     assert repository.get_entry(entry_id).state == "restoring"
     images.close()
 
@@ -627,7 +627,7 @@ def test_move_prepared_changed_original_is_not_removed(tmp_path: Path) -> None:
 
     # Assert
     assert image.read_bytes() == b"other"
-    assert storage.image_path(repository.get_entry(entry_id)).read_bytes() == b"image"
+    assert storage.read_stored(storage.image_path(repository.get_entry(entry_id))) == b"image"
     assert repository.get_entry(entry_id).state == "prepared"
     images.close()
 
@@ -697,8 +697,8 @@ def test_move_prepared_partial_failure_can_retry(tmp_path: Path, monkeypatch: py
     assert not sidecar.exists()
     assert not image.exists()
     assert retried.state == "binned"
-    assert storage.sidecar_path(retried).read_bytes() == b"tag"
-    assert storage.image_path(retried).read_bytes() == b"image"
+    assert storage.read_stored(storage.sidecar_path(retried)) == b"tag"
+    assert storage.read_stored(storage.image_path(retried)) == b"image"
     images.close()
 
 
@@ -718,8 +718,8 @@ def test_move_prepared_after_restart_retains_recovery_journal(tmp_path: Path) ->
     # Assert
     assert entry.state == "binned"
     assert not image.exists()
-    assert storage.image_path(entry).read_bytes() == b"image"
-    assert storage.sidecar_path(entry).read_bytes() == b"tag"
+    assert storage.read_stored(storage.image_path(entry)) == b"image"
+    assert storage.read_stored(storage.sidecar_path(entry)) == b"tag"
     reopened.close()
 
 
@@ -736,7 +736,7 @@ def test_restore_files_existing_destination_is_not_overwritten(tmp_path: Path) -
     # Assert
     assert image.read_bytes() == b"new"
     assert repository.get_entry(entry_id).state == "binned"
-    assert storage.image_path(repository.get_entry(entry_id)).read_bytes() == b"image"
+    assert storage.read_stored(storage.image_path(repository.get_entry(entry_id))) == b"image"
     images.close()
 
 
@@ -778,7 +778,7 @@ def test_restore_files_renamed_image_updates_sidecar_source(tmp_path: Path) -> N
     assert loaded is not None
     assert loaded.sidecar.source.filename == "renamed.jpg"
     assert loaded.sidecar.free_tags == ("family",)
-    assert storage.image_path(restored).read_bytes() == b"image"
+    assert storage.read_stored(storage.image_path(restored)) == b"image"
     images.close()
 
 
@@ -812,7 +812,7 @@ def test_restore_files_partial_failure_can_retry(tmp_path: Path, monkeypatch: py
     assert restored.error is None
     assert image.read_bytes() == b"image"
     assert sidecar.read_bytes() == b"tag"
-    assert storage.image_path(restored).read_bytes() == b"image"
+    assert storage.read_stored(storage.image_path(restored)) == b"image"
     images.close()
 
 
@@ -913,7 +913,7 @@ def test_complete_restore_failed_reindex_keeps_recoverable_copy(tmp_path: Path) 
     # Assert
     assert repository.get_entry(entry_id).state == "restoring"
     assert repository.get_entry(entry_id).error
-    assert storage.image_path(entry).read_bytes() == image.read_bytes() == b"image"
+    assert storage.read_stored(storage.image_path(entry)) == image.read_bytes() == b"image"
     images.close()
 
 
@@ -953,4 +953,65 @@ def test_complete_restore_cleanup_failure_can_retry(
     assert image.read_bytes() == b"image"
     with pytest.raises(KeyError):
         repository.get_entry(entry_id)
+    images.close()
+
+
+def test_move_prepared_stores_encrypted_copies_and_restores_plaintext(tmp_path: Path) -> None:
+    # Arrange
+    images, repository, storage, entry_id, image = _prepared_entry(tmp_path, sidecar=True)
+    entry = storage.move_prepared(entry_id)
+    destination = tmp_path / "restored" / "photo.jpg"
+    destination.parent.mkdir()
+
+    # Act
+    stored_image = storage.image_path(entry).read_bytes()
+    stored_sidecar = storage.sidecar_path(entry).read_bytes()
+    storage.restore_files(entry_id, destination)
+
+    # Assert
+    assert b"image" not in stored_image and b"tag" not in stored_sidecar
+    assert destination.read_bytes() == b"image"
+    assert FilesystemSidecarRepository.sidecar_path(destination).read_bytes() == b"tag"
+    images.close()
+
+
+def test_encrypt_legacy_plaintext_entry_encrypts_in_place_and_stays_restorable(
+    tmp_path: Path,
+) -> None:
+    # Arrange
+    images, repository, storage, entry_id, image = _prepared_entry(tmp_path, sidecar=True)
+    entry = storage.move_prepared(entry_id)
+    storage.image_path(entry).write_bytes(b"image")
+    storage.sidecar_path(entry).write_bytes(b"tag")
+    assert storage.needs_encryption(entry)
+
+    # Act
+    changed = storage.encrypt_legacy(entry_id)
+
+    # Assert
+    assert changed and not storage.needs_encryption(entry)
+    assert b"image" not in storage.image_path(entry).read_bytes()
+    assert storage.read_stored(storage.image_path(entry)) == b"image"
+    assert storage.read_stored(storage.sidecar_path(entry)) == b"tag"
+    assert storage.held_bytes() == 8
+    destination = tmp_path / "restored" / "photo.jpg"
+    destination.parent.mkdir()
+    storage.restore_files(entry_id, destination)
+    assert destination.read_bytes() == b"image"
+    images.close()
+
+
+def test_restore_tampered_encrypted_copy_fails_verification(tmp_path: Path) -> None:
+    # Arrange
+    images, repository, storage, entry_id, _image = _prepared_entry(tmp_path)
+    entry = storage.move_prepared(entry_id)
+    stored = storage.image_path(entry)
+    data = bytearray(stored.read_bytes())
+    data[-1] ^= 1
+    stored.write_bytes(bytes(data))
+
+    # Act / Assert
+    with pytest.raises(ValueError, match="failed verification"):
+        storage.restore_files(entry_id, tmp_path / "restored.jpg")
+    assert not (tmp_path / "restored.jpg").exists()
     images.close()

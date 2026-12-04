@@ -5028,3 +5028,24 @@ msgstr "Comparaison des images avec l’IA locale…"
 
 msgid "Working…"
 msgstr "Traitement en cours…"
+
+msgid "Clear selection"
+msgstr "Effacer la sélection"
+
+msgid "Empty Recycle Bin"
+msgstr "Vider la corbeille"
+
+msgid "Expires"
+msgstr "Expire"
+
+msgid "Files in the Recycle Bin are not a backup. Media and sidecars are encrypted with a key protected by the database password."
+msgstr "Les fichiers de la corbeille ne constituent pas une sauvegarde. Les médias et les fichiers annexes sont chiffrés avec une clé protégée par le mot de passe de la base de données."
+
+msgid "No entries match the filter"
+msgstr "Aucune entrée ne correspond au filtre"
+
+msgid "Restore"
+msgstr "Restaurer"
+
+msgid "The Recycle Bin is empty"
+msgstr "La corbeille est vide"

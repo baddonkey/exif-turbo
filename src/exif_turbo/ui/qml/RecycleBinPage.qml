@@ -13,9 +13,13 @@ Item {
     property real previewZoom: 1
     property string errorText: ""
     readonly property var binModel: binController.model
+    readonly property color accent: Material.accentColor
+    readonly property string monoFont: Qt.platform.os === "windows" ? "Consolas"
+                                     : Qt.platform.os === "osx" ? "Menlo" : "monospace"
 
     function updateFilter() {
         binModel.setFilter(searchField.text, ["", "duplicates", "marked"][sourceFilter.currentIndex])
+        Qt.callLater(root.ensureActive)
     }
     function clearFilter() {
         searchField.text = ""
@@ -33,6 +37,44 @@ Item {
         default: return state
         }
     }
+    function sizeText(bytes) {
+        if (bytes <= 0) return ""
+        if (bytes >= 1073741824) return (bytes / 1073741824).toFixed(1) + " GB"
+        if (bytes >= 1048576) return (bytes / 1048576).toFixed(1) + " MB"
+        return Math.max(1, Math.round(bytes / 1024)) + " KB"
+    }
+    function dateText(iso) {
+        if (!iso) return ""
+        var date = new Date(iso)
+        return isNaN(date.getTime()) ? iso : date.toLocaleString(Qt.locale(), Locale.ShortFormat)
+    }
+    function activate(row) {
+        var entryId = binModel.entryIdAt(row)
+        if (entryId === "") return
+        if (entryId !== activeEntryId) {
+            activeEntryId = entryId
+            activePath = binModel.originalPathAt(row)
+            previewSource = binController.previewSource(entryId)
+        }
+        entryList.currentIndex = row
+    }
+    // Keep the active row when it is still listed; otherwise show the first row.
+    function ensureActive() {
+        if (!root.visible) return
+        var row = activeEntryId !== "" ? binModel.rowOfEntry(activeEntryId) : -1
+        if (row < 0 && binModel.entryIdAt(0) !== "") row = 0
+        if (row < 0) {
+            activeEntryId = ""
+            activePath = ""
+            previewSource = ""
+            entryList.currentIndex = -1
+            return
+        }
+        activate(row)
+    }
+
+    onVisibleChanged: if (visible) Qt.callLater(root.ensureActive)
+    Component.onCompleted: Qt.callLater(root.ensureActive)
 
     Connections {
         target: root.binController
@@ -41,8 +83,36 @@ Item {
         }
         function onOperationCompleted(result) {
             root.errorText = ""
-            root.activeEntryId = ""
-            root.previewSource = ""
+        }
+    }
+    Connections {
+        target: root.binModel
+        function onModelReset() { Qt.callLater(root.ensureActive) }
+    }
+
+    component ActionPill: Rectangle {
+        id: pill
+        property alias text: pillLabel.text
+        signal clicked()
+        width: pillLabel.implicitWidth + 24
+        height: 26
+        radius: 13
+        opacity: enabled ? 1 : 0.45
+        color: Qt.rgba(root.accent.r, root.accent.g, root.accent.b, pillArea.containsMouse && enabled ? 0.28 : 0.12)
+        border.color: Qt.rgba(root.accent.r, root.accent.g, root.accent.b, pillArea.containsMouse && enabled ? 0.6 : 0.35)
+        border.width: 1
+        Label {
+            id: pillLabel
+            anchors.centerIn: parent
+            font.pixelSize: 11
+            color: root.accent
+        }
+        MouseArea {
+            id: pillArea
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: pill.clicked()
         }
     }
 
@@ -53,6 +123,7 @@ Item {
         contentWidth: width
         contentHeight: pageContent.height + 32
         clip: true
+        interactive: contentHeight > height
         ScrollBar.vertical: ScrollBar {}
         ColumnLayout {
             id: pageContent
@@ -71,7 +142,7 @@ Item {
             Label {
                 Layout.fillWidth: true
                 wrapMode: Text.WordWrap
-                text: qsTr("Files in the Recycle Bin are not a backup. Media and sidecars are not encrypted by the database password.")
+                text: qsTr("Files in the Recycle Bin are not a backup. Media and sidecars are encrypted with a key protected by the database password.")
             }
             Flow {
                 objectName: "binActions"
@@ -84,7 +155,7 @@ Item {
                     placeholderText: qsTr("Search filename or original folder")
                     onTextChanged: root.updateFilter()
                 }
-                ComboBox {
+                CompactComboBox {
                     id: sourceFilter
                     objectName: "binSourceFilter"
                     model: [qsTr("All sources"), qsTr("Duplicates"), qsTr("Marked images")]
@@ -101,8 +172,14 @@ Item {
                     onClicked: root.binController.retrySelected()
                 }
                 Button {
+                    objectName: "clearBinSelectionButton"
+                    text: qsTr("Clear selection")
+                    enabled: root.binModel.selectedCount > 0
+                    onClicked: root.binModel.clearSelection()
+                }
+                Button {
                     objectName: "emptyRecycleBinButton"
-                    text: qsTr("Empty Recycle Bin…")
+                    text: qsTr("Empty Recycle Bin")
                     enabled: !root.binController.busy
                     onClicked: {
                         var size = root.binController.heldBytes()
@@ -136,122 +213,274 @@ Item {
                 textFormat: Text.PlainText
             }
 
-            RowLayout {
+            // Hand-rolled split: SplitView skips layout while the page is hidden,
+            // leaving zero-height panes when the tab is opened later.
+            Item {
+                id: binSplit
+                objectName: "binSplit"
+                property real listWidth: -1
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                Layout.minimumHeight: 300
-                spacing: 12
+                Layout.minimumHeight: 360
 
-                ListView {
-                    id: entryList
-                    objectName: "recycleBinList"
-                    Layout.preferredWidth: Math.max(200, root.width * 0.7)
-                    Layout.fillWidth: true
-                    Layout.fillHeight: true
+                Rectangle {
+                    id: listPane
+                    x: 0
+                    height: parent.height
+                    width: Math.max(
+                        Math.min(420, binSplit.width / 2),
+                        Math.min(binSplit.width - 245,
+                                 binSplit.listWidth < 0 ? binSplit.width / 2 : binSplit.listWidth))
+                    color: Material.background
                     clip: true
-                    spacing: 4
-                    model: root.binModel
-                    ScrollBar.vertical: ScrollBar {}
-                    delegate: ItemDelegate {
-                        required property int index
-                        required property string entryId
-                        required property string filename
-                        required property string originalPath
-                        required property string source
-                        required property string removedAt
-                        required property string expiresAt
-                        required property string entryState
-                        required property string errorMessage
-                        required property bool selected
-                        objectName: "binEntry-" + entryId
-                        width: entryList.width
-                        height: Math.max(94, row.implicitHeight + 12)
-                        highlighted: root.activeEntryId === entryId
-                        onClicked: {
-                            root.activeEntryId = entryId
-                            root.activePath = originalPath
-                            root.previewSource = "image://preview/" + encodeURIComponent(root.binController.previewPath(entryId))
-                        }
-                        contentItem: RowLayout {
-                            id: row
+
+                    ListView {
+                        id: entryList
+                        objectName: "recycleBinList"
+                        anchors.fill: parent
+                        clip: true
+                        model: root.binModel
+                        currentIndex: -1
+                        highlightMoveDuration: 0
+                        ScrollBar.vertical: ScrollBar {}
+                        // QAbstractItemModel.fetchMore() pages in more rows as the user scrolls.
+                        cacheBuffer: 420
+
+                        delegate: ItemDelegate {
+                            id: card
+                            required property int index
+                            required property string entryId
+                            required property string filename
+                            required property string originalPath
+                            required property string source
+                            required property string removedAt
+                            required property string expiresAt
+                            required property string entryState
+                            required property string errorMessage
+                            required property bool selected
+                            required property int imageBytes
+                            readonly property bool isActive: ListView.isCurrentItem
+                            readonly property bool actionsEnabled: !root.binController.busy && entryState === "binned"
+                            objectName: "binEntry-" + entryId
+                            width: entryList.width
+                            height: 210
+                            padding: 0
+                            onClicked: {
+                                root.activate(index)
+                                entryList.forceActiveFocus()
+                            }
+
+                            background: Item {
+                                Rectangle {
+                                    anchors { fill: parent; leftMargin: 6; rightMargin: 6; topMargin: 3; bottomMargin: 3 }
+                                    radius: 7
+                                    color: card.isActive
+                                           ? Qt.rgba(root.accent.r, root.accent.g, root.accent.b, 0.12)
+                                           : Material.background
+                                    border.color: card.isActive
+                                                  ? Qt.rgba(root.accent.r, root.accent.g, root.accent.b, 0.45)
+                                                  : Material.dividerColor
+                                    border.width: 1
+                                }
+                                Rectangle {
+                                    x: 6; y: 12
+                                    width: 3
+                                    height: parent.height - 24
+                                    radius: 2
+                                    color: card.isActive ? root.accent : "transparent"
+                                }
+                            }
+
+                            contentItem: RowLayout {
+                                spacing: 14
+                                Item { Layout.preferredWidth: 2 }
+                                Image {
+                                    Layout.preferredWidth: 182
+                                    Layout.preferredHeight: 182
+                                    Layout.alignment: Qt.AlignVCenter
+                                    source: root.binController.previewSource(card.entryId)
+                                    sourceSize.width: 364
+                                    sourceSize.height: 364
+                                    fillMode: Image.PreserveAspectFit
+                                    smooth: true
+                                    asynchronous: true
+                                }
+                                ColumnLayout {
+                                    Layout.fillWidth: true
+                                    Layout.fillHeight: true
+                                    Layout.topMargin: 10
+                                    Layout.bottomMargin: entryActions.height + 12
+                                    Layout.rightMargin: 14
+                                    spacing: 0
+                                    Label {
+                                        Layout.fillWidth: true
+                                        text: card.filename
+                                        font.pixelSize: 13
+                                        font.weight: Font.DemiBold
+                                        elide: Text.ElideRight
+                                    }
+                                    Item { implicitHeight: 2 }
+                                    Label {
+                                        Layout.fillWidth: true
+                                        text: card.originalPath
+                                        font.pixelSize: 10
+                                        font.family: root.monoFont
+                                        opacity: 0.45
+                                        elide: Text.ElideMiddle
+                                        ToolTip.text: text
+                                        ToolTip.visible: pathHover.hovered && truncated
+                                        HoverHandler { id: pathHover }
+                                    }
+                                    Item { implicitHeight: 8 }
+                                    Rectangle {
+                                        Layout.fillWidth: true
+                                        implicitHeight: 1
+                                        color: Material.dividerColor
+                                    }
+                                    Item { implicitHeight: 6 }
+                                    Repeater {
+                                        model: [
+                                            { label: qsTr("Source"), value: card.source === "duplicates" ? qsTr("Duplicates") : qsTr("Marked images") },
+                                            { label: qsTr("Removed"), value: root.dateText(card.removedAt) },
+                                            { label: qsTr("Expires"), value: card.expiresAt ? root.dateText(card.expiresAt) : qsTr("Until emptied manually") },
+                                            { label: qsTr("File size"), value: root.sizeText(card.imageBytes) },
+                                        ]
+                                        delegate: RowLayout {
+                                            required property var modelData
+                                            visible: modelData.value !== ""
+                                            Layout.fillWidth: true
+                                            spacing: 8
+                                            Label {
+                                                text: modelData.label
+                                                font.pixelSize: 10
+                                                opacity: 0.45
+                                                Layout.preferredWidth: 68
+                                            }
+                                            Label {
+                                                text: modelData.value
+                                                font.pixelSize: 11
+                                                Layout.fillWidth: true
+                                                elide: Text.ElideRight
+                                            }
+                                        }
+                                    }
+                                    Label {
+                                        visible: card.entryState !== "binned" || card.errorMessage.length > 0
+                                        text: root.stateText(card.entryState) + (card.errorMessage ? ": " + card.errorMessage : "")
+                                        font.pixelSize: 11
+                                        elide: Text.ElideRight
+                                        Layout.fillWidth: true
+                                        color: Material.color(Material.Red)
+                                    }
+                                    Item { Layout.fillHeight: true }
+                                }
+                            }
+
                             CheckBox {
-                                checked: selected
-                                onToggled: root.binModel.setEntrySelected(entryId, checked)
-                                Accessible.name: qsTr("Select %1").arg(filename)
+                                id: entryCheck
+                                anchors { right: parent.right; bottom: parent.bottom; rightMargin: 14; bottomMargin: 4 }
+                                z: 2
+                                padding: 4
+                                checked: card.selected
+                                onToggled: root.binModel.setEntrySelected(card.entryId, checked)
+                                Accessible.name: qsTr("Select %1").arg(card.filename)
+                                ToolTip.text: checked ? qsTr("Deselect image") : qsTr("Select image")
+                                ToolTip.visible: hovered
+                                ToolTip.delay: 600
                             }
-                            Image {
-                                Layout.preferredWidth: 72
-                                Layout.preferredHeight: 72
-                                fillMode: Image.PreserveAspectFit
-                                sourceSize.width: 96
-                                sourceSize.height: 96
-                                asynchronous: true
-                                source: "image://preview/" + encodeURIComponent(root.binController.previewPath(entryId))
+                            Flow {
+                                id: entryActions
+                                objectName: "binEntryActions"
+                                anchors {
+                                    left: parent.left; leftMargin: 212
+                                    right: entryCheck.left; rightMargin: 4
+                                    bottom: parent.bottom; bottomMargin: 8
+                                }
+                                z: 2
+                                spacing: 6
+                                layoutDirection: Qt.RightToLeft
+                                ActionPill {
+                                    text: qsTr("Choose restore folder")
+                                    enabled: card.actionsEnabled
+                                    onClicked: {
+                                        root.activate(card.index)
+                                        folderDialog.entryId = card.entryId
+                                        folderDialog.open()
+                                    }
+                                }
+                                ActionPill {
+                                    text: qsTr("Restore with a new name")
+                                    enabled: card.actionsEnabled
+                                    onClicked: {
+                                        root.activate(card.index)
+                                        renameDialog.entryId = card.entryId
+                                        renameDialog.open()
+                                    }
+                                }
+                                ActionPill {
+                                    objectName: "binRestoreEntry"
+                                    text: qsTr("Restore")
+                                    enabled: card.actionsEnabled
+                                    onClicked: root.binController.restoreEntry(card.entryId)
+                                }
                             }
-                            ColumnLayout {
-                                Layout.fillWidth: true
-                                spacing: 2
-                                Label { text: filename; font.bold: true; Layout.fillWidth: true; elide: Text.ElideMiddle }
-                                Label {
-                                    text: originalPath
-                                    Layout.fillWidth: true
-                                    elide: Text.ElideMiddle
-                                    ToolTip.text: text
-                                    ToolTip.visible: pathHover.hovered && truncated
-                                    HoverHandler { id: pathHover }
-                                }
-                                Label {
-                                    text: (source === "duplicates" ? qsTr("Duplicates") : qsTr("Marked images"))
-                                          + " · " + removedAt + " · "
-                                          + (expiresAt ? qsTr("Expires: %1").arg(expiresAt) : qsTr("Until emptied manually"))
-                                    Layout.fillWidth: true
-                                    elide: Text.ElideRight
-                                }
-                                Label {
-                                    visible: entryState !== "binned" || errorMessage.length > 0
-                                    text: root.stateText(entryState) + (errorMessage ? ": " + errorMessage : "")
-                                    wrapMode: Text.WordWrap
-                                    Layout.fillWidth: true
-                                    color: Material.color(Material.Red)
-                                }
-                            }
+                        }
+                    }
+                    Label {
+                        anchors.centerIn: parent
+                        visible: entryList.count === 0
+                        text: root.binModel.totalCount === 0 ? qsTr("The Recycle Bin is empty") : qsTr("No entries match the filter")
+                        opacity: 0.6
+                    }
+                }
+
+                Rectangle {
+                    id: splitHandle
+                    objectName: "binSplitHandle"
+                    x: listPane.width
+                    height: parent.height
+                    width: 5
+                    color: handleArea.pressed ? root.accent : Material.dividerColor
+                    MouseArea {
+                        id: handleArea
+                        property real startX: 0
+                        property real startWidth: 0
+                        anchors.fill: parent
+                        anchors.leftMargin: -3
+                        anchors.rightMargin: -3
+                        cursorShape: Qt.SplitHCursor
+                        onPressed: (mouse) => {
+                            startX = mapToItem(binSplit, mouse.x, 0).x
+                            startWidth = listPane.width
+                        }
+                        onPositionChanged: (mouse) => {
+                            if (pressed)
+                                binSplit.listWidth = startWidth + mapToItem(binSplit, mouse.x, 0).x - startX
                         }
                     }
                 }
 
-                ColumnLayout {
-                    Layout.preferredWidth: Math.max(240, root.width * 0.3)
-                    Layout.fillHeight: true
-                    Label {
-                        text: root.activePath || qsTr("Select an entry to preview")
-                        Layout.fillWidth: true
-                        wrapMode: Text.WrapAnywhere
-                    }
+                Rectangle {
+                    x: splitHandle.x + splitHandle.width
+                    width: parent.width - x
+                    height: parent.height
+                    color: Material.background
+                    clip: true
                     ZoomableImage {
                         objectName: "recycleBinPreview"
-                        Layout.fillWidth: true
-                        Layout.fillHeight: true
+                        anchors.fill: parent
+                        anchors.margins: 8
                         source: root.previewSource
                         zoom: root.previewZoom
                         onZoomRequested: (value) => root.previewZoom = value
-                        sourceSize.width: 1024
-                        sourceSize.height: 1024
+                        sourceSize.width: 2048
+                        sourceSize.height: 2048
                     }
-                    Button {
-                        text: qsTr("Restore with a new name…")
-                        enabled: root.activeEntryId !== "" && !root.binController.busy
-                        onClicked: {
-                            renameDialog.entryId = root.activeEntryId
-                            renameDialog.open()
-                        }
-                    }
-                    Button {
-                        text: qsTr("Choose restore folder…")
-                        enabled: root.activeEntryId !== "" && !root.binController.busy
-                        onClicked: {
-                            folderDialog.entryId = root.activeEntryId
-                            folderDialog.open()
-                        }
+                    Label {
+                        anchors.centerIn: parent
+                        visible: root.previewSource === ""
+                        text: qsTr("Select an entry to preview")
+                        opacity: 0.6
                     }
                 }
             }

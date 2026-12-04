@@ -209,7 +209,7 @@ def test_expire_offline_original_folder_keeps_bin_entry(tmp_path: Path) -> None:
     assert results[0].entry_ids == ()
     assert results[0].failures[0].item == entry.id
     assert repository.get_entry(entry.id).state == "binned"
-    assert storage.image_path(entry).read_bytes() == b"image"
+    assert storage.read_stored(storage.image_path(entry)) == b"image"
     images.close()
 
 
@@ -364,4 +364,35 @@ def test_reconcile_interrupted_restore_finishes_reindexing(tmp_path: Path) -> No
     assert str(image) in images.get_filtered_paths(restrict_to_enabled_folders=True)
     assert repository.list_entries() == []
     folders.close()
+    images.close()
+
+
+def test_reconcile_legacy_plaintext_entry_is_encrypted(tmp_path: Path) -> None:
+    # Arrange
+    db_path = tmp_path / "index.db"
+    image = tmp_path / "photo.jpg"
+    image.write_bytes(b"image")
+    images = ImageIndexRepository(db_path, key="")
+    images.upsert_image(str(image), image.name, 0, 5, {}, "")
+    repository = RecycleBinRepository(images)
+    entry = repository.create_entry(
+        image, batch_id="batch", source="marked", image_size=5, sidecar_size=None,
+        removed_at=datetime.now(timezone.utc), retention=None,
+        expected_image_sha256=hashlib.sha256(b"image").hexdigest(),
+    )
+    storage = RecycleBinStorage(repository, db_path)
+    storage.prepare(entry.id)
+    binned = storage.move_prepared(entry.id)
+    storage.image_path(binned).write_bytes(b"image")
+    worker = RecycleBinWorker(db_path, "", "reconcile")
+    results: list[RecycleBinBatchResult] = []
+    worker.result_ready.connect(results.append)
+
+    # Act
+    worker.run()
+
+    # Assert
+    assert not results[0].failures
+    assert not storage.needs_encryption(binned)
+    assert storage.read_stored(storage.image_path(binned)) == b"image"
     images.close()

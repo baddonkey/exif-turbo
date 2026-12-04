@@ -5027,3 +5027,24 @@ msgstr "Confronto delle immagini con l’IA locale…"
 
 msgid "Working…"
 msgstr "Elaborazione in corso…"
+
+msgid "Clear selection"
+msgstr "Cancella selezione"
+
+msgid "Empty Recycle Bin"
+msgstr "Svuota cestino"
+
+msgid "Expires"
+msgstr "Scade"
+
+msgid "Files in the Recycle Bin are not a backup. Media and sidecars are encrypted with a key protected by the database password."
+msgstr "I file nel cestino non sono un backup. I media e i file associati sono cifrati con una chiave protetta dalla password del database."
+
+msgid "No entries match the filter"
+msgstr "Nessuna voce corrisponde al filtro"
+
+msgid "Restore"
+msgstr "Ripristina"
+
+msgid "The Recycle Bin is empty"
+msgstr "Il cestino è vuoto"

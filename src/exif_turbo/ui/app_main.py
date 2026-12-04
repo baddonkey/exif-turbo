@@ -31,6 +31,7 @@ from .models.search_list_model import SearchListModel
 from .models.settings_model import SettingsModel
 from .providers.preview_image_provider import PreviewImageProvider
 from .providers.raw_image_provider import RawImageProvider
+from .providers.recycle_bin_image_provider import RecycleBinImageProvider
 from .providers.thumb_image_provider import ThumbnailImageProvider
 from .view_models.app_controller import AppController
 
@@ -249,6 +250,9 @@ def main() -> None:
     engine.addImageProvider("preview", preview_provider)
     engine.addImageProvider("raw", RawImageProvider())
     engine.addImageProvider("thumb", thumb_provider)
+    engine.addImageProvider(
+        "recyclebin", RecycleBinImageProvider(controller.recycle_bin_controller.stored_preview)
+    )
     ctx = engine.rootContext()
     ctx.setContextProperty("controller", controller)
     ctx.setContextProperty("searchModel", search_model)

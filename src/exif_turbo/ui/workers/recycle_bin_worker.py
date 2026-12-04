@@ -91,9 +91,12 @@ class RecycleBinWorker(QThread):
                 if self._operation == "restore":
                     items = list(self._destinations)
                 elif self._operation == "reconcile":
-                    items = [
-                        entry.id for entry in repository.list_entries() if entry.state != "binned"
-                    ]
+                    entries = repository.list_entries()
+                    items = [entry.id for entry in entries if entry.state != "binned"]
+                    items.extend(
+                        entry.id for entry in entries
+                        if entry.state == "binned" and storage.needs_encryption(entry)
+                    )
                 else:
                     items = self._entry_ids
             elif self._operation == "purge":
@@ -155,6 +158,10 @@ class RecycleBinWorker(QThread):
                         moved_paths.append(item)
                     elif self._operation in ("restore", "retry", "reconcile"):
                         entry = repository.get_entry(item)
+                        if self._operation == "reconcile" and entry.state == "binned":
+                            storage.encrypt_legacy(item)
+                            self.progress.emit(index + 1, len(items))
+                            continue
                         if self._operation == "reconcile" and entry.state in ("staging", "prepared"):
                             message = entry.error or _("Interrupted removal requires review and retry")
                             if entry.error is None:

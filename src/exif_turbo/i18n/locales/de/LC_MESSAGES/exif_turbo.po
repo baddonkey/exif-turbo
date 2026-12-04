@@ -5028,3 +5028,24 @@ msgstr "Bilder werden mit lokaler KI verglichen…"
 
 msgid "Working…"
 msgstr "In Arbeit…"
+
+msgid "Clear selection"
+msgstr "Auswahl aufheben"
+
+msgid "Empty Recycle Bin"
+msgstr "Papierkorb leeren"
+
+msgid "Expires"
+msgstr "Läuft ab"
+
+msgid "Files in the Recycle Bin are not a backup. Media and sidecars are encrypted with a key protected by the database password."
+msgstr "Dateien im Papierkorb sind keine Sicherung. Medien und Begleitdateien werden mit einem Schlüssel verschlüsselt, der durch das Datenbankpasswort geschützt ist."
+
+msgid "No entries match the filter"
+msgstr "Keine Einträge entsprechen dem Filter"
+
+msgid "Restore"
+msgstr "Wiederherstellen"
+
+msgid "The Recycle Bin is empty"
+msgstr "Der Papierkorb ist leer"
