@@ -2,9 +2,10 @@
 from __future__ import annotations
 
 import json
+import math
 import os
 import sys
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from importlib.metadata import version
 from pathlib import Path
 
@@ -13,14 +14,28 @@ import sqlcipher3
 
 from ..config import database_data_dir
 from ..models.ai_model_profile import DEFAULT_AI_MODEL_PROFILE, AiModelProfile
+from ..models.duplicate_candidates import (
+    DuplicateCandidates,
+    DuplicateNeighbor,
+    DuplicateSearchCanceled,
+    DuplicateSearchInfo,
+)
 from ._connection import open_encrypted_connection
+from .ai_index_revision import AiIndexRevision
 from .ai_vector_backend import AiVectorIndexError
 
 _VEC1_VERSION = "0.8"
-_SCHEMA_VERSION = 1
-_MIGRATION_NAME = "ai-vec1-schema-v1"
+_SCHEMA_VERSION = 2
+_MIGRATION_NAME = "ai-vec1-schema-v2"
 _VIEW_STRATEGY = "full-plus-four-corners-v1"
 _INDEX_PARAMETERS = {"distance": "cos", "index": "none"}
+
+
+def _bounded_cosine_similarity(score: float) -> float:
+    # Vec1's float32 cosine calculation can overshoot the endpoints by roundoff.
+    if not math.isfinite(score) or not -1.0 - 1e-6 <= score <= 1.0 + 1e-6:
+        raise AiVec1IndexError(f"Vec1 returned an invalid cosine similarity: {score!r}")
+    return max(-1.0, min(1.0, score))
 
 
 def _preprocessing_description() -> str:
@@ -54,6 +69,10 @@ class AiVec1Repository:
         self._extension_path = extension_path
         self._profile = profile
         self._conn: sqlcipher3.Connection | None = None
+        self._duplicate_info: DuplicateSearchInfo | None = None
+        self._duplicate_identity: tuple[int, int] | None = None
+        self._duplicate_scope_vectors = 0
+        self._duplicate_max_views = 0
 
     @property
     def profile(self) -> AiModelProfile:
@@ -67,8 +86,14 @@ class AiVec1Repository:
     def storage_dir(self) -> Path:
         return database_data_dir(self._db_path)
 
-    def load(self) -> None:
+    def load(
+        self,
+        *,
+        cancel_check: Callable[[], bool] | None = None,
+        on_progress: Callable[[str], None] | None = None,
+    ) -> None:
         """Open the SQLCipher database, register Vec1, and validate its schema."""
+        self._check_duplicate_canceled(cancel_check)
         if self._conn is not None:
             return
         if sys.byteorder != "little":
@@ -85,7 +110,9 @@ class AiVec1Repository:
                 raise AiVec1IndexError(
                     f"Vec1 version {_VEC1_VERSION} is required; found {vec1_version}"
                 )
-            self._initialize_schema(conn, vec1_version)
+            self._initialize_schema(
+                conn, vec1_version, cancel_check=cancel_check, on_progress=on_progress,
+            )
             with conn:
                 self._drain_pending_deletes(conn)
         except BaseException:
@@ -111,6 +138,9 @@ class AiVec1Repository:
         self,
         conn: sqlcipher3.Connection,
         vec1_version: str,
+        *,
+        cancel_check: Callable[[], bool] | None = None,
+        on_progress: Callable[[str], None] | None = None,
     ) -> None:
         conn.execute("BEGIN IMMEDIATE")
         images_exist = conn.execute(
@@ -139,6 +169,21 @@ class AiVec1Repository:
             raise AiVec1IndexError("The Vec1 schema is incomplete")
 
         with conn:
+            conn.execute(
+                "CREATE TABLE IF NOT EXISTS ai_vector_backend ("
+                "singleton INTEGER PRIMARY KEY CHECK(singleton = 1), "
+                "active TEXT NOT NULL CHECK(active = 'vec1'), "
+                "revision INTEGER NOT NULL)"
+            )
+            conn.execute(
+                "INSERT INTO ai_vector_backend VALUES(1, 'vec1', 0) "
+                "ON CONFLICT(singleton) DO NOTHING"
+            )
+            state = conn.execute(
+                "SELECT active FROM ai_vector_backend WHERE singleton = 1"
+            ).fetchone()
+            if state != ("vec1",):
+                raise AiVec1IndexError("The AI index needs a full rescan")
             if not existing_objects:
                 conn.execute(
                     """
@@ -176,7 +221,7 @@ class AiVec1Repository:
                     "(vector_id INTEGER PRIMARY KEY)"
                 )
                 conn.execute(
-                    "CREATE VIRTUAL TABLE image_vectors USING vec1(embedding)"
+                    "CREATE VIRTUAL TABLE image_vectors USING vec1(embedding, image_id)"
                 )
                 conn.execute(
                     "INSERT INTO image_vectors(cmd, arg) VALUES('rebuild', ?)",
@@ -209,22 +254,14 @@ class AiVec1Repository:
                 ).fetchone()
                 if trigger_exists is None:
                     raise AiVec1IndexError("The Vec1 deletion trigger is missing")
-                self._validate_metadata(conn, vec1_version)
-            conn.execute(
-                "CREATE TABLE IF NOT EXISTS ai_vector_backend ("
-                "singleton INTEGER PRIMARY KEY CHECK(singleton = 1), "
-                "active TEXT NOT NULL CHECK(active = 'vec1'), "
-                "revision INTEGER NOT NULL)"
-            )
-            conn.execute(
-                "INSERT INTO ai_vector_backend VALUES(1, 'vec1', 0) "
-                "ON CONFLICT(singleton) DO NOTHING"
-            )
-            state = conn.execute(
-                "SELECT active FROM ai_vector_backend WHERE singleton = 1"
-            ).fetchone()
-            if state != ("vec1",):
-                raise AiVec1IndexError("The AI index needs a full rescan")
+                self._validate_metadata(conn, vec1_version, allow_v1=True)
+                schema_version = conn.execute(
+                    "SELECT schema_version FROM ai_vector_index_metadata WHERE singleton = 1"
+                ).fetchone()[0]
+                if schema_version == 1:
+                    self._migrate_v1(
+                        conn, cancel_check=cancel_check, on_progress=on_progress,
+                    )
             for event in ("INSERT", "UPDATE", "DELETE"):
                 conn.execute(
                     f"CREATE TRIGGER IF NOT EXISTS ai_vector_backend_revision_{event.lower()} "
@@ -232,6 +269,7 @@ class AiVec1Repository:
                     "UPDATE ai_vector_backend SET revision = revision + 1 "
                     "WHERE singleton = 1 AND active = 'vec1'; END"
                 )
+            self._check_duplicate_canceled(cancel_check)
 
     def _metadata_values(self, vec1_version: str) -> tuple[object, ...]:
         return (
@@ -271,6 +309,8 @@ class AiVec1Repository:
         self,
         conn: sqlcipher3.Connection,
         vec1_version: str,
+        *,
+        allow_v1: bool = False,
     ) -> None:
         row = conn.execute(
             """
@@ -282,7 +322,10 @@ class AiVec1Repository:
             """
         ).fetchone()
         expected = self._metadata_values(vec1_version)
-        if row is None or tuple(row[:-1]) != expected[:-1]:
+        if row is None or (
+            tuple(row[:-1]) != expected[:-1]
+            and not (allow_v1 and row[0] == 1 and tuple(row[1:-1]) == expected[1:-1])
+        ):
             raise AiVec1IndexError(
                 "The Vec1 index metadata is incompatible; rebuild the AI index"
             )
@@ -295,12 +338,110 @@ class AiVec1Repository:
             and parameters.get("index") == "trained"
             and parameters.get("distance") == "cos"
             and parameters.get("quantizer") == "none"
-            and parameters.get("codesize") == 0
+            and type(parameters.get("codesize")) is int
+            and parameters["codesize"] == 0
             and type(parameters.get("nbucket")) is int
             and 2 <= parameters["nbucket"] <= 256
-            and set(parameters) == {"index", "distance", "quantizer", "codesize", "nbucket"}
+            and (
+                set(parameters) == {"index", "distance", "quantizer", "codesize", "nbucket"}
+                or (
+                    set(parameters) == {
+                        "index", "distance", "quantizer", "codesize", "nbucket",
+                        "training_vector_count", "training_revision",
+                    }
+                    and type(parameters["training_vector_count"]) is int
+                    and parameters["training_vector_count"] >= 128
+                    and type(parameters["training_revision"]) is int
+                    and parameters["training_revision"] >= 0
+                )
+            )
         ):
             raise AiVec1IndexError("The Vec1 index parameters are incompatible")
+
+    def _migrate_v1(
+        self,
+        conn: sqlcipher3.Connection,
+        *,
+        cancel_check: Callable[[], bool] | None = None,
+        on_progress: Callable[[str], None] | None = None,
+    ) -> None:
+        def progress(stage: str) -> None:
+            if on_progress is not None:
+                on_progress(stage)
+            self._check_duplicate_canceled(cancel_check)
+
+        interrupted = False
+
+        def interrupt() -> int:
+            nonlocal interrupted
+            interrupted = interrupted or (cancel_check is not None and cancel_check())
+            return int(interrupted)
+
+        conn.set_progress_handler(interrupt, 1000)
+        try:
+            self._migrate_v1_transaction(conn, progress=progress)
+        except sqlcipher3.OperationalError as exc:
+            if interrupted and "interrupt" in str(exc).lower():
+                raise DuplicateSearchCanceled("Duplicate search canceled") from exc
+            raise
+        finally:
+            conn.set_progress_handler(None, 0)
+
+    def _migrate_v1_transaction(
+        self, conn: sqlcipher3.Connection, *, progress: Callable[[str], None],
+    ) -> None:
+        progress("migrating")
+        self._drain_pending_deletes(conn)
+        parameters = json.loads(conn.execute(
+            "SELECT index_parameters FROM ai_vector_index_metadata WHERE singleton = 1"
+        ).fetchone()[0])
+        conn.execute(
+            "CREATE TABLE _ai_vec1_migration_vectors "
+            "(vector_id INTEGER PRIMARY KEY, embedding BLOB NOT NULL, image_id INTEGER NOT NULL)"
+        )
+        conn.execute(
+            "INSERT INTO _ai_vec1_migration_vectors "
+            "SELECT m.vector_id, v.embedding, m.image_id FROM image_embedding_map m "
+            "JOIN image_vectors v ON v.rowid = m.vector_id"
+        )
+        staged = conn.execute("SELECT count(*) FROM _ai_vec1_migration_vectors").fetchone()[0]
+        if staged != conn.execute("SELECT count(*) FROM image_embedding_map").fetchone()[0]:
+            raise AiVec1IndexError("The Vec1 index is missing mapped vectors")
+        conn.execute("DROP TABLE image_vectors")
+        conn.execute("CREATE VIRTUAL TABLE image_vectors USING vec1(embedding, image_id)")
+        conn.execute(
+            "INSERT INTO image_vectors(rowid, embedding, image_id) "
+            "SELECT vector_id, embedding, image_id FROM _ai_vec1_migration_vectors"
+        )
+        conn.execute("DROP TABLE _ai_vec1_migration_vectors")
+        if parameters.get("index") == "trained" and staged >= 128:
+            training = {key: parameters[key] for key in ("nbucket", "codesize", "distance", "quantizer")}
+            progress("training")
+            model = conn.execute(
+                "SELECT vec1_train(embedding, ?) FROM image_vectors",
+                (json.dumps(training, sort_keys=True),),
+            ).fetchone()[0]
+            progress("rebuilding")
+            conn.execute("INSERT INTO image_vectors(cmd, arg) VALUES('rebuild', ?)", (model,))
+            progress("rebuilt")
+            parameters["training_vector_count"] = staged
+            parameters["training_revision"] = AiIndexRevision.state_for_connection(conn)[1]
+        else:
+            parameters = _INDEX_PARAMETERS
+            conn.execute(
+                "INSERT INTO image_vectors(cmd, arg) VALUES('rebuild', ?)",
+                (json.dumps(parameters, sort_keys=True),),
+            )
+        conn.execute(
+            "UPDATE ai_vector_index_metadata SET schema_version = ?, index_parameters = ? "
+            "WHERE singleton = 1",
+            (_SCHEMA_VERSION, json.dumps(parameters, sort_keys=True, separators=(",", ":"))),
+        )
+        conn.execute(
+            "INSERT OR IGNORE INTO completed_migrations(name) VALUES ('ai-vec1-schema-v2')"
+        )
+        conn.execute("UPDATE ai_vector_backend SET revision = revision + 1 WHERE singleton = 1")
+        progress("migrated")
 
     @staticmethod
     def _drain_pending_deletes(conn: sqlcipher3.Connection) -> None:
@@ -391,8 +532,8 @@ class AiVec1Repository:
                     (image_ids[path], view_id),
                 )
                 conn.execute(
-                    "INSERT INTO image_vectors(rowid, embedding) VALUES (?, ?)",
-                    (cursor.lastrowid, vector.tobytes()),
+                    "INSERT INTO image_vectors(rowid, embedding, image_id) VALUES (?, ?, ?)",
+                    (cursor.lastrowid, vector.tobytes(), image_ids[path]),
                 )
 
     def upsert_images(
@@ -442,8 +583,8 @@ class AiVec1Repository:
                     (image_ids[path], view_id),
                 )
                 conn.execute(
-                    "INSERT INTO image_vectors(rowid, embedding) VALUES (?, ?)",
-                    (cursor.lastrowid, vector.tobytes()),
+                    "INSERT INTO image_vectors(rowid, embedding, image_id) VALUES (?, ?, ?)",
+                    (cursor.lastrowid, vector.tobytes(), image_ids[path]),
                 )
 
     def get_indexed_paths(self) -> set[str]:
@@ -547,6 +688,7 @@ class AiVec1Repository:
                 "UPDATE ai_vector_index_metadata SET index_parameters = ? WHERE singleton = 1",
                 (json.dumps(_INDEX_PARAMETERS, sort_keys=True, separators=(",", ":")),),
             )
+            conn.execute("UPDATE ai_vector_backend SET revision = revision + 1 WHERE singleton = 1")
 
     def train_index(
         self,
@@ -566,6 +708,13 @@ class AiVec1Repository:
                 on_progress(stage)
             check_canceled()
 
+        interrupted = False
+
+        def interrupt() -> int:
+            nonlocal interrupted
+            interrupted = interrupted or (cancel_check is not None and cancel_check())
+            return int(interrupted)
+
         try:
             with conn:
                 conn.execute("BEGIN IMMEDIATE")
@@ -573,6 +722,7 @@ class AiVec1Repository:
                 count = int(conn.execute("SELECT count(*) FROM image_embedding_map").fetchone()[0])
                 if count < 128:
                     raise ValueError("Vec1 training requires at least 128 vectors")
+                training_revision = AiIndexRevision.state_for_connection(conn)[1]
                 nbucket = min(256, max(2, count // 64))
                 parameters = {
                     "nbucket": nbucket,
@@ -581,9 +731,7 @@ class AiVec1Repository:
                     "quantizer": "none",
                 }
                 progress("training")
-                conn.set_progress_handler(
-                    lambda: int(cancel_check is not None and cancel_check()), 1000
-                )
+                conn.set_progress_handler(interrupt, 1000)
                 model = conn.execute(
                     "SELECT vec1_train(embedding, ?) FROM image_vectors",
                     (json.dumps(parameters, sort_keys=True),),
@@ -594,18 +742,268 @@ class AiVec1Repository:
                     "INSERT INTO image_vectors(cmd, arg) VALUES('rebuild', ?)", (model,)
                 )
                 progress("rebuilt")
-                metadata = {"index": "trained", **parameters}
+                metadata = {
+                    "index": "trained", **parameters,
+                    "training_vector_count": count,
+                    "training_revision": training_revision,
+                }
                 conn.execute(
                     "UPDATE ai_vector_index_metadata SET index_parameters = ? WHERE singleton = 1",
                     (json.dumps(metadata, sort_keys=True, separators=(",", ":")),),
                 )
+                conn.execute("UPDATE ai_vector_backend SET revision = revision + 1 WHERE singleton = 1")
                 check_canceled()
         except sqlcipher3.OperationalError as exc:
-            if cancel_check is not None and cancel_check() and "interrupt" in str(exc).lower():
+            if interrupted and "interrupt" in str(exc).lower():
                 raise AiVec1TrainingCanceled("Vec1 index training canceled") from exc
             raise
         finally:
             conn.set_progress_handler(None, 0)
+
+    @staticmethod
+    def _check_duplicate_canceled(cancel_check: Callable[[], bool] | None) -> None:
+        if cancel_check is not None and cancel_check():
+            raise DuplicateSearchCanceled("Duplicate search canceled")
+
+    @staticmethod
+    def _validate_nprobe(nprobe: float) -> None:
+        if isinstance(nprobe, bool) or not math.isfinite(nprobe) or not 0 < nprobe <= 1:
+            raise ValueError("nprobe must be a finite fraction between 0 and 1")
+
+    def _database_identity(self) -> tuple[int, int]:
+        stat = self._db_path.stat()
+        return (stat.st_dev, stat.st_ino)
+
+    def prepare_duplicate_search(
+        self,
+        allowed_paths: set[str],
+        *,
+        nprobe: float = 0.08,
+        cancel_check: Callable[[], bool] | None = None,
+        on_progress: Callable[[str], None] | None = None,
+    ) -> DuplicateSearchInfo:
+        self._validate_nprobe(nprobe)
+        self._duplicate_info = None
+        self._duplicate_identity = None
+        self._check_duplicate_canceled(cancel_check)
+        if self._conn is None:
+            self.load(cancel_check=cancel_check, on_progress=on_progress)
+        conn = self._connection()
+        identity = self._database_identity()
+        with conn:
+            conn.execute("BEGIN")
+            self._drain_pending_deletes(conn)
+            self._materialize_paths(conn, allowed_paths, cancel_check=cancel_check)
+            conn.execute(
+                "CREATE TEMP TABLE IF NOT EXISTS _ai_duplicate_scope "
+                "(image_id INTEGER PRIMARY KEY)"
+            )
+            conn.execute("DELETE FROM _ai_duplicate_scope")
+            conn.execute(
+                "INSERT INTO _ai_duplicate_scope "
+                "SELECT DISTINCT m.image_id FROM _ai_vec1_scope_paths p "
+                "JOIN images i ON i.path = p.path "
+                "JOIN image_embedding_map m ON m.image_id = i.id"
+            )
+            scope_count = int(conn.execute(
+                "SELECT count(*) FROM _ai_duplicate_scope"
+            ).fetchone()[0])
+            scope_vectors, max_views = conn.execute(
+                "SELECT coalesce(sum(n), 0), coalesce(max(n), 0) FROM "
+                "(SELECT count(*) n FROM _ai_duplicate_scope s "
+                "JOIN image_embedding_map m ON m.image_id = s.image_id GROUP BY s.image_id)"
+            ).fetchone()
+            count = self.get_vector_count()
+            initial_revision = AiIndexRevision.state_for_connection(conn)[1]
+            parameters = json.loads(conn.execute(
+                "SELECT index_parameters FROM ai_vector_index_metadata WHERE singleton = 1"
+            ).fetchone()[0])
+        trained_now = False
+        if scope_count and count >= 128 and parameters.get("index") != "trained":
+            try:
+                self.train_index(cancel_check=cancel_check, on_progress=on_progress)
+                trained_now = True
+            except AiVec1TrainingCanceled as exc:
+                raise DuplicateSearchCanceled("Duplicate search canceled") from exc
+        self._check_duplicate_canceled(cancel_check)
+        with conn:
+            conn.execute("BEGIN")
+            revision = AiIndexRevision.state_for_connection(conn)[1]
+            count, images = conn.execute(
+                "SELECT count(*), count(DISTINCT image_id) FROM image_embedding_map"
+            ).fetchone()
+            parameters = json.loads(conn.execute(
+                "SELECT index_parameters FROM ai_vector_index_metadata WHERE singleton = 1"
+            ).fetchone()[0])
+        if revision != initial_revision + int(trained_now):
+            raise AiVec1IndexError("AI index changed during duplicate search preparation")
+        nbucket = int(parameters.get("nbucket", 0))
+        if scope_count and count >= 128 and parameters.get("index") != "trained":
+            raise AiVec1IndexError("The Vec1 index has not been trained")
+        info = DuplicateSearchInfo(
+            algorithm="tiny-exact-v1" if count < 128 else "vec1-ann-v1",
+            vector_count=int(count),
+            image_count=int(images),
+            scope_count=scope_count,
+            nbucket=nbucket,
+            nprobe=nprobe,
+            probe_count=min(nbucket, max(1, int(nprobe * nbucket))) if nbucket else 0,
+            profile=self._profile.identifier,
+            revision=revision,
+            training_vector_count=parameters.get("training_vector_count"),
+            training_revision=parameters.get("training_revision"),
+            codesize=parameters.get("codesize"),
+            quantizer=parameters.get("quantizer"),
+        )
+        self._duplicate_identity = identity
+        self._duplicate_info = info
+        self._duplicate_scope_vectors = int(scope_vectors)
+        self._duplicate_max_views = int(max_views)
+        try:
+            self.validate_duplicate_search()
+        except BaseException:
+            self._duplicate_info = None
+            self._duplicate_identity = None
+            raise
+        return info
+
+    def validate_duplicate_search(self) -> None:
+        info = self._duplicate_info
+        if info is None or self._duplicate_identity is None:
+            raise AiVec1IndexError("Duplicate search has not been prepared")
+        try:
+            identity = self._database_identity()
+            state = AiIndexRevision(self._db_path, self._key).state()
+            after = self._database_identity()
+        except (OSError, sqlcipher3.DatabaseError) as exc:
+            raise AiVec1IndexError("AI index changed during duplicate search") from exc
+        if identity != self._duplicate_identity or after != identity or state[1] != info.revision:
+            raise AiVec1IndexError("AI index changed during duplicate search")
+
+    def duplicate_candidates(
+        self,
+        image_path: str,
+        *,
+        nearest_neighbors: int = 5,
+        nprobe: float = 0.08,
+        cancel_check: Callable[[], bool] | None = None,
+    ) -> DuplicateCandidates:
+        if type(nearest_neighbors) is not int or not 1 <= nearest_neighbors <= 1000:
+            raise ValueError("nearest_neighbors must be an integer between 1 and 1000")
+        self._validate_nprobe(nprobe)
+        info = self._duplicate_info
+        if info is None:
+            raise AiVec1IndexError("Duplicate search has not been prepared")
+        if nprobe != info.nprobe:
+            raise ValueError("nprobe must match the prepared duplicate search")
+        self._check_duplicate_canceled(cancel_check)
+        conn = self._connection()
+        row = conn.execute(
+            "SELECT i.id FROM images i JOIN _ai_duplicate_scope s ON s.image_id = i.id "
+            "WHERE i.path = ?", (image_path,),
+        ).fetchone()
+        if row is None:
+            raise ValueError("query image is not in the prepared duplicate scope")
+        query_id = int(row[0])
+        views = conn.execute(
+            "SELECT m.view_key, v.embedding FROM image_embedding_map m "
+            "JOIN image_vectors v ON v.rowid = m.vector_id WHERE m.image_id = ? "
+            "ORDER BY m.view_key", (query_id,),
+        ).fetchall()
+        with conn:
+            conn.execute(
+                "CREATE TEMP TABLE IF NOT EXISTS _ai_duplicate_candidates "
+                "(image_id INTEGER PRIMARY KEY)"
+            )
+            conn.execute("DELETE FROM _ai_duplicate_candidates")
+            eligible_vectors = max(0, self._duplicate_scope_vectors - len(views))
+            vector_limit = min(
+                eligible_vectors, 10000,
+                max(32, nearest_neighbors * self._duplicate_max_views * 2),
+            )
+            vector_candidates = 0
+            saturated = False
+            if info.algorithm == "tiny-exact-v1":
+                conn.execute(
+                    "INSERT INTO _ai_duplicate_candidates SELECT image_id "
+                    "FROM _ai_duplicate_scope WHERE image_id != ?", (query_id,),
+                )
+                vector_candidates = eligible_vectors * len(views)
+                vector_limit = eligible_vectors
+            elif vector_limit:
+                options = json.dumps({
+                    "K": vector_limit,
+                    "nprobe": info.nbucket if nprobe == 1 else nprobe,
+                })
+                for _, embedding in views:
+                    self._check_duplicate_canceled(cancel_check)
+                    # Vec1 applies a separate != predicate after K, not inside ANN.
+                    rows = conn.execute(
+                        "SELECT image_id FROM image_vectors(?, ?) "
+                        "WHERE image_id IN (SELECT image_id FROM _ai_duplicate_scope "
+                        "WHERE image_id != ?)",
+                        (embedding, options, query_id),
+                    ).fetchall()
+                    self._check_duplicate_canceled(cancel_check)
+                    vector_candidates += len(rows)
+                    saturated = saturated or len(rows) >= vector_limit
+                    conn.executemany(
+                        "INSERT OR IGNORE INTO _ai_duplicate_candidates VALUES (?)", rows,
+                    )
+            image_candidates = int(conn.execute(
+                "SELECT count(*) FROM _ai_duplicate_candidates"
+            ).fetchone()[0])
+            best: dict[int, DuplicateNeighbor] = {}
+            for query_view, embedding in views:
+                self._check_duplicate_canceled(cancel_check)
+                rows = conn.execute(
+                    "SELECT i.id, i.path, m.view_key, vec1_cos_distance(v.embedding, ?) "
+                    "FROM _ai_duplicate_candidates c "
+                    "CROSS JOIN image_embedding_map m ON m.image_id = c.image_id "
+                    "CROSS JOIN image_vectors v ON v.rowid = m.vector_id "
+                    "CROSS JOIN images i ON i.id = c.image_id "
+                    "ORDER BY c.image_id, m.view_key", (embedding,),
+                )
+                for candidate_id, path, candidate_view, distance in rows:
+                    self._check_duplicate_canceled(cancel_check)
+                    score = _bounded_cosine_similarity(1.0 - float(distance))
+                    previous = best.get(candidate_id)
+                    if previous is None or score > previous.similarity:
+                        best[candidate_id] = DuplicateNeighbor(
+                            str(path), int(candidate_id), score, str(query_view), str(candidate_view),
+                        )
+            ordered = sorted(best.values(), key=lambda item: (-item.similarity, item.path))
+            saturated = saturated or len(ordered) >= nearest_neighbors
+            return DuplicateCandidates(
+                query_id, tuple(ordered[:nearest_neighbors]), vector_candidates,
+                image_candidates, vector_limit, saturated,
+            )
+
+    def exact_duplicate_similarity(self, first: str, second: str) -> DuplicateNeighbor | None:
+        conn = self._connection()
+        rows = conn.execute(
+            "SELECT i.id, i.path, a.view_key, b.view_key, "
+            "vec1_cos_distance(av.embedding, bv.embedding) "
+            "FROM images q CROSS JOIN images i ON i.path = ? "
+            "CROSS JOIN image_embedding_map a ON a.image_id = q.id "
+            "CROSS JOIN image_vectors av ON av.rowid = a.vector_id "
+            "CROSS JOIN image_embedding_map b ON b.image_id = i.id "
+            "CROSS JOIN image_vectors bv ON bv.rowid = b.vector_id "
+            "WHERE q.path = ? ORDER BY a.view_key, b.view_key",
+            (second, first),
+        )
+        best: DuplicateNeighbor | None = None
+        for image_id, path, query_view, candidate_view, distance in rows:
+            score = _bounded_cosine_similarity(1.0 - float(distance))
+            if best is None or score > best.similarity:
+                best = DuplicateNeighbor(
+                    str(path), int(image_id), score, str(query_view), str(candidate_view),
+                )
+        if first == second and best is not None:
+            return DuplicateNeighbor(
+                best.path, best.image_id, 1.0, best.query_view, best.candidate_view,
+            )
+        return best
 
     def search(
         self,
@@ -676,7 +1074,7 @@ class AiVec1Repository:
                 )
                 pooled: dict[str, float] = {}
                 for path, distance in rows:
-                    score = 1.0 - float(distance)
+                    score = _bounded_cosine_similarity(1.0 - float(distance))
                     if score >= threshold and (path not in pooled or score > pooled[path]):
                         pooled[str(path)] = score
                 ordered = sorted(pooled.items(), key=lambda item: (-item[1], item[0]))
@@ -748,7 +1146,7 @@ class AiVec1Repository:
                 query_sql += " LIMIT ?"
                 parameters += (top_k,)
             return [
-                (str(path), float(score))
+                (str(path), _bounded_cosine_similarity(float(score)))
                 for path, score in conn.execute(query_sql, parameters).fetchall()
             ]
 
@@ -756,16 +1154,21 @@ class AiVec1Repository:
     def _materialize_paths(
         conn: sqlcipher3.Connection,
         paths: set[str],
+        *,
+        cancel_check: Callable[[], bool] | None = None,
     ) -> None:
         conn.execute(
             "CREATE TEMP TABLE IF NOT EXISTS _ai_vec1_scope_paths "
             "(path TEXT PRIMARY KEY)"
         )
         conn.execute("DELETE FROM _ai_vec1_scope_paths")
-        conn.executemany(
-            "INSERT OR IGNORE INTO _ai_vec1_scope_paths(path) VALUES (?)",
-            ((path,) for path in paths),
-        )
+        def rows() -> Iterator[tuple[str]]:
+            for index, path in enumerate(paths):
+                if index % 256 == 0:
+                    AiVec1Repository._check_duplicate_canceled(cancel_check)
+                yield (path,)
+
+        conn.executemany("INSERT OR IGNORE INTO _ai_vec1_scope_paths(path) VALUES (?)", rows())
 
     def save(self) -> None:
         self._connection().commit()
@@ -774,3 +1177,5 @@ class AiVec1Repository:
         if self._conn is not None:
             self._conn.close()
             self._conn = None
+        self._duplicate_info = None
+        self._duplicate_identity = None

@@ -1,11 +1,13 @@
 from __future__ import annotations
 
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
 
 from exif_turbo.data.duplicate_review_repository import (
     DuplicateReviewRepository,
+    MatchType,
     ReviewFile,
     SavedReviewGroup,
 )
@@ -153,4 +155,123 @@ def test_duplicate_model_decision_updates_rows_in_place_without_reset(tmp_path: 
     assert removed == [1]
     assert hidden_rows == 2
     assert model.rowOf(middle) == 1
+    images.close()
+
+
+def test_duplicate_model_mixed_family_filters_keep_original_reviews(tmp_path: Path) -> None:
+    # Arrange
+    images = ImageIndexRepository(tmp_path / "index.db", key="")
+    repository = DuplicateReviewRepository(images)
+    files = [ReviewFile(str(tmp_path / f"{name}.jpg"), name * 64, None) for name in "abcd"]
+    groups = []
+    specifications: list[tuple[MatchType, list[ReviewFile]]] = [
+        ("visual", files[:2]), ("likely", files[1:3]), ("exact", files[2:]),
+    ]
+    for match_type, members in specifications:
+        review = repository.get_or_create(match_type, members, members[0].path)
+        groups.append(SavedReviewGroup(review, tuple(members)))
+    model = DuplicateGroupListModel()
+    model.set_groups(groups)
+    visual_key, likely_key, exact_key = [group.review.key for group in groups]
+    resets: list[bool] = []
+    model.modelReset.connect(lambda: resets.append(True))
+
+    # Act
+    model.update_group(SavedReviewGroup(repository.keep_all(visual_key), groups[0].members))
+    assert not resets
+    model.setFilter("likely", True)
+    resets.clear()
+    model.update_group(SavedReviewGroup(
+        repository.keep_all(likely_key), groups[1].members, stale=True,
+    ))
+
+    # Assert
+    assert model.totalCount == 2
+    assert model.visibleCount == 1
+    assert (model.familyCount, model.exactCount, model.matchCount, model.matchedFileCount) == (1, 1, 2, 4)
+    assert model.data(model.index(0), model.FileCountRole) == 3
+    assert model.data(model.index(0), model.MatchCountRole) == 2
+    assert model.data(model.index(0), model.PendingCountRole) == 2
+    assert model.data(model.index(0), model.StaleCountRole) == 1
+    assert model.data(model.index(0), model.StaleRole) is True
+    assert not resets
+    assert model.data(model.index(0), model.GroupKeyRole) == visual_key
+    assert model.rowOf(likely_key) == 0
+    assert model.family_key(exact_key) == exact_key
+    assert [group.review.key for group in model.family_matches(visual_key)] == [likely_key]
+    assert model.get_group(visual_key).review.status == "kept_all"
+    assert len(model.all_groups()) == 3
+    images.close()
+
+
+def test_duplicate_model_family_plan_filters_and_staleness_follow_all_members(tmp_path: Path) -> None:
+    # Arrange
+    images, exact_groups = _groups(tmp_path, 1)
+    repository = DuplicateReviewRepository(images)
+    files = [ReviewFile(str(tmp_path / f"{name}.jpg"), name * 64, None) for name in "abc"]
+    groups = [
+        SavedReviewGroup(
+            repository.get_or_create("visual", pair, pair[0].path), tuple(pair),
+        )
+        for pair in (files[:2], files[1:])
+    ]
+    model = DuplicateGroupListModel()
+    model.set_groups([*exact_groups, *groups])
+    family = repository.get_or_create_family_review(groups)
+    family = replace(family, review=repository.set_family_keeper(family.review.key, files[0].path))
+
+    # Act / Assert
+    model.set_family_review(groups[0].review.key, family)
+    row = model.rowOf(groups[0].review.key)
+    assert model.data(model.index(row), model.PendingCountRole) == 0
+    assert model.data(model.index(row), model.StatusRole) == "reviewed"
+    assert [group.review.key for group in model.action_groups()] == [
+        exact_groups[0].review.key, family.review.key,
+    ]
+    model.setFilter("", True)
+    pinned = replace(
+        groups[1], review=repository.pin_reference(groups[1].review.key, files[2].path),
+    )
+    model.update_group(pinned)
+    assert model.rowCount() == 1
+    assert model.rowOf(groups[0].review.key) == -1
+    model.update_group(replace(pinned, stale=True))
+    row = model.rowOf(groups[0].review.key)
+    assert model.rowCount() == 2
+    assert model.data(model.index(row), model.StatusRole) == "pending"
+    assert model.data(model.index(row), model.PendingCountRole) == 2
+    assert model.data(model.index(row), model.StaleCountRole) == 1
+    assert model.action_groups()[1].stale
+    assert len(model.all_groups()) == 3
+    assert all(set(group.review.choices.values()) == {"undecided"} for group in model.all_groups())
+    images.close()
+
+
+def test_duplicate_model_streamed_bridge_keeps_original_selection_and_edges(tmp_path: Path) -> None:
+    # Arrange
+    images = ImageIndexRepository(tmp_path / "index.db", key="")
+    repository = DuplicateReviewRepository(images)
+    files = [ReviewFile(str(tmp_path / f"{name}.jpg"), name * 64, None) for name in "abcd"]
+    groups = []
+    for first, second in ((0, 1), (2, 3), (1, 2)):
+        members = [files[first], files[second]]
+        review = repository.get_or_create("visual", members, members[0].path)
+        groups.append(SavedReviewGroup(review, tuple(members)))
+    model = DuplicateGroupListModel()
+    model.add_group(groups[0])
+    model.add_group(groups[1])
+    selected = groups[1].review.key
+    assert model.familyCount == 2
+
+    # Act
+    model.add_group(groups[2])
+
+    # Assert
+    assert model.rowCount() == model.familyCount == 1
+    assert model.rowOf(selected) == model.ensure_loaded(selected) == 0
+    assert model.get_group(selected) == groups[1]
+    assert model.all_groups() == tuple(groups)
+    assert [group.review.key for group in model.family_groups(selected)] == [
+        group.review.key for group in groups
+    ]
     images.close()

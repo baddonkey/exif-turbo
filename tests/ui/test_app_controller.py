@@ -27,6 +27,9 @@ from PySide6.QtTest import QTest
 from pytestqt.qtbot import QtBot
 
 from exif_turbo.config import database_data_dir
+from exif_turbo.data.duplicate_review_repository import (
+    DuplicateReviewRepository, ReviewFile, SavedReviewGroup,
+)
 from exif_turbo.data.image_index_repository import ImageIndexRepository
 from exif_turbo.models.image_sidecar import ImageSidecar, SidecarSource
 from exif_turbo.models.image_tag import ImageTag, TagProvenance
@@ -398,6 +401,16 @@ def test_duplicate_busy_overlay_shows_step_counts_time_and_found_groups(
     # Act
     duplicates._stage, duplicates._done, duplicates._total = "likely", 1234, 5000
     duplicates._groups_found, duplicates._remaining = 7, 95
+    assert controller._repo is not None
+    reviews = DuplicateReviewRepository(controller._repo)
+    members = [ReviewFile(f"{name}.jpg", name * 64, None) for name in "abcde"]
+    groups = []
+    for pair in (members[:2], members[1:3]):
+        review = reviews.get_or_create("visual", pair, pair[0].path)
+        groups.append(SavedReviewGroup(review, tuple(pair)))
+    exact = reviews.get_or_create("exact", members[3:], members[3].path)
+    groups.append(SavedReviewGroup(exact, tuple(members[3:])))
+    duplicates.model.set_groups(groups)
     duplicates.progressChanged.emit()
     qtbot.wait(50)
 
@@ -411,7 +424,9 @@ def test_duplicate_busy_overlay_shows_step_counts_time_and_found_groups(
     assert text("duplicateProgressStage") == "Comparing similar images…"
     assert re.fullmatch(r"1\D?234 of 5\D?000 files \(24%\)", text("duplicateProgressCount"))
     assert text("duplicateProgressTime").endswith("about 1:35 left in this step")
-    assert text("duplicateProgressGroups") == "Duplicate groups found so far: 7"
+    assert text("duplicateProgressGroups") == (
+        "Matches: 2 · Similar groups: 1\nExact groups: 1 · Unique files: 5 (provisional)"
+    )
     duplicates._worker = None
     duplicates._steps = ()
     duplicates.busyChanged.emit()

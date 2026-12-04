@@ -1,3 +1,5 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Controls.Material
@@ -11,13 +13,19 @@ Item {
     // Guarded: appSettings becomes null while the app shuts down.
     readonly property var duplicateSettings: appSettings
         ? JSON.parse(appSettings.duplicateSettingsJson)
-        : ({ scopeMode: "folders", scopePaths: [], scopeSets: [], exact: true, likely: true, visual: false, visualPrecision: "close", preferredFolder: "", retentionDays: 30 })
+        : ({ scopeMode: "folders", scopePaths: [], scopeSets: [], exact: true, likely: true, visual: false, visualPrecision: "close", preferredFolder: "", retentionDays: 30, nearestNeighbors: 5 })
     readonly property string duplicateSettingsError: appSettings ? appSettings.duplicateSettingsError : ""
     // Strictest first; keys must match VISUAL_PRECISION_SIMILARITY in duplicate_settings.py.
-    readonly property var visualPrecisionKeys: ["identical", "strict", "close", "broad", "loose"]
+    readonly property var visualPrecisionKeys: [
+        "ultra_strict", "extra_strict", "identical", "very_strict", "strict",
+        "moderately_strict", "close", "moderately_broad", "broad", "loose"
+    ]
     readonly property var visualPrecisionLabels: [
-        qsTr("Nearly identical"), qsTr("Very close match"), qsTr("Close match"),
-        qsTr("Broader match"), qsTr("Loose match")
+        qsTr("Nearly identical (0.99)"), qsTr("Extremely close match (0.98)"),
+        qsTr("Nearly identical (0.97)"), qsTr("Very close match (0.96)"),
+        qsTr("Very close match (0.94)"), qsTr("Close match (0.92)"),
+        qsTr("Close match (0.90)"), qsTr("Broader match (0.85)"),
+        qsTr("Broader match (0.80)"), qsTr("Loose match (0.70)")
     ]
     signal openRecycleBinRequested()
     property var folders: appController ? JSON.parse(appController.searchFolderListJson) : []
@@ -31,6 +39,7 @@ Item {
     // Without any image sets, scanning by sets is impossible, so fall back to folders.
     readonly property string activeScopeMode: imageSets.length > 0 ? scopeMode : "folders"
     property var details: duplicateController ? JSON.parse(duplicateController.selectedGroupJson) : ({})
+    readonly property var family: duplicateController ? JSON.parse(duplicateController.selectedFamilyJson) : ({})
     property string comparedPath: ""
     property string errorText: ""
     property real referenceZoom: 1
@@ -45,11 +54,17 @@ Item {
 
     onReferencePathChanged: setComparisonZoom(0, 1)
     onComparedPathChanged: setComparisonZoom(1, 1)
+    onDuplicateSettingsChanged: neighborSpinBox.value = root.duplicateSettings.nearestNeighbors
 
     function memberForPath(path) {
         for (var i = 0; i < members.length; ++i)
             if (members[i].path === path) return members[i]
         return null
+    }
+    function evidenceImageName(imageId) {
+        for (var i = 0; i < members.length; ++i)
+            if (members[i].imageId === imageId) return members[i].path
+        return qsTr("Image %1").arg(imageId)
     }
     function resetScope() {
         var saved = root.duplicateSettings.scopePaths
@@ -83,6 +98,7 @@ Item {
         options.likely = likelyCheck.checked
         options.visual = visualCheck.checked
         options.visualPrecision = visualPrecisionKeys[precision.currentIndex]
+        options.nearestNeighbors = neighborSpinBox.value
         options.retentionDays = [7, 30, 90, 0][retention.currentIndex]
         options.preferredFolder = preferred.currentIndex > 0 ? folders[preferred.currentIndex - 1].path : ""
         appSettings.setDuplicateSettings(JSON.stringify(options))
@@ -165,6 +181,10 @@ Item {
         function onSelectedGroupChanged() {
             var row = root.duplicateController.model.rowOf(root.details.key || "")
             if (row >= 0) groups.positionViewAtIndex(row, ListView.Contain)
+            if (root.details.compared) {
+                root.comparedPath = root.details.compared
+                return
+            }
             if (root.comparedPath !== root.details.reference && root.memberForPath(root.comparedPath))
                 return
             root.comparedPath = ""
@@ -340,7 +360,7 @@ Item {
                     }
                     Button {
                         objectName: "duplicateResetReview"
-                        text: qsTr("Reset review…")
+                        text: qsTr("Reset review")
                         enabled: !root.duplicateController.busy
                         ToolTip.visible: hovered
                         ToolTip.delay: 500
@@ -349,7 +369,7 @@ Item {
                     }
                     Button {
                         objectName: "duplicateApplyButton"
-                        text: qsTr("Apply reviewed…")
+                        text: qsTr("Apply reviewed")
                         enabled: !root.duplicateController.busy
                         onClicked: {
                             var preview = root.duplicateController.applyPreview()
@@ -385,6 +405,21 @@ Item {
                             model: root.visualPrecisionLabels
                             currentIndex: Math.max(0, root.visualPrecisionKeys.indexOf(root.duplicateSettings.visualPrecision))
                             enabled: visualCheck.checked
+                        }
+                        Label { text: qsTr("Nearest-neighbor candidates") }
+                        SpinBox {
+                            id: neighborSpinBox
+                            objectName: "duplicateNearestNeighbors"
+                            from: 1
+                            to: 1000
+                            value: root.duplicateSettings.nearestNeighbors
+                            enabled: visualCheck.checked && !root.duplicateController.busy
+                        }
+                        Label {
+                            Layout.fillWidth: true
+                            visible: visualCheck.checked
+                            wrapMode: Text.Wrap
+                            text: qsTr("Distinct candidate images per query image considered before applying the similarity threshold.")
                         }
                     }
                     Flow {
@@ -458,8 +493,10 @@ Item {
                         Layout.leftMargin: 4
                         visible: groupModel.totalCount > 0
                         text: groupModel.visibleCount === groupModel.totalCount
-                              ? qsTr("%1 groups").arg(Number(groupModel.totalCount).toLocaleString(Qt.locale(), "f", 0))
-                              : qsTr("%1 of %2 groups")
+                              ? qsTr("Exact groups: %1 · Similar groups: %2")
+                                    .arg(Number(groupModel.exactCount).toLocaleString(Qt.locale(), "f", 0))
+                                    .arg(Number(groupModel.familyCount).toLocaleString(Qt.locale(), "f", 0))
+                              : qsTr("%1 of %2 review items")
                                     .arg(Number(groupModel.visibleCount).toLocaleString(Qt.locale(), "f", 0))
                                     .arg(Number(groupModel.totalCount).toLocaleString(Qt.locale(), "f", 0))
                         font.pixelSize: 11
@@ -486,10 +523,14 @@ Item {
                             required property string referenceDate
                             required property string referenceDimensions
                             required property real referenceSize
+                            required property bool isFamily
+                            required property int matchCount
+                            required property int pendingCount
+                            required property int staleCount
                             objectName: "duplicateGroup-" + groupKey
                             width: groups.width
                             height: Math.max(150, groupContent.implicitHeight + 20)
-                            highlighted: root.details.key === groupKey
+                            highlighted: root.details.key === groupKey || root.family.key === groupKey
                             background: Rectangle {
                                 anchors { fill: parent; margins: 3 }
                                 radius: 7
@@ -537,8 +578,11 @@ Item {
                                     Label {
                                         objectName: "duplicateGroupText"
                                         Layout.fillWidth: true
-                                        text: root.matchText(groupCard.matchType) + " · " + groupCard.fileCount + "\n"
-                                              + (groupCard.stale ? qsTr("Changed — rescan") : root.reviewStatusText(groupCard.reviewStatus))
+                                        text: groupCard.isFamily
+                                              ? qsTr("Group: %1 files").arg(groupCard.fileCount)
+                                                + "\n" + (groupCard.stale ? qsTr("Changed — rescan") : root.reviewStatusText(groupCard.reviewStatus))
+                                              : root.matchText(groupCard.matchType) + " · " + groupCard.fileCount + "\n"
+                                                + (groupCard.stale ? qsTr("Changed — rescan") : root.reviewStatusText(groupCard.reviewStatus))
                                         wrapMode: Text.Wrap
                                         Layout.preferredHeight: contentHeight
                                         Layout.minimumHeight: contentHeight
@@ -566,7 +610,7 @@ Item {
                                     Item { Layout.fillHeight: true }
                                 }
                             }
-                            onClicked: root.duplicateController.selectGroup(groupKey)
+                            onClicked: root.duplicateController.selectFamily(groupKey)
                         }
                     }
                 }
@@ -593,7 +637,7 @@ Item {
                                 Layout.fillWidth: true
                                 visible: root.members.length > 0
                                 text: root.matchText(root.details.type) + " · "
-                                      + qsTr("%1 files").arg(root.members.length) + " · "
+                                      + qsTr("%1 files").arg(root.family.fileCount || root.members.length) + " · "
                                       + root.reviewStatusText(root.details.status || "")
                                 opacity: 0.7
                                 elide: Text.ElideRight
@@ -612,6 +656,37 @@ Item {
                                                                       root.referencePreview.panCenterY())
                             }
                         }
+                    }
+                    Label {
+                        objectName: "duplicatePairEvidence"
+                        visible: !!root.details.evidence || root.details.type === "visual"
+                        Layout.fillWidth: true
+                        wrapMode: Text.WrapAnywhere
+                        font.pixelSize: 11
+                        text: root.details.evidence
+                              ? qsTr("AI similarity: %1; distance: %2\n%3: %4 / %5: %6\nProfile: %7; revision: %8")
+                                    .arg((1 - root.details.evidence.distance).toFixed(4))
+                                    .arg(Number(root.details.evidence.distance).toFixed(4))
+                                    .arg(root.evidenceImageName(root.details.evidence.first_image_id))
+                                    .arg(root.details.evidence.first_view)
+                                    .arg(root.evidenceImageName(root.details.evidence.second_image_id))
+                                    .arg(root.details.evidence.second_view)
+                                    .arg(root.details.evidence.profile)
+                                    .arg(root.details.evidence.revision)
+                              : qsTr("No saved AI score for this comparison.")
+                    }
+                    Label {
+                        objectName: "duplicateScanEvidence"
+                        visible: !!root.details.evidence && !!root.details.scanMetadata
+                        Layout.fillWidth: true
+                        wrapMode: Text.Wrap
+                        font.pixelSize: 11
+                        text: root.details.scanMetadata
+                              ? qsTr("Scan settings: %1 neighbors; minimum similarity %2; probe fraction %3.")
+                                    .arg(root.details.scanMetadata.nearest_neighbors)
+                                    .arg(root.details.scanMetadata.minimum_similarity)
+                                    .arg(root.details.scanMetadata.nprobe)
+                              : ""
                     }
                     Label {
                         visible: root.details.stale || false
@@ -665,6 +740,81 @@ Item {
                             delegate: comparisonPane
                         }
                     }
+                    Label {
+                        objectName: "duplicateFamilySummary"
+                        visible: !!root.family.key
+                        Layout.fillWidth: true
+                        wrapMode: Text.Wrap
+                        text: qsTr("Group: %1 files").arg(root.family.fileCount || 0)
+                    }
+                    Label {
+                        objectName: "duplicateFamilyWarning"
+                        visible: !!root.family.key
+                        Layout.fillWidth: true
+                        wrapMode: Text.Wrap
+                        font.pixelSize: 11
+                        opacity: 0.7
+                        text: qsTr("The reference is kept. For each other image, choose Keep or Move to bin. Nothing moves until Apply reviewed.")
+                    }
+                    RowLayout {
+                        visible: !!root.family.key
+                        Layout.fillWidth: true
+                        Label { text: qsTr("Files:"); font.bold: true }
+                        ListView {
+                            objectName: "duplicateFamilyFiles"
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: 94
+                            orientation: ListView.Horizontal
+                            spacing: 4
+                            clip: true
+                            model: root.family.files || []
+                            ScrollBar.horizontal: ScrollBar {}
+                            delegate: ItemDelegate {
+                                id: familyFile
+                                required property var modelData
+                                required property int index
+                                objectName: "duplicateFamilyFile-" + index
+                                width: 100
+                                height: 88
+                                highlighted: root.comparedPath === modelData.path
+                                enabled: modelData.path !== root.details.reference
+                                onClicked: root.duplicateController.selectComparedFile(modelData.path)
+                                ToolTip.text: modelData.path
+                                ToolTip.visible: hovered
+                                contentItem: ColumnLayout {
+                                    Image {
+                                        Layout.fillWidth: true
+                                        Layout.fillHeight: true
+                                        source: root.previewUrl(familyFile.modelData.path)
+                                        sourceSize.width: 96
+                                        sourceSize.height: 64
+                                        fillMode: Image.PreserveAspectFit
+                                        asynchronous: true
+                                    }
+                                    Label {
+                                        Layout.fillWidth: true
+                                        text: familyFile.modelData.filename
+                                        font.pixelSize: 10
+                                        elide: Text.ElideMiddle
+                                    }
+                                    Label {
+                                        Layout.fillWidth: true
+                                        text: root.details.reference === familyFile.modelData.path
+                                              ? qsTr("Reference · kept")
+                                              : root.choiceText(familyFile.modelData.choice)
+                                        font.pixelSize: 10
+                                        elide: Text.ElideRight
+                                    }
+                                }
+                            }
+                        }
+                        Button {
+                            objectName: "duplicateMoreFamilyFiles"
+                            visible: root.family.filesMore || false
+                            text: qsTr("More files")
+                            onClicked: root.duplicateController.loadMoreFamilyFiles()
+                        }
+                    }
                     ListView {
                         objectName: "duplicateMemberStrip"
                         visible: root.members.length > 2
@@ -683,7 +833,7 @@ Item {
                             height: 80
                             padding: 4
                             enabled: modelData.path !== root.details.reference
-                            onClicked: root.comparedPath = modelData.path
+                            onClicked: root.duplicateController.selectComparedFile(modelData.path)
                             ToolTip.text: modelData.path
                             ToolTip.visible: hovered
                             ToolTip.delay: 600
@@ -768,7 +918,9 @@ Item {
             required property var modelData
             readonly property var member: modelData.member
             readonly property int side: modelData.side
-            readonly property bool canDecide: !!member && !root.details.stale && !root.duplicateController.busy
+            readonly property bool canDecide: !!member && !root.details.stale
+                                             && !(root.family.staleCount > 0)
+                                             && !root.duplicateController.busy
             Layout.fillWidth: true
             Layout.preferredWidth: 1
             Layout.alignment: Qt.AlignTop
@@ -819,14 +971,16 @@ Item {
                 WrappingButton {
                     id: keepButton
                     objectName: "duplicateKeep-" + pane.side
+                    visible: pane.side !== 0
                     maxContentWidth: paneActions.width - leftPadding - rightPadding
                     text: qsTr("Keep")
                     highlighted: !!pane.member && pane.member.choice === "keep"
-                    enabled: pane.canDecide
+                    enabled: pane.canDecide && pane.side !== 0
                     onClicked: root.duplicateController.setChoice(pane.member.path, "keep")
                 }
                 WrappingButton {
                     objectName: "duplicateBin-" + pane.side
+                    visible: pane.side !== 0
                     maxContentWidth: Math.max(keepButton.width, paneActions.width - keepButton.width - paneActions.spacing)
                                      - leftPadding - rightPadding
                     text: qsTr("Move to bin")
@@ -843,7 +997,7 @@ Item {
                         id: referencePill
                         objectName: "duplicateReferencePill"
                         anchors.verticalCenter: parent.verticalCenter
-                        text: qsTr("Reference")
+                        text: qsTr("Reference · kept")
                         font.pixelSize: 12
                         color: Material.accentColor
                         leftPadding: 10
@@ -866,16 +1020,16 @@ Item {
                 }
                 Button {
                     objectName: "duplicateKeepAll"
-                    visible: pane.side === 0 && root.members.length > 2
+                    visible: pane.side === 0 && (root.family.fileCount || root.members.length) > 2
                     text: qsTr("Keep all")
                     enabled: pane.canDecide
                     onClicked: root.duplicateController.keepAll()
                 }
                 Button {
-                    objectName: "duplicatePinReference"
+                    objectName: pane.side === 1 ? "duplicatePinReference" : ""
                     visible: pane.side !== 0
                     flat: true
-                    text: qsTr("Pin reference")
+                    text: qsTr("Use as reference")
                     enabled: pane.canDecide
                     onClicked: root.duplicateController.pinReference(pane.member.path)
                 }

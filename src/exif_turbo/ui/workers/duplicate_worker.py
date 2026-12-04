@@ -10,7 +10,7 @@ from pathlib import Path
 
 from PySide6.QtCore import QThread, Signal
 
-from ...data.ai_search_session import AiSearchSession
+from ...data.ai_vec1_repository import AiVec1Repository
 from ...data.ai_vector_backend import AiVectorBackend
 from ...data.duplicate_review_repository import DuplicateReviewRepository
 from ...data.image_index_repository import ImageIndexRepository
@@ -22,6 +22,7 @@ from ...indexing.duplicate_scan import DuplicateScanResult, DuplicateScanService
 from ...indexing.recycle_bin_storage import RecycleBinStorage
 from ...utils.media_cache_cleanup import remove_media_caches
 from ...utils.preview_cache import CachedPreviewReader
+from ...utils.vec1_extension import bundled_vec1_extension
 
 _log = logging.getLogger(__name__)
 
@@ -62,6 +63,7 @@ class DuplicateScanWorker(QThread):
         set_ids: list[int] | None = None,
         exact: bool = True, likely: bool = True, maximum_distance: int = 8,
         visual: bool = False, minimum_similarity: float = 0.9,
+        nearest_neighbors: int = 5,
         preferred_folder: str = "",
         reload_scan_id: str | None = None,
         cache_dir: Path | None = None,
@@ -77,6 +79,7 @@ class DuplicateScanWorker(QThread):
         self._maximum_distance = maximum_distance
         self._visual = visual
         self._minimum_similarity = minimum_similarity
+        self._nearest_neighbors = nearest_neighbors
         self._preferred_folder = preferred_folder
         self._reload_scan_id = reload_scan_id
         self._cancel = threading.Event()
@@ -87,7 +90,7 @@ class DuplicateScanWorker(QThread):
     def run(self) -> None:
         images: ImageIndexRepository | None = None
         folders: IndexedFolderRepository | None = None
-        session: AiSearchSession | None = None
+        backend: AiVec1Repository | None = None
         progress = ProgressThrottle(self.progress.emit)
         progress("reload" if self._reload_scan_id is not None else "prepare", 0, 0)
         try:
@@ -112,21 +115,17 @@ class DuplicateScanWorker(QThread):
                     exact=self._exact, likely=self._likely,
                     maximum_distance=self._maximum_distance, visual_backend=backend,
                     minimum_similarity=self._minimum_similarity,
+                    nearest_neighbors=self._nearest_neighbors,
                     preferred_folder=self._preferred_folder,
                     cancel_check=self._cancel.is_set,
                     on_progress=progress, on_group=self.group_ready.emit,
                 )
 
             if self._visual:
-                session = AiSearchSession(self._db_path)
-                result = None
-                try:
-                    with session.repository(self._key) as backend:
-                        result = scan(backend)
-                except Exception:
-                    if result is not None:
-                        reviews.invalidate_scan(result.scan_id)
-                    raise
+                backend = AiVec1Repository(
+                    self._db_path, self._key, bundled_vec1_extension(),
+                )
+                result = scan(backend)
             else:
                 result = scan(None)
             self.result_ready.emit(result)
@@ -134,8 +133,8 @@ class DuplicateScanWorker(QThread):
             _log.exception("Duplicate scan failed")
             self.failed.emit(f"{type(exc).__name__}: {exc}")
         finally:
-            if session is not None:
-                session.close()
+            if backend is not None:
+                backend.close()
             if folders is not None:
                 folders.close()
             if images is not None:

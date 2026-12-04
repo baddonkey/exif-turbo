@@ -2,12 +2,15 @@ from __future__ import annotations
 
 import json
 import os
+from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
+import numpy as np
 from PIL import Image
 
 from exif_turbo.data.duplicate_review_repository import DuplicateReviewRepository, SavedReviewGroup
+from exif_turbo.data.ai_vec1_repository import AiVec1IndexError, AiVec1Repository
 from exif_turbo.data.image_index_repository import ImageIndexRepository
 from exif_turbo.data.indexed_folder_repository import IndexedFolderRepository
 from exif_turbo.indexing.duplicate_scan import DuplicateScanService
@@ -15,7 +18,141 @@ from exif_turbo.indexing import duplicate_scan
 from exif_turbo.indexing.exact_duplicates import FileIdentity
 from exif_turbo.indexing.exact_duplicates import fingerprint_file
 from exif_turbo.indexing.perceptual_hash import PERCEPTUAL_HASH_VERSION, PerceptualHash, perceptual_hash
+from exif_turbo.models.ai_model_profile import DEFAULT_AI_MODEL_PROFILE
 from exif_turbo.utils.preview_cache import CachedPreviewReader, preview_cache_name_from_stamp, preview_dir
+
+
+@pytest.fixture
+def native_visual_library(tmp_path: Path) -> Iterator[
+    tuple[Path, list[Path], AiVec1Repository, DuplicateReviewRepository, DuplicateScanService]
+]:
+    extension = os.environ.get("EXIF_TURBO_VEC1_EXTENSION")
+    if not extension:
+        pytest.skip("EXIF_TURBO_VEC1_EXTENSION is not configured")
+    db_path = tmp_path / "index.db"
+    images = ImageIndexRepository(db_path, key="duplicates-test-password")
+    folders = IndexedFolderRepository(db_path, key="duplicates-test-password")
+    folder = folders.add(str(tmp_path))
+    paths = [tmp_path / f"{name}.jpg" for name in "abc"]
+    for path in paths:
+        path.write_bytes(path.stem.encode())
+        images.upsert_image(str(path), path.name, 0, 1, {}, "", folder_id=folder.id)
+    backend = AiVec1Repository(db_path, "duplicates-test-password", Path(extension))
+    backend.load()
+    vectors = np.zeros((3, DEFAULT_AI_MODEL_PROFILE.dimension), dtype=np.float32)
+    angles = np.deg2rad([0, 20, 40])
+    vectors[:, 0], vectors[:, 1] = np.cos(angles), np.sin(angles)
+    backend.add_images(vectors, [str(path) for path in paths])
+    reviews = DuplicateReviewRepository(images)
+    try:
+        yield db_path, paths, backend, reviews, DuplicateScanService(images, folders, reviews)
+    finally:
+        backend.close()
+        folders.close()
+        images.close()
+
+
+def test_visual_scan_chain_persists_unique_edges_and_flags_representative_mismatch(
+    native_visual_library: tuple[
+        Path, list[Path], AiVec1Repository, DuplicateReviewRepository, DuplicateScanService
+    ],
+) -> None:
+    # Arrange
+    _db, paths, backend, reviews, service = native_visual_library
+
+    # Act
+    result = service.scan(
+        exact=False, likely=False, visual_backend=backend, nearest_neighbors=1,
+        minimum_similarity=0.90,
+    )
+    restored = service.reload(result.scan_id)
+    cluster = result.groups[0].cluster_id
+
+    # Assert
+    assert len(result.groups) == len(restored.groups) == 2
+    assert all(group.evidence is not None for group in restored.groups)
+    assert len({group.cluster_id for group in restored.groups}) == 1
+    assert cluster is not None
+    summary = reviews.cluster_summary(result.scan_id, cluster)
+    assert summary.representative == str(paths[0])
+    assert (summary.failed, summary.unknown, summary.total) == (1, 0, 3)
+    assert {audit.path: audit.status for audit in reviews.representative_audits(
+        result.scan_id, cluster, [str(path) for path in paths],
+    )} == {str(paths[0]): "pass", str(paths[1]): "pass", str(paths[2]): "fail"}
+    assert all(set(group.review.choices.values()) == {"undecided"} for group in result.groups)
+    metadata = reviews.scan_metadata(result.scan_id)
+    assert metadata is not None and metadata["nearest_neighbors"] == 1
+    assert metadata["algorithm"] == "tiny-exact-v1"
+
+
+def test_visual_scan_adjacent_similarity_levels_change_acceptance_not_candidate_budget(
+    native_visual_library: tuple[
+        Path, list[Path], AiVec1Repository, DuplicateReviewRepository, DuplicateScanService
+    ],
+) -> None:
+    # Arrange
+    _db, _paths, backend, reviews, service = native_visual_library
+
+    # Act
+    lower = service.scan(
+        exact=False, likely=False, visual_backend=backend, minimum_similarity=0.92,
+    )
+    higher = service.scan(
+        exact=False, likely=False, visual_backend=backend, minimum_similarity=0.94,
+    )
+
+    # Assert
+    assert len(lower.groups) == 2 and not higher.groups
+    lower_meta, higher_meta = reviews.scan_metadata(lower.scan_id), reviews.scan_metadata(higher.scan_id)
+    assert lower_meta is not None and higher_meta is not None
+    assert lower_meta["candidate_images"] == higher_meta["candidate_images"]
+
+
+def test_visual_scan_cancellation_preserves_edges_and_unknown_audits(
+    native_visual_library: tuple[
+        Path, list[Path], AiVec1Repository, DuplicateReviewRepository, DuplicateScanService
+    ],
+) -> None:
+    # Arrange
+    _db, _paths, backend, reviews, service = native_visual_library
+    published: list[SavedReviewGroup] = []
+
+    # Act
+    result = service.scan(
+        exact=False, likely=False, visual_backend=backend, on_group=published.append,
+        cancel_check=lambda: bool(published),
+    )
+
+    # Assert
+    assert result.canceled and len(result.groups) == 1
+    assert result.groups[0].evidence is not None
+    cluster = result.groups[0].cluster_id
+    assert cluster is not None
+    assert reviews.cluster_summary(result.scan_id, cluster).unknown == 2
+    assert reviews.get_scan(result.scan_id).state == "canceled"
+
+
+def test_visual_scan_generation_change_fails_and_reload_blocks_decisions(
+    native_visual_library: tuple[
+        Path, list[Path], AiVec1Repository, DuplicateReviewRepository, DuplicateScanService
+    ],
+) -> None:
+    # Arrange
+    _db, paths, backend, reviews, service = native_visual_library
+
+    def change_index(_group: SavedReviewGroup) -> None:
+        backend.delete_images({str(paths[-1])})
+
+    # Act / Assert
+    with pytest.raises(AiVec1IndexError, match="changed during duplicate search"):
+        service.scan(
+            exact=False, likely=False, visual_backend=backend, on_group=change_index,
+        )
+    scan = reviews.latest_saved_scan()
+    assert scan is not None and scan.state == "failed"
+    reloaded = service.reload(scan.scan_id)
+    assert reloaded.groups and all(group.stale for group in reloaded.groups)
+    assert "failed" in reloaded.issues[0].message
 
 
 def test_scan_selected_folders_compares_across_scope_and_persists_groups(tmp_path: Path) -> None:

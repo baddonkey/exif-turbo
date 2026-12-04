@@ -46,13 +46,19 @@ ApplicationWindow {
     // Guarded: settingsModel becomes null while the app shuts down.
     readonly property var duplicateSettings: settingsModel
         ? JSON.parse(settingsModel.duplicateSettingsJson)
-        : ({ scopeMode: "folders", scopePaths: [], scopeSets: [], exact: true, likely: true, visual: false, visualPrecision: "close", preferredFolder: "", retentionDays: 30 })
+        : ({ scopeMode: "folders", scopePaths: [], scopeSets: [], exact: true, likely: true, visual: false, visualPrecision: "close", preferredFolder: "", retentionDays: 30, nearestNeighbors: 5 })
     readonly property string duplicateSettingsError: settingsModel ? settingsModel.duplicateSettingsError : ""
     // Strictest first; keys must match VISUAL_PRECISION_SIMILARITY in duplicate_settings.py.
-    readonly property var visualPrecisionKeys: ["identical", "strict", "close", "broad", "loose"]
+    readonly property var visualPrecisionKeys: [
+        "ultra_strict", "extra_strict", "identical", "very_strict", "strict",
+        "moderately_strict", "close", "moderately_broad", "broad", "loose"
+    ]
     readonly property var visualPrecisionLabels: [
-        qsTr("Nearly identical"), qsTr("Very close match"), qsTr("Close match"),
-        qsTr("Broader match"), qsTr("Loose match")
+        qsTr("Nearly identical (0.99)"), qsTr("Extremely close match (0.98)"),
+        qsTr("Nearly identical (0.97)"), qsTr("Very close match (0.96)"),
+        qsTr("Very close match (0.94)"), qsTr("Close match (0.92)"),
+        qsTr("Close match (0.90)"), qsTr("Broader match (0.85)"),
+        qsTr("Broader match (0.80)"), qsTr("Loose match (0.70)")
     ]
     function _setDuplicateSetting(name, value) {
         var options = JSON.parse(settingsModel.duplicateSettingsJson)
@@ -1475,11 +1481,18 @@ ApplicationWindow {
                     }
                     Label {
                         objectName: "duplicateProgressGroups"
+                        Layout.fillWidth: true
                         Layout.alignment: Qt.AlignHCenter
                         visible: !!root._duplicates && root._duplicates.progressStep > 0
                         text: root._duplicates
-                            ? qsTr("Duplicate groups found so far: %1").arg(root._formatCount(root._duplicates.groupsFound))
+                            ? qsTr("Matches: %1 · Similar groups: %2\nExact groups: %3 · Unique files: %4 (provisional)")
+                                .arg(root._formatCount(root._duplicates.model.matchCount))
+                                .arg(root._formatCount(root._duplicates.model.familyCount))
+                                .arg(root._formatCount(root._duplicates.model.exactCount))
+                                .arg(root._formatCount(root._duplicates.model.matchedFileCount))
                             : ""
+                        wrapMode: Text.Wrap
+                        horizontalAlignment: Text.AlignHCenter
                         font.pixelSize: 12
                         opacity: 0.7
                     }
@@ -1513,9 +1526,11 @@ ApplicationWindow {
         case "reload": return qsTr("Loading previous results…")
         case "sizes": return qsTr("Checking file sizes…")
         case "visual_prepare": return qsTr("Loading AI image vectors…")
+        case "visual_training": return qsTr("Training the visual index…")
         case "exact": return qsTr("Finding identical files…")
         case "likely": return qsTr("Comparing similar images…")
         case "visual": return qsTr("Comparing images with local AI…")
+        case "visual_audit": return qsTr("Checking similar images…")
         case "": return qsTr("Working…")
         default: return stage
         }
@@ -4313,6 +4328,32 @@ ApplicationWindow {
                             model: root.visualPrecisionLabels
                             currentIndex: Math.max(0, root.visualPrecisionKeys.indexOf(root.duplicateSettings.visualPrecision))
                             onActivated: root._setDuplicateSetting("visualPrecision", root.visualPrecisionKeys[currentIndex])
+                        }
+                    }
+                    Flow {
+                        objectName: "duplicateNeighborSettings"
+                        Layout.fillWidth: true
+                        Layout.bottomMargin: 12
+                        spacing: 6
+                        Label { text: qsTr("Nearest-neighbor candidates") }
+                        SpinBox {
+                            id: duplicateNeighborSpinBox
+                            objectName: "settingsDuplicateNearestNeighbors"
+                            from: 1
+                            to: 1000
+                            value: root.duplicateSettings.nearestNeighbors
+                            enabled: root.duplicateSettings.visual
+                                && !root._duplicatesBusy
+                            onValueModified: {
+                                root._setDuplicateSetting("nearestNeighbors", value)
+                                value = Qt.binding(function() { return root.duplicateSettings.nearestNeighbors })
+                            }
+                        }
+                        Label {
+                            Layout.fillWidth: true
+                            visible: root.duplicateSettings.visual
+                            wrapMode: Text.Wrap
+                            text: qsTr("Distinct candidate images per query image considered before applying the similarity threshold.")
                         }
                     }
                     Flow {

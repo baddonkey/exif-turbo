@@ -1098,15 +1098,37 @@ Choose which detection methods to use:
   (see **Build Previews**), Likely matching reads the preview instead of decoding
   the full original, which makes the first scan of a large library much faster.
 - **Visual (local AI)** compares stored AI image vectors. Enable local AI
-  indexing first. Choose how strict the match must be (minimum AI similarity):
-  **Nearly identical** (0.97), **Very close match** (0.94), **Close match**
-  (0.90, the default), **Broader match** (0.80) or **Loose match** (0.70).
-  Stricter levels find fewer, more certain pairs; looser levels also find
-  edited, cropped or re-shot versions but report more false matches. Visual scanning
-  excludes video files and reports how much of the selected still-image scope
-  has stored AI vectors. The similarity thresholds are experimental and have
-  not been calibrated against a representative photo library. Visual matching
-  compares indexed images pairwise and can be slow for large libraries.
+  indexing first. Visual scanning excludes videos and reports how much of the
+  selected still-image scope has stored AI vectors. Choose a minimum similarity:
+
+  | Precision level | Minimum similarity |
+  |----------|----:|
+  | Nearly identical | 0.99 |
+  | Extremely close match | 0.98 |
+  | Nearly identical | 0.97 |
+  | Very close match | 0.96 |
+  | Very close match | 0.94 |
+  | Close match | 0.92 |
+  | Close match (default) | 0.90 |
+  | Broader match | 0.85 |
+  | Broader match | 0.80 |
+  | Loose match | 0.70 |
+
+  The number is a similarity cutoff, **not a probability**. Higher cutoffs are
+  stricter; lower cutoffs may include more edits or crops but also unrelated
+  images. These levels are experimental and not calibrated against a
+  representative photo library.
+
+  **Nearest-neighbor candidates** sets how many distinct candidate images to
+  consider per image before applying the cutoff. Choose a whole number from
+  1 to 1,000; the default is 5. A match can also be found when the other image
+  is searched, so an image can have more than that many matches, and groups
+  have no size cap. Candidate search is approximate and can miss matches.
+  A low candidate count can omit strong matches in large groups; increase it
+  when finding more matches matters.
+  The AI index is trained automatically in the background when needed; you can
+  cancel the scan during training. Only a whole index with fewer than 128
+  vectors uses an exact search instead.
 
 The methods can be used together. A pair already found by Exact is not repeated
 under the other methods. Duplicate-like results are not proof that two files
@@ -1117,11 +1139,12 @@ versions can be flagged or missed.
 
 The toolbar at the top holds the scope selection (**Folders** or **Sets**),
 **Scan selected folders** or **Scan selected sets**, **Refresh**,
-**Reset review…**, **Apply reviewed…** and **Open Recycle Bin**. Below it, the
+**Reset review**, **Apply reviewed** and **Open Recycle Bin**. Below it, the
 scan options are always shown: the detection methods, the visual precision,
+**Nearest-neighbor candidates**,
 **Retention**, the preferred exact keeper and **Save scope as default**. The
-result list is on the left; the selected group's two images are compared side
-by side on the right.
+result list is on the left; the selected match's images are compared side by
+side on the right.
 
 1. Choose whether to scan by **Folders** or by **Sets**, select one or more
    folders or sets, then click **Scan selected folders** or
@@ -1130,35 +1153,45 @@ by side on the right.
    show a busy cursor; if the scan takes longer than 3 seconds, a progress
    window shows the current step (for example *Step 2 of 3 — Comparing similar
    images…*), how many files have been processed, the elapsed time, an
-   estimate of the time left in the current step, the number of duplicate
-   groups found so far, and a **Cancel** button. Before matching starts, the
-   window shows preparation steps such as *Checking file sizes…* or *Loading AI
-   image vectors…*.
+   estimate of the time left in the current step when available, and a **Cancel**
+   button. During detection, it also shows the non-exact matches, similar groups,
+   exact groups and unique files found so far. These counts are provisional:
+   newly found matches can join groups, so the group count can decrease.
+   Before matching starts, the window shows preparation steps such as *Checking
+   file sizes…* or *Loading AI image vectors…*. Canceling keeps matches already
+   accepted. If the AI index
+   changes during a Visual scan, the scan fails instead of using mixed index
+   versions; scan again after indexing finishes.
 3. Filter the results above the list by match type or **Pending only**. The
-   line below the filters shows how many groups are listed (for example
-   *120 of 3,400 groups* while a filter is active). Large result lists load
-   more groups automatically as you scroll down.
-4. Select a group and compare the images. The left image is the reference,
-   marked by the **Reference** pill next to its buttons; click **Pin reference**
-   next to the right image's buttons to make it the reference instead.
-5. Choose **Keep** or **Move to bin** under each image. Each choice applies
-   only to that image, so in a larger group you can, for example, move the
-   reference and another copy to the bin and keep a third file. At least one
-   file in a group must be kept. Members you have not decided on stay
-   undecided.
-6. **Skip**, next to the **Reference** pill, marks the group as skipped. When a
-   group has more than two files, a strip of thumbnails below the images
-   chooses which member is compared with the reference, and **Keep all**, next
-   to **Skip**, keeps every member.
-7. As soon as a group is decided (every file has a choice, or you click
-   **Skip** or **Keep all**), the next group in the list is selected
-   automatically. Changing a choice in a group that is already decided keeps
-   it selected.
+   line below the filters shows how many exact and similar groups are listed.
+   Large result lists load more cards automatically as you scroll down.
+4. Select a group. The image on the left is the **Reference** and is always
+   kept. It stays on the left while you compare the other images.
+5. Select another image from the thumbnails below the comparison. Click
+   **Keep** or **Move to bin** under that image. Each choice affects only that
+   file, not the other files in the group. The next undecided image is shown
+   automatically when available.
+6. To use a different reference, show that image on the right and click
+   **Use as reference**. The new reference is kept. The previous reference
+   remains kept unless you explicitly select it and choose **Move to bin**.
+7. **Keep all** keeps every file in the group; **Skip** leaves the group out of
+   removal. Completing, keeping all, or skipping a group selects the next
+   eligible group when available.
+8. **Nothing has moved yet.** Click **Apply reviewed**, check the complete
+   list of paths to move and the files being kept, then confirm. Canceling the
+   confirmation leaves all files in place.
 
-To start over, click **Reset review…** and confirm. Every group in the current
+**Example: three images, keep one.** With A as the reference, compare B and
+choose **Move to bin**, then compare C and choose **Move to bin**. A stays kept
+throughout. If C is worth keeping too, choose **Keep** for C instead. There is
+no additional group-wide removal action. Confirm only if the selected files
+really are unwanted copies; different document pages should usually be kept.
+
+To start over, click **Reset review** and confirm. Every group in the current
 review returns to pending: all **Keep**, **Move to bin**, **Keep all** and
 **Skip** decisions are cleared and pinned references revert to the suggested
-reference. No files are moved or deleted.
+reference. The reference is still shown as kept; the other images become
+undecided. No files are moved or deleted.
 
 The scope selection is independent of Search. The **Folders** / **Sets**
 choice is shown when the database has image sets; without sets, scans always
@@ -1170,9 +1203,32 @@ Choose **Save scope as default** to reuse the scope choice and selection when
 the app next opens. Scanning with a different selection does not
 change the default.
 
-Each result card shows a representative thumbnail, filename and path, match
-type, file count and review status. The date, dimensions and file size also
-appear when available. Select a card to compare its members.
+Exact groups remain separate. Likely (perceptual) and Visual (local AI)
+matches that share files are combined into one group. Every image in that
+group is compared against the same kept reference, even if the scan did not
+record a direct match between those two particular files. Original match
+scores are preserved and are shown only for the actual comparison they describe.
+Older pair-by-pair decisions must be reviewed in this grouped workflow;
+they are not automatically applied. Previously replaced decisions are never
+reactivated when a later scan changes a group's membership.
+
+Each card shows a representative thumbnail, filename and path; date, dimensions
+and file size also appear when available. Exact cards show the file count and
+review status. Similar-group cards also show their file count and review status.
+The match-type and pending filters limit which cards are listed, not which
+files belong to a group.
+
+Group thumbnails remain below the side-by-side comparison. Click a thumbnail
+to compare that image with the reference. Use **More files** when shown to
+load another page. Each thumbnail shows its own choice.
+
+> **Similar-looking images are not necessarily duplicates.** Check each image
+> before choosing **Move to bin**, especially scanned documents with different
+> pages.
+
+For a selected AI match, the evidence shows its exact similarity score, the
+image views that produced it, and the AI model profile and index revision.
+Evidence may be unavailable for older reviews or while it is pending.
 
 The reference and comparison previews use the same controls as Search: **Ctrl +
 scroll wheel** or a pinch to zoom, drag to pan, and double-click or double-tap
@@ -1187,8 +1243,8 @@ its zoom to fit; when the previews are linked, both reset.
 Under each image are its file name, folder, dimensions, size, sidecar presence
 and sets.
 
-Every decision is saved immediately in the encrypted database; there is no
-separate save step. When you open the tab after unlocking, the latest review is
+Reference changes and individual choices are saved immediately in the encrypted
+database; there is no separate save step. When you open the tab after unlocking, the latest review is
 loaded automatically with your decisions. **Refresh** re-checks the files of
 that review against the disk and marks groups whose files have changed as stale.
 
@@ -1198,7 +1254,7 @@ it is reported and is not silently treated as an empty duplicate result.
 
 ### Applying the review
 
-Click **Apply reviewed…**, in the toolbar at the top, to open a confirmation summary listing each file
+Click **Apply reviewed**, in the toolbar at the top, to open a confirmation summary listing each file
 selected for removal, the group keepers, sidecar status, and byte count.
 Confirming moves only the **Move to bin** choices from completed reviews.
 Each applied group must have at least one keeper and no undecided choices;
@@ -1257,7 +1313,7 @@ changes the expected storage location and does not automatically migrate the bin
 The Recycle Bin uses the same layout as the Search tab: a list of entry
 cards on the left, a draggable vertical divider, and a large preview on the
 right. Each card shows a thumbnail, the filename, the original path, the
-source (**Duplicate review** for files binned by **Apply reviewed…**, or
+source (**Duplicate review** for files binned by **Apply reviewed**, or
 **Moved manually** for files binned by **Move Marked Images to Recycle Bin…**),
 removal time, expiry time (or
 **Until emptied manually**), file size, and any state/error. Search by

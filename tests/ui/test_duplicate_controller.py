@@ -9,15 +9,325 @@ import pytest
 from PySide6.QtCore import QObject
 from pytestqt.qtbot import QtBot
 
+from exif_turbo.data.duplicate_review_repository import (
+    DuplicateReviewRepository, ReviewFile, SavedReviewGroup,
+)
 from exif_turbo.data.image_index_repository import ImageIndexRepository
 from exif_turbo.data.indexed_folder_repository import IndexedFolderRepository
 from exif_turbo.data.recycle_bin_repository import RecycleBinRepository
 from exif_turbo.indexing.duplicate_apply import DuplicateApplyResult
 from exif_turbo.indexing.recycle_bin_storage import RecycleBinStorage
+from exif_turbo.models.duplicate_evidence import RepresentativeAudit, VisualPairEvidence
 from exif_turbo.ui.models.settings_model import SettingsModel
 from exif_turbo.ui.view_models import duplicate_controller
 from exif_turbo.ui.view_models.duplicate_controller import DuplicateController
 from exif_turbo.utils.thumb_cache import thumb_cache_name_from_stamp
+
+
+def test_duplicate_controller_kept_reference_resolves_chain_with_individual_choices(
+    tmp_path: Path, qtbot: QtBot,
+) -> None:
+    # Arrange
+    db_path = tmp_path / "index.db"
+    images = ImageIndexRepository(db_path, key="")
+    folders = IndexedFolderRepository(db_path, key="")
+    reviews = DuplicateReviewRepository(images)
+    members = []
+    for name in "abc":
+        path = tmp_path / f"{name}.jpg"
+        content = name.encode()
+        path.write_bytes(content)
+        images.upsert_image(str(path), path.name, 0, len(content), {}, "")
+        members.append(ReviewFile(str(path), hashlib.sha256(content).hexdigest(), None))
+    ab = reviews.get_or_create("visual", members[:2], members[0].path)
+    bc = reviews.get_or_create("likely", members[1:], members[1].path)
+    reviews.set_choice(ab.key, members[0].path, "keep")
+    reviews.set_choice(ab.key, members[1].path, "bin")
+    reviews.set_choice(bc.key, members[1].path, "keep")
+    reviews.set_choice(bc.key, members[2].path, "bin")
+    scan_id = reviews.start_scan("family-test")
+    for group in (ab, bc):
+        reviews.add_scan_group(scan_id, group.key)
+    reviews.save_visual_pair(
+        scan_id, ab.key, VisualPairEvidence(1, 2, 0.02, "crop", "full", "test-profile", 7),
+    )
+    reviews.save_scan_metadata(scan_id, {
+        "algorithm": "vec1-ann-v1", "nearest_neighbors": 5, "minimum_similarity": 0.90,
+        "nprobe": 0.08, "saturated_images": 2,
+    })
+    reviews.save_cluster(
+        scan_id, ab.key, members[0].path, [ab.key, bc.key],
+        [member.path for member in members],
+    )
+    reviews.save_representative_audit(
+        scan_id, ab.key, RepresentativeAudit(members[2].path, 0.3, "fail"),
+    )
+    reviews.finish_scan(scan_id, "canceled")
+    controller = DuplicateController(db_path, None, is_other_busy=lambda: False)
+    controller.attach(images, folders, "")
+    with qtbot.waitSignal(controller.operationCompleted, timeout=10000):
+        controller.loadLatest()
+    assert "Approximate AI scan" not in controller.report
+    assert "candidate budget" not in controller.report
+
+    # Act
+    controller.selectFamily(ab.key)
+    initial = json.loads(controller.selectedFamilyJson)
+    initial_pair = json.loads(controller.selectedGroupJson)
+    assert json.loads(controller.applyPreview()) == []
+    controller.setChoice(members[1].path, "bin")
+    next_comparison = json.loads(controller.selectedGroupJson)
+    controller.setChoice(members[2].path, "bin")
+    selected_after_review = json.loads(controller.selectedGroupJson)["key"]
+    preview_json = controller.applyPreview()
+    preview = json.loads(preview_json)
+    controller.selectComparedFile(members[2].path)
+    last_comparison = json.loads(controller.selectedGroupJson)
+    with qtbot.waitSignal(controller.operationCompleted, timeout=10000):
+        controller.loadLatest()
+    restored = json.loads(controller.selectedFamilyJson)
+    controller.model.setFilter("", True)
+    hidden_preview = json.loads(controller.applyPreview())
+    hidden_rows = controller.model.rowCount()
+    controller.model.setFilter("", False)
+    controller.selectFamily(ab.key)
+    controller.setChoice(members[2].path, "keep")
+    kept_extra_preview = json.loads(controller.applyPreview())
+    controller.pinReference(members[2].path)
+    controller.setChoice(members[0].path, "bin")
+    changed_preview = json.loads(controller.applyPreview())
+    errors: list[str] = []
+    controller.operationFailed.connect(errors.append)
+    controller.applyReviewed(preview_json)
+    assert errors and not controller.busy
+    assert all(Path(member.path).exists() for member in members)
+    controller.pinReference(members[0].path)
+    controller.setChoice(members[2].path, "bin")
+    with qtbot.waitSignal(controller.operationCompleted, timeout=10000) as applied:
+        controller.applyReviewed(controller.applyPreview())
+
+    # Assert
+    assert controller.model.familyCount == controller.model.rowCount() == 1
+    assert initial["fileCount"] == 3 and initial["pendingCount"] == 2
+    assert initial_pair["evidence"]["profile"] == "test-profile"
+    assert initial_pair["scanMetadata"]["nearest_neighbors"] == 5
+    assert next_comparison["reference"] == members[0].path
+    assert next_comparison["compared"] == members[2].path
+    assert next_comparison["evidence"] is None
+    assert selected_after_review == ab.key
+    assert {item["path"] for item in preview} == {member.path for member in members[1:]}
+    assert len({item["group"] for item in preview}) == 1
+    assert all(item["keepers"] == [members[0].path] for item in preview)
+    assert last_comparison["reference"] == members[0].path
+    assert [item["choice"] for item in last_comparison["members"]] == ["keep", "bin"]
+    assert reviews.get(ab.key).choices == {members[0].path: "keep", members[1].path: "bin"}
+    assert reviews.get(bc.key).choices == {members[1].path: "keep", members[2].path: "bin"}
+    assert restored["key"] == initial["key"]
+    assert restored["reference"] == members[0].path and restored["queuedCount"] == 2
+    assert restored["pendingCount"] == 0
+    assert hidden_rows == 0 and hidden_preview == preview
+    assert {item["path"] for item in changed_preview} == {member.path for member in members[:2]}
+    assert len(kept_extra_preview) == 1 and kept_extra_preview[0]["path"] == members[1].path
+    assert kept_extra_preview[0]["keepers"] == [members[0].path, members[2].path]
+    assert len(controller.model.all_groups()) == 2
+    assert controller.model.get_group(ab.key).evidence is not None
+    assert not applied.args[0].failures
+    assert Path(members[0].path).exists()
+    assert all(not Path(member.path).exists() for member in members[1:])
+    assert len(RecycleBinRepository(images).list_entries()) == 2
+    controller.detach()
+    folders.close()
+    images.close()
+
+
+def test_duplicate_controller_large_group_pages_files_and_saves_individual_choices(tmp_path: Path) -> None:
+    # Arrange
+    images = ImageIndexRepository(tmp_path / "index.db", key="")
+    folders = IndexedFolderRepository(tmp_path / "index.db", key="")
+    reviews = DuplicateReviewRepository(images)
+    members = []
+    for number in range(105):
+        image_path = tmp_path / f"{number:03}.jpg"
+        image_path.write_bytes(str(number).encode())
+        path = str(image_path)
+        images.upsert_image(path, Path(path).name, 0, 1, {}, "")
+        members.append(ReviewFile(path, hashlib.sha256(image_path.read_bytes()).hexdigest(), None))
+    groups = []
+    for member in members[1:]:
+        pair = [members[0], member]
+        review = reviews.get_or_create("visual", pair, members[0].path)
+        groups.append(SavedReviewGroup(review, tuple(pair)))
+    controller = DuplicateController(tmp_path / "index.db", None, is_other_busy=lambda: False)
+    controller.attach(images, folders, "")
+    controller.model.set_groups(groups)
+
+    # Act
+    controller.selectFamily(groups[0].review.key)
+    first = json.loads(controller.selectedFamilyJson)
+    controller.keepAll()
+    controller.selectComparedFile(members[-1].path)
+    controller.setChoice(members[-1].path, "bin")
+    unpaged_preview = json.loads(controller.applyPreview())
+    assert len(json.loads(controller.selectedFamilyJson)["files"]) == 100
+    controller.loadMoreFamilyFiles()
+    expanded = json.loads(controller.selectedFamilyJson)
+    controller.selectGroup(groups[-1].review.key)
+    last = json.loads(controller.selectedGroupJson)
+
+    # Assert
+    assert first["fileCount"] == 105
+    assert len(first["files"]) == 100 and first["filesMore"]
+    assert len(expanded["files"]) == 105 and not expanded["filesMore"]
+    assert last["key"] == groups[-1].review.key
+    assert controller.model.rowOf(last["key"]) == 0
+    assert [item["path"] for item in unpaged_preview] == [members[-1].path]
+    assert last["reference"] == members[0].path and last["compared"] == members[-1].path
+    controller.resetReview()
+    assert json.loads(controller.applyPreview()) == []
+    assert json.loads(controller.selectedFamilyJson)["pendingCount"] == 104
+    controller.detach()
+    folders.close()
+    images.close()
+
+
+@pytest.mark.parametrize(
+    ("action", "status"),
+    [("keepAll", "kept_all"), ("skip", "skipped"), ("resetReview", "pending")],
+)
+def test_duplicate_controller_family_withdrawn_plan_stays_withdrawn_after_reopen(
+    tmp_path: Path, action: str, status: str,
+) -> None:
+    # Arrange
+    db_path = tmp_path / "index.db"
+    images = ImageIndexRepository(db_path, key="")
+    folders = IndexedFolderRepository(db_path, key="")
+    reviews = DuplicateReviewRepository(images)
+    members = []
+    for name in "abc":
+        path = tmp_path / f"{name}.jpg"
+        path.write_bytes(name.encode())
+        images.upsert_image(str(path), path.name, 0, 1, {}, "")
+        members.append(ReviewFile(str(path), hashlib.sha256(name.encode()).hexdigest(), None))
+    groups = [
+        SavedReviewGroup(reviews.get_or_create("visual", pair, pair[0].path), tuple(pair))
+        for pair in (members[:2], members[1:])
+    ]
+    controller = DuplicateController(db_path, None, is_other_busy=lambda: False)
+    controller.attach(images, folders, "")
+    controller.model.set_groups(groups)
+    controller.selectFamily(groups[0].review.key)
+    controller.setChoice(members[1].path, "bin")
+    controller.setChoice(members[2].path, "bin")
+    assert len(json.loads(controller.applyPreview())) == 2
+
+    # Act
+    getattr(controller, action)()
+    assert json.loads(controller.applyPreview()) == []
+    controller.detach()
+    controller.attach(images, folders, "")
+    controller.model.set_groups(groups)
+    controller.selectFamily(groups[0].review.key)
+
+    # Assert
+    assert json.loads(controller.applyPreview()) == []
+    family = json.loads(controller.selectedFamilyJson)
+    assert json.loads(controller.selectedGroupJson)["status"] == status and family["queuedCount"] == 0
+    assert all(member["choice"] != "bin" for member in json.loads(controller.selectedGroupJson)["members"])
+    assert all(Path(member.path).exists() for member in members)
+    controller.detach()
+    folders.close()
+    images.close()
+
+
+def test_duplicate_controller_switching_groups_keeps_each_reference(tmp_path: Path) -> None:
+    # Arrange
+    db_path = tmp_path / "index.db"
+    images = ImageIndexRepository(db_path, key="")
+    folders = IndexedFolderRepository(db_path, key="")
+    reviews = DuplicateReviewRepository(images)
+    members = []
+    for name in "abcd":
+        path = tmp_path / f"{name}.jpg"
+        path.write_bytes(name.encode())
+        images.upsert_image(str(path), path.name, 0, 1, {}, "")
+        members.append(ReviewFile(str(path), hashlib.sha256(name.encode()).hexdigest(), None))
+    groups = [
+        SavedReviewGroup(reviews.get_or_create("visual", pair, pair[0].path), tuple(pair))
+        for pair in (members[:2], members[2:])
+    ]
+    controller = DuplicateController(db_path, None, is_other_busy=lambda: False)
+    controller.attach(images, folders, "")
+    controller.model.set_groups(groups)
+    errors: list[str] = []
+    controller.operationFailed.connect(errors.append)
+    controller.selectFamily(groups[0].review.key)
+    controller.setChoice(members[1].path, "bin")
+
+    # Act / Assert
+    controller.selectFamily(groups[1].review.key)
+    assert json.loads(controller.selectedGroupJson)["reference"] == members[2].path
+    controller.setChoice(members[2].path, "bin")
+    assert errors and "reference" in errors[-1].lower()
+    controller.setChoice(members[3].path, "bin")
+    assert {item["path"] for item in json.loads(controller.applyPreview())} == {
+        members[1].path, members[3].path,
+    }
+    controller.detach()
+    folders.close()
+    images.close()
+
+
+@pytest.mark.parametrize("action", ["keepAll", "skip"])
+def test_duplicate_controller_regrouping_does_not_restore_superseded_pair_removals(
+    tmp_path: Path, qtbot: QtBot, action: str,
+) -> None:
+    # Arrange
+    db_path = tmp_path / "index.db"
+    images = ImageIndexRepository(db_path, key="")
+    folders = IndexedFolderRepository(db_path, key="")
+    reviews = DuplicateReviewRepository(images)
+    members = []
+    for name in "abc":
+        path = tmp_path / f"{name}.jpg"
+        path.write_bytes(name.encode())
+        images.upsert_image(str(path), path.name, 0, 1, {}, "")
+        members.append(ReviewFile(str(path), hashlib.sha256(name.encode()).hexdigest(), None))
+    groups = []
+    for pair in (members[:2], members[1:]):
+        review = reviews.get_or_create("visual", pair, pair[0].path)
+        reviews.set_choice(review.key, pair[0].path, "keep")
+        review = reviews.set_choice(review.key, pair[1].path, "bin")
+        groups.append(SavedReviewGroup(review, tuple(pair)))
+    controller = DuplicateController(db_path, None, is_other_busy=lambda: False)
+    controller.attach(images, folders, "")
+    controller.model.set_groups(groups)
+    controller.selectFamily(groups[0].review.key)
+    getattr(controller, action)()
+    scan_id = reviews.start_scan("smaller-family")
+    reviews.add_scan_group(scan_id, groups[0].review.key)
+    reviews.finish_scan(scan_id, "completed")
+
+    # Act
+    with qtbot.waitSignal(controller.operationCompleted, timeout=10000):
+        controller.loadLatest()
+    controller.selectFamily(groups[0].review.key)
+
+    # Assert
+    assert json.loads(controller.applyPreview()) == []
+    family = json.loads(controller.selectedFamilyJson)
+    assert family["fileCount"] == 2 and family["pendingCount"] == 1
+    details = json.loads(controller.selectedGroupJson)
+    assert details["status"] == "pending"
+    assert [member["choice"] for member in details["members"]] == ["keep", "undecided"]
+    controller.pinReference(members[1].path)
+    controller.setChoice(members[0].path, "bin")
+    preview = json.loads(controller.applyPreview())
+    assert len(preview) == 1 and preview[0]["path"] == members[0].path
+    assert preview[0]["keepers"] == [members[1].path]
+    assert all(Path(member.path).exists() for member in members)
+    controller.detach()
+    folders.close()
+    images.close()
 
 
 def test_duplicate_controller_scans_scope_and_applies_confirmed_review(
@@ -62,6 +372,7 @@ def test_duplicate_controller_scans_scope_and_applies_confirmed_review(
     assert {member["path"] for member in details["members"]} == {
         str(paths[0]), str(paths[1])
     }
+    controller.pinReference(str(paths[0]))
     controller.setChoice(str(paths[0]), "keep")
     controller.setChoice(str(paths[1]), "bin")
     preview = controller.applyPreview()

@@ -93,7 +93,11 @@ class DuplicateApplyService:
         moved: list[tuple[str, str]] = []
         try:
             review = self._reviews.get(requested.key)
-            if review_group_key(review.match_type, list(requested.members)) != requested.key:
+            if review.superseded_by is not None:
+                raise ValueError(_("This review was superseded by a family review"))
+            if review_group_key(
+                review.match_type, requested.members, scope=review.scope,
+            ) != requested.key:
                 raise ValueError(_("The reviewed group fingerprints do not match"))
             if requested.expected_choices is not None and (
                 dict(requested.expected_choices) != review.choices
@@ -172,7 +176,11 @@ class DuplicateApplyService:
                     raise ValueError(_("Duplicate group was requested more than once"))
                 seen_keys.add(requested.key)
                 review = self._reviews.get(requested.key)
-                if review_group_key(review.match_type, list(requested.members)) != requested.key:
+                if review.superseded_by is not None:
+                    raise ValueError(_("This review was superseded by a family review"))
+                if review_group_key(
+                    review.match_type, requested.members, scope=review.scope,
+                ) != requested.key:
                     raise ValueError(_("The reviewed group fingerprints do not match"))
                 if requested.expected_choices is not None and (
                     dict(requested.expected_choices) != review.choices

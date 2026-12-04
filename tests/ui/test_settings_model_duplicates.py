@@ -21,6 +21,7 @@ def test_duplicate_settings_save_and_reload_per_database(tmp_path: Path) -> None
         "visualPrecision": "broad",
         "preferredFolder": str(tmp_path / "Originals"),
         "retentionDays": 90,
+        "nearestNeighbors": 23,
     })
 
     # Act
@@ -31,6 +32,7 @@ def test_duplicate_settings_save_and_reload_per_database(tmp_path: Path) -> None
     assert not model.duplicateSettingsError
     assert json.loads(reloaded.duplicateSettingsJson) == values
     assert reloaded.duplicate_settings.retention_days == 90
+    assert reloaded.duplicate_settings.nearest_neighbors == 23
 
 
 def test_duplicate_settings_visual_precision_levels_map_to_similarity(tmp_path: Path) -> None:
@@ -84,6 +86,20 @@ def test_duplicate_settings_partial_update_does_not_reset_other_values(tmp_path:
     assert "missing fields" in model.duplicateSettingsError
 
 
+def test_duplicate_settings_ui_update_requires_nearest_neighbor_field(tmp_path: Path) -> None:
+    # Arrange
+    model = SettingsModel(tmp_path / "settings.json")
+    values = json.loads(model.duplicateSettingsJson)
+    values.pop("nearestNeighbors")
+
+    # Act
+    model.setDuplicateSettings(json.dumps(values))
+
+    # Assert
+    assert model.duplicate_settings.nearest_neighbors == 5
+    assert "nearestNeighbors" in model.duplicateSettingsError
+
+
 def test_duplicate_settings_loading_older_partial_object_retains_defaults(tmp_path: Path) -> None:
     # Arrange
     settings_path = tmp_path / "settings.json"
@@ -96,6 +112,7 @@ def test_duplicate_settings_loading_older_partial_object_retains_defaults(tmp_pa
 
     # Assert
     assert model.duplicate_settings.retention_days == 7
+    assert model.duplicate_settings.nearest_neighbors == 5
     assert model.duplicate_settings.exact
     assert model.duplicate_settings.likely
     assert not model.duplicateSettingsError

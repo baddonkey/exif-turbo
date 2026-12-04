@@ -4,7 +4,7 @@ import json
 import math
 import os
 import re
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 from typing import Callable
 
@@ -22,11 +22,14 @@ from ..data.image_index_repository import ImageIndexRepository
 from ..data.indexed_folder_repository import IndexedFolderRepository
 from ..i18n import _
 from ..models.indexed_folder import IndexedFolder
+from ..models.duplicate_candidates import DuplicateSearchInfo
+from ..models.duplicate_evidence import VisualPairEvidence
 from ..tagging.sidecar_repository import FilesystemSidecarRepository
 from ..utils.preview_cache import CachedPreviewReader
 from .exact_duplicates import (
     ExactDuplicateGroup, FileIdentity, ScanIssue, fingerprint_file, find_exact_duplicates,
 )
+from .duplicate_cluster_audit import DuplicateClusterAudit
 from .likely_duplicates import LikelyDuplicate, find_likely_duplicates
 from .perceptual_hash import (
     PERCEPTUAL_HASH_VERSION, PREVIEW_HASH_EDGE, PerceptualHash, perceptual_hash,
@@ -89,6 +92,7 @@ class DuplicateScanReload:
     groups: tuple[SavedReviewGroup, ...]
     issues: tuple[ScanIssue, ...]
     canceled: bool
+    scan_id: str = ""
 
 
 class DuplicateScanService:
@@ -111,6 +115,12 @@ class DuplicateScanService:
         """Validate saved fingerprints before presenting previous decisions."""
         canceled = cancel_check or (lambda: False)
         saved = self._reviews.scan_groups(scan_id)
+        if self._reviews.get_scan(scan_id).state == "failed":
+            return DuplicateScanReload(
+                tuple(replace(group, stale=True) for group in saved),
+                (ScanIssue(Path("."), _("Previous duplicate scan failed; scan again before deciding")),),
+                canceled(), scan_id,
+            )
         validated: list[SavedReviewGroup] = []
         issues: list[ScanIssue] = []
         observations: dict[str, tuple[str, str | None] | None] = {}
@@ -118,7 +128,7 @@ class DuplicateScanService:
         for index, group in enumerate(saved):
             if canceled():
                 validated.extend(
-                    SavedReviewGroup(item.review, item.members, stale=True)
+                    replace(item, stale=True)
                     for item in saved[index:]
                 )
                 break
@@ -155,8 +165,8 @@ class DuplicateScanService:
                     if observations[member.path] is not None and member.path not in changed_paths:
                         issues.append(ScanIssue(Path(member.path), _("File or sidecar changed since review")))
                         changed_paths.add(member.path)
-            validated.append(SavedReviewGroup(group.review, group.members, stale=stale))
-        return DuplicateScanReload(tuple(validated), tuple(issues), canceled())
+            validated.append(replace(group, stale=stale))
+        return DuplicateScanReload(tuple(validated), tuple(issues), canceled(), scan_id)
 
     def scan(
         self,
@@ -168,6 +178,7 @@ class DuplicateScanService:
         maximum_distance: int = 8,
         visual_backend: AiVectorBackend | None = None,
         minimum_similarity: float = 0.9,
+        nearest_neighbors: int = 5,
         preferred_folder: str = "",
         cancel_check: Callable[[], bool] | None = None,
         on_progress: Callable[[str, int, int], None] | None = None,
@@ -181,6 +192,8 @@ class DuplicateScanService:
             not math.isfinite(minimum_similarity) or not -1 <= minimum_similarity <= 1
         ):
             raise ValueError(_("Minimum visual similarity must be finite and between -1 and 1"))
+        if type(nearest_neighbors) is not int or not 1 <= nearest_neighbors <= 1000:
+            raise ValueError(_("Nearest-neighbor candidates must be an integer between 1 and 1000"))
         canceled = cancel_check or (lambda: False)
         enabled = self._folders.get_enabled_folders()
         selected_ids = set(folder_ids) if folder_ids else {folder.id for folder in enabled}
@@ -200,15 +213,25 @@ class DuplicateScanService:
             "maximum_distance": maximum_distance if likely else None,
             "visual": visual_backend is not None,
             "minimum_similarity": minimum_similarity if visual_backend is not None else None,
+            "nearest_neighbors": nearest_neighbors if visual_backend is not None else None,
+            "visual_algorithm": "bounded-ann-v1" if visual_backend is not None else None,
         }, sort_keys=True, separators=(",", ":"))
         offline = tuple(folder.path for folder in selected if not Path(folder.path).is_dir())
         paths, stamps = self._scoped_paths(selected_ids, selected, selected_sets)
         scan_id = self._reviews.start_scan(scope_key)
         issues: list[ScanIssue] = []
-        seen_pairs: set[frozenset[str]] = set()
+        seen_pairs: dict[frozenset[str], str] = {}
         exact_members: dict[str, str] = {}
+        exact_groups: dict[str, str] = {}
         ai_covered = 0
         ai_total = 0
+        visual_canceled = False
+        search_info: DuplicateSearchInfo | None = None
+        metadata: dict[str, object] = {
+            "minimum_similarity": minimum_similarity if visual_backend is not None else None,
+            "nearest_neighbors": nearest_neighbors if visual_backend is not None else None,
+            "nprobe": 0.08 if visual_backend is not None else None,
+        }
 
         def progress(stage: str) -> Callable[[int, int], None]:
             return lambda done, total: on_progress(stage, done, total) if on_progress else None
@@ -217,9 +240,9 @@ class DuplicateScanService:
             match_type: MatchType, group_paths: list[Path],
             expected: str | None = None,
             identities: dict[Path, FileIdentity] | None = None,
-        ) -> bool:
+        ) -> str | None:
             if canceled():
-                return False
+                return None
             members: list[ReviewFile] = []
             try:
                 for path in group_paths:
@@ -239,7 +262,7 @@ class DuplicateScanService:
             except (OSError, ValueError) as exc:
                 if not canceled():
                     issues.append(ScanIssue(path, f"{type(exc).__name__}: {exc}"))
-                return False
+                return None
             reference = suggest_reference(
                 [member.path for member in members],
                 preferred_folder if match_type == "exact" else "",
@@ -248,12 +271,14 @@ class DuplicateScanService:
             self._reviews.add_scan_group(scan_id, group.key)
             if on_group is not None:
                 on_group(SavedReviewGroup(group, tuple(members)))
-            return True
+            return group.key
 
         def exact_group(group: ExactDuplicateGroup) -> None:
             group_paths = [member.path for member in group.members]
-            if publish("exact", group_paths, group.sha256):
+            group_key = publish("exact", group_paths, group.sha256)
+            if group_key is not None:
                 exact_members.update({str(path): group.sha256 for path in group_paths})
+                exact_groups[group.sha256] = group_key
 
         def already_exact(first: str, second: str) -> bool:
             return first in exact_members and exact_members.get(first) == exact_members.get(second)
@@ -265,13 +290,38 @@ class DuplicateScanService:
                     pair.first: pair.first_hash.identity, pair.second: pair.second_hash.identity,
                 })
                 if published:
-                    seen_pairs.add(key)
+                    seen_pairs[key] = published
+
+        def prepared(info: DuplicateSearchInfo) -> None:
+            nonlocal search_info
+            search_info = info
+            metadata.update(asdict(info))
+            self._reviews.save_scan_metadata(scan_id, metadata)
 
         def visual_pair(pair: VisualDuplicate) -> None:
             key = frozenset((pair.first, pair.second))
-            if key not in seen_pairs and not already_exact(pair.first, pair.second):
-                if publish("visual", [Path(pair.first), Path(pair.second)]):
-                    seen_pairs.add(key)
+            group_key = (
+                exact_groups[exact_members[pair.first]]
+                if already_exact(pair.first, pair.second) else seen_pairs.get(key)
+            )
+            if group_key is None:
+                group_key = publish("visual", [Path(pair.first), Path(pair.second)])
+                if group_key is None:
+                    return
+                seen_pairs[key] = group_key
+            if search_info is None:
+                raise RuntimeError(_("AI duplicate search was not prepared"))
+            first, second = pair.first_image_id, pair.second_image_id
+            first_view, second_view = pair.first_view, pair.second_view
+            if first > second:
+                first, second = second, first
+                first_view, second_view = second_view, first_view
+            self._reviews.save_visual_pair(
+                scan_id, group_key, VisualPairEvidence(
+                    first, second, 1.0 - pair.similarity, first_view, second_view,
+                    search_info.profile, search_info.revision,
+                ),
+            )
 
         def cached_preview(path: Path) -> Callable[[os.stat_result], Image.Image | None] | None:
             reader = self._preview_reader
@@ -305,6 +355,7 @@ class DuplicateScanService:
             return result
 
         try:
+            self._reviews.save_scan_metadata(scan_id, metadata)
             if exact and not canceled():
                 result = find_exact_duplicates(
                     paths, cancel_check=canceled, on_progress=progress("exact"), on_group=exact_group,
@@ -323,17 +374,43 @@ class DuplicateScanService:
                 visual_result = find_visual_duplicates(
                     visual_backend, (str(path) for path in paths),
                     minimum_similarity=minimum_similarity, cancel_check=canceled,
+                    nearest_neighbors=nearest_neighbors,
                     on_progress=progress("visual"), on_pair=visual_pair,
+                    on_prepared=prepared,
+                    on_stage=lambda stage: progress(
+                        "visual" if stage == "comparing" else "visual_training"
+                    )(0, 0),
                 )
                 issues.extend(visual_result.issues)
                 ai_covered, ai_total = visual_result.covered, visual_result.total
-            self._reviews.finish_scan(scan_id, "canceled" if canceled() else "completed")
+                visual_canceled = visual_result.canceled
+                metadata.update({
+                    "candidate_images": visual_result.candidate_images,
+                    "candidate_vectors": visual_result.candidate_vectors,
+                    "saturated_images": visual_result.saturated_images,
+                    "vector_limit": visual_result.vector_limit,
+                    "ai_covered": ai_covered, "ai_total": ai_total,
+                })
+                self._reviews.save_scan_metadata(scan_id, metadata)
+            saved_groups = self._reviews.scan_groups(scan_id)
+            DuplicateClusterAudit(self._reviews).run(
+                scan_id, saved_groups,
+                backend=visual_backend if search_info is not None else None,
+                minimum_similarity=minimum_similarity,
+                cancel_check=lambda: canceled() or visual_canceled,
+                on_progress=progress("visual_audit") if search_info is not None else None,
+            )
+            if visual_backend is not None and search_info is not None:
+                visual_backend.validate_duplicate_search()
+            self._reviews.finish_scan(
+                scan_id, "canceled" if canceled() or visual_canceled else "completed",
+            )
         except Exception:
             self._reviews.finish_scan(scan_id, "failed")
             raise
         return DuplicateScanResult(
             scan_id, scope_key, tuple(self._reviews.scan_groups(scan_id)), tuple(issues),
-            offline, ai_covered, ai_total, canceled(),
+            offline, ai_covered, ai_total, canceled() or visual_canceled,
         )
 
     def _scoped_paths(

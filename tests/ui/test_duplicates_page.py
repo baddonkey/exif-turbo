@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import json
 from pathlib import Path
 
@@ -11,8 +12,12 @@ from PySide6.QtQuick import QQuickItem, QQuickWindow
 from PySide6.QtTest import QTest
 from pytestqt.qtbot import QtBot
 
+from exif_turbo.data.duplicate_review_repository import (
+    DuplicateReviewRepository, ReviewFile, SavedReviewGroup,
+)
 from exif_turbo.data.image_index_repository import ImageIndexRepository
 from exif_turbo.data.indexed_folder_repository import IndexedFolderRepository
+from exif_turbo.models.duplicate_evidence import VisualPairEvidence
 from exif_turbo.ui.models.settings_model import SettingsModel
 from exif_turbo.ui.view_models.duplicate_controller import DuplicateController
 from tests.ui.test_recycle_bin_page import _PreviewProvider, _wheel
@@ -48,6 +53,118 @@ def _event_clock_ms() -> int:
     clock = QElapsedTimer()
     clock.start()
     return clock.msecsSinceReference()
+
+
+def test_duplicates_page_keeps_reference_and_reviews_other_group_images_individually(
+    tmp_path: Path, qtbot: QtBot,
+) -> None:
+    # Arrange
+    images = ImageIndexRepository(tmp_path / "index.db", key="")
+    folders = IndexedFolderRepository(tmp_path / "index.db", key="")
+    reviews = DuplicateReviewRepository(images)
+    paths = [str(tmp_path / f"{name}.jpg") for name in "abc"]
+    members = []
+    for number, path in enumerate(paths):
+        content = str(number).encode()
+        Path(path).write_bytes(content)
+        images.upsert_image(path, Path(path).name, 0, 1, {}, "")
+        members.append(ReviewFile(path, hashlib.sha256(content).hexdigest(), None))
+    groups = []
+    for pair in (members[:2], members[1:]):
+        review = reviews.get_or_create("visual", pair, pair[0].path)
+        groups.append(SavedReviewGroup(
+            review, tuple(pair),
+            evidence=VisualPairEvidence(1, 2, 0.02, "crop", "full", "test-profile", 7),
+        ))
+    controller = DuplicateController(tmp_path / "index.db", None, is_other_busy=lambda: False)
+    controller.attach(images, folders, "")
+    controller.model.set_groups(groups)
+    settings = SettingsModel(tmp_path / "settings.json")
+    app_controller = _Folders(tmp_path)
+    engine = QQmlEngine()
+    warnings: list[str] = []
+    engine.warnings.connect(lambda errors: warnings.extend(error.toString() for error in errors))
+    engine.addImageProvider("preview", _PreviewProvider())
+    component = QQmlComponent(engine, QUrl.fromLocalFile(str(
+        Path(__file__).resolve().parents[2]
+        / "src" / "exif_turbo" / "ui" / "qml" / "DuplicatesPage.qml"
+    )))
+    page = component.createWithInitialProperties({
+        "duplicateController": controller, "appController": app_controller,
+        "appSettings": settings,
+    })
+    assert isinstance(page, QQuickItem), [error.toString() for error in component.errors()]
+    window = QQuickWindow()
+    window.resize(1100, 850)
+    page.setParentItem(window.contentItem())
+    page.setWidth(1100)
+    page.setHeight(850)
+    window.show()
+
+    # Act
+    controller.selectFamily(groups[0].review.key)
+    qtbot.waitUntil(lambda: _find_visual_item(page, "duplicateFamilyFile-2") is not None)
+    summary = page.findChild(QObject, "duplicateFamilySummary")
+    assert summary is not None and summary.property("visible")
+    assert summary.property("text") == "Group: 3 files"
+    comparison = page.findChild(QQuickItem, "duplicateComparison")
+    family_files = page.findChild(QQuickItem, "duplicateFamilyFiles")
+    assert comparison is not None and family_files is not None
+    qtbot.waitUntil(lambda: comparison.height() > 0 and family_files.height() > 0)
+    comparison_bottom = comparison.mapToScene(QPointF(0, comparison.height())).y()
+    assert family_files.mapToScene(QPointF(0, 0)).y() >= comparison_bottom
+    assert page.findChild(QObject, "duplicateFamilyMatches") is None
+    assert page.findChild(QObject, "duplicateStageFamilyRemoval") is None
+    evidence = page.findChild(QObject, "duplicatePairEvidence")
+    assert evidence is not None and evidence.property("visible")
+    assert "0.9800" in evidence.property("text")
+    assert "test-profile" in evidence.property("text")
+    chip = _find_visual_item(page, "duplicateFamilyFile-2")
+    assert chip is not None and QMetaObject.invokeMethod(chip, "click")
+    compared = json.loads(controller.selectedGroupJson)
+
+    # Assert
+    assert compared["reference"] == paths[0] and compared["compared"] == paths[2]
+    assert {member["path"] for member in compared["members"]} == {paths[0], paths[2]}
+    assert compared["evidence"] is None
+    reference_keep = _find_visual_item(page, "duplicateKeep-0")
+    reference_bin = _find_visual_item(page, "duplicateBin-0")
+    keep_other = _find_visual_item(page, "duplicateKeep-1")
+    assert reference_keep is not None and not reference_keep.property("visible")
+    assert reference_bin is not None and not reference_bin.property("visible")
+    reference_label = _find_visual_item(page, "duplicateReferencePill")
+    assert reference_label is not None and reference_label.property("visible")
+    assert reference_label.property("text") == "Reference · kept"
+    assert keep_other is not None and QMetaObject.invokeMethod(keep_other, "click")
+    assert json.loads(controller.selectedGroupJson)["compared"] == paths[1]
+    assert json.loads(controller.applyPreview()) == []
+    bin_other = _find_visual_item(page, "duplicateBin-1")
+    assert bin_other is not None and QMetaObject.invokeMethod(bin_other, "click")
+    one_target = json.loads(controller.applyPreview())
+    assert len(one_target) == 1 and one_target[0]["path"] == paths[1]
+    final_chip = _find_visual_item(page, "duplicateFamilyFile-2")
+    assert final_chip is not None and QMetaObject.invokeMethod(final_chip, "click")
+    bin_last = _find_visual_item(page, "duplicateBin-1")
+    assert bin_last is not None and QMetaObject.invokeMethod(bin_last, "click")
+    selected = json.loads(controller.selectedGroupJson)
+    assert selected["reference"] == paths[0]
+    assert [member["choice"] for member in selected["members"]] == ["keep", "bin"]
+    apply_button = page.findChild(QObject, "duplicateApplyButton")
+    dialog = page.findChild(QObject, "duplicateApplyDialog")
+    assert apply_button is not None and dialog is not None
+    assert QMetaObject.invokeMethod(apply_button, "click")
+    qtbot.waitUntil(lambda: bool(dialog.property("visible")))
+    assert {item["path"] for item in json.loads(dialog.property("preview"))} == set(paths[1:])
+    assert QMetaObject.invokeMethod(dialog, "reject")
+    assert all(Path(path).exists() for path in paths)
+    assert set(reviews.get(groups[0].review.key).choices.values()) == {"undecided"}
+    assert set(reviews.get(groups[1].review.key).choices.values()) == {"undecided"}
+    assert warnings == []
+    window.close()
+    page.deleteLater()
+    controller.detach()
+    folders.close()
+    images.close()
 
 
 def test_duplicates_page_confirms_and_applies_reviewed_group(
@@ -177,15 +294,23 @@ def test_duplicates_page_choice_buttons_change_only_their_own_file(
 
     third = next(path for path in choices() if path not in (reference, compared))
     initial = choices()
+    errors: list[str] = []
+    controller.operationFailed.connect(errors.append)
 
     # Act / Assert
     click("duplicateBin-1")
     assert choices() == {**initial, compared: "bin"}
-    click("duplicateBin-0")
-    assert choices() == {**initial, compared: "bin", reference: "bin"}
-    page.setProperty("comparedPath", third)
+    reference_bin = _find_visual_item(page, "duplicateBin-0")
+    assert reference_bin is not None and not reference_bin.property("visible")
+    assert page.property("comparedPath") == third
     qtbot.waitUntil(lambda: _find_visual_item(page, "duplicateKeep-1") is not None)
     click("duplicateKeep-1")
+    assert choices() == {reference: "keep", compared: "bin", third: "keep"}
+    assert page.property("comparedPath") == third
+    click("duplicatePinReference")
+    assert json.loads(controller.selectedGroupJson)["reference"] == third, errors
+    assert page.property("comparedPath") == reference
+    click("duplicateBin-1")
     assert choices() == {reference: "bin", compared: "bin", third: "keep"}
     assert warnings == []
     window.close()
@@ -538,7 +663,10 @@ def test_duplicates_page_reset_review_clears_all_group_decisions(
         controller.selectGroup(key)
         details = json.loads(controller.selectedGroupJson)
         assert details["status"] == "pending"
-        assert {member["choice"] for member in details["members"]} == {"undecided"}
+        assert all(
+            member["choice"] == ("keep" if member["path"] == details["reference"] else "undecided")
+            for member in details["members"]
+        )
     controller.selectGroup(keys[0])
     assert json.loads(controller.selectedGroupJson)["reference"] == first["reference"]
     window.close()
