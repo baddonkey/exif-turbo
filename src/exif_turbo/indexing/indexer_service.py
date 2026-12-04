@@ -16,6 +16,7 @@ from ..data.image_index_repository import ImageIndexRepository
 from ..models.indexed_image import IndexedImage
 from ..tagging.custom_tag_migration import CustomTagMigrationService
 from ..tagging.sidecar_synchronizer import SidecarSynchronizer
+from ..utils.media_mutation_lock import MediaMutationLock
 from .exif_metadata_extractor import ExifMetadataExtractor
 from .image_finder import ImageFinder
 from .metadata_extractor import MetadataExtractor
@@ -184,6 +185,21 @@ class IndexerService:
         self.sidecar_synchronizer = sidecar_synchronizer or SidecarSynchronizer(repo)
 
     def build_index(
+        self,
+        folders: List[Path],
+        json_path: Path | None = None,
+        on_progress: Callable[[int, int, Path], None] | None = None,
+        workers: int = 1,
+        cancel_check: Callable[[], bool] | None = None,
+        force: bool = False,
+        folder_id: int | None = None,
+    ) -> tuple[int, int]:
+        with MediaMutationLock(self.repo.db_path):
+            return self._build_index_locked(
+                folders, json_path, on_progress, workers, cancel_check, force, folder_id
+            )
+
+    def _build_index_locked(
         self,
         folders: List[Path],
         json_path: Path | None = None,
@@ -472,6 +488,27 @@ class IndexerService:
             # sidecar work with no progress reported.
             self.repo.commit()
 
+            has_pending_table = self.repo.conn.execute(
+                "SELECT 1 FROM sqlite_master WHERE type = 'table' "
+                "AND name = 'recycle_pending_restores'"
+            ).fetchone()
+            if has_pending_table:
+                from ..data.recycle_bin_repository import RecycleBinRepository
+                from .exact_duplicates import fingerprint_file
+
+                bin_repo = RecycleBinRepository(self.repo)
+                pending = bin_repo.pending_restores()
+                for path in set(existing_paths).intersection(pending):
+                    try:
+                        _, checksum = fingerprint_file(Path(path), cancel_check=should_cancel)
+                        bin_repo.finish_pending_restore(path, checksum)
+                    except (OSError, ValueError) as exc:
+                        if should_cancel():
+                            canceled = True
+                            break
+                        error_count += 1
+                        _log.warning("Cannot restore set memberships for %s: %s", path, exc)
+
             def _sync_progress(index: int, total: int, path: str) -> None:
                 # Negative total distinguishes this phase from normal indexing
                 # progress in the UI layer (see IndexWorker/_on_index_progress).
@@ -492,7 +529,7 @@ class IndexerService:
                 on_progress=_sync_progress if on_progress else None,
             )
             error_count += sync_result.error_count
-            canceled = sync_result.canceled
+            canceled = canceled or sync_result.canceled
             # Fold the WAL into the main DB file now that all writes are done.
             # One checkpoint here (rather than after every batch) avoids I/O
             # pressure on the indexer thread during scanning, which was causing

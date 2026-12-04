@@ -10,6 +10,7 @@ import subprocess
 import sys
 import time
 import urllib.parse
+from datetime import timedelta
 from pathlib import Path
 from typing import TYPE_CHECKING, List, Sequence, Tuple
 
@@ -90,11 +91,14 @@ from ..workers.index_worker import IndexWorker
 from ..workers.maintenance_worker import MaintenanceWorker
 from ..workers.password_change_worker import PasswordChangeWorker
 from ..workers.preview_build_worker import PreviewBuildWorker
+from ..workers.recycle_bin_worker import RecycleBinBatchResult
 from ..workers.search_worker import SearchPageWorker, SearchWorker
 from ..workers.thumb_worker import ThumbWorker
 from ..workers.year_counts_worker import YearCountsWorker
 from ...utils.preview_render import MAX_PREVIEW_PX, render_preview
 from .mcp_controller import McpController
+from .recycle_bin_controller import RecycleBinController
+from .duplicate_controller import DuplicateController
 from .tagging_controller import TaggingController
 
 _PAGE_SIZE = 50
@@ -202,6 +206,7 @@ class AppController(QObject):
     imageSetEmptyReplaceConfirmationRequired = Signal()
     actionScopeChanged = Signal()
     taggingSelectionChanged = Signal()
+    recycleBatchChanged = Signal()
 
     def __init__(
         self,
@@ -224,6 +229,29 @@ class AppController(QObject):
         self._allow_plaintext_db = allow_plaintext_db
         self._repo: ImageIndexRepository | None = None
         self._folder_repo: IndexedFolderRepository | None = None
+        self._recycle_bin = RecycleBinController(
+            db_path, self, cache_dir=cache_dir,
+            is_other_busy=lambda: (
+                self._is_busy or self._is_indexing or self._is_building_thumbs
+                or self._is_building_previews or self._is_ai_scanning
+                or self._duplicates.busy
+            ),
+        )
+        self._recycle_bin.operationCompleted.connect(self._on_recycle_bin_completed)
+        self._recycle_bin.operationFailed.connect(self._on_recycle_bin_failed)
+        self._duplicates = DuplicateController(
+            db_path, settings,
+            is_other_busy=lambda: (
+                self._is_busy or self._is_indexing or self._is_building_thumbs
+                or self._is_building_previews or self._is_ai_scanning
+                or self._recycle_bin.busy
+            ),
+            parent=self, cache_dir=cache_dir,
+        )
+        self._duplicates.operationCompleted.connect(self._on_duplicates_completed)
+        self._duplicates.operationFailed.connect(self._on_duplicates_failed)
+        self._last_bin_batch_id = ""
+        self._last_bin_entry_ids: list[str] = []
         self._key = ""
         self._search_model = search_model
         self._exif_model = exif_model
@@ -901,6 +929,39 @@ class AppController(QObject):
     def embeddedTagsModel(self) -> QObject:
         return self._tagging.embedded_tags_model
 
+    @Property(QObject, constant=True)
+    def recycleBin(self) -> QObject:
+        return self._recycle_bin
+
+    @Property(QObject, constant=True)
+    def duplicates(self) -> QObject:
+        return self._duplicates
+
+    @Property(bool, notify=recycleBatchChanged)
+    def hasRecycleBatch(self) -> bool:
+        return bool(self._last_bin_entry_ids)
+
+    def _set_last_recycle_batch(self, batch_id: str, entry_ids: list[str]) -> None:
+        self._last_bin_batch_id = batch_id
+        self._last_bin_entry_ids = entry_ids
+        self.recycleBatchChanged.emit()
+
+    @Slot()
+    def undoRecycleBatch(self) -> None:
+        try:
+            self._recycle_bin.undo_batch(self._last_bin_batch_id, self._last_bin_entry_ids)
+        except (KeyError, OSError, RuntimeError, ValueError, sqlcipher3.DatabaseError) as exc:
+            self._on_recycle_bin_failed(str(exc))
+
+    @Slot(result=bool)
+    def selectRecycleBatch(self) -> bool:
+        try:
+            self._recycle_bin.select_batch(self._last_bin_batch_id, self._last_bin_entry_ids)
+            return True
+        except (KeyError, OSError, RuntimeError, ValueError, sqlcipher3.DatabaseError) as exc:
+            self._on_recycle_bin_failed(str(exc))
+            return False
+
     @Property(bool, notify=taggingStateChanged)
     def excludeAllEmbeddedTags(self) -> bool:
         return self._tagging.exclude_all_embedded_tags
@@ -1109,7 +1170,7 @@ class AppController(QObject):
     @Property(str, notify=indexedFoldersChanged)
     def searchFolderListJson(self) -> str:
         return json.dumps([
-            {"path": f.path, "name": f.display_name}
+            {"path": f.path, "name": f.display_name, "status": f.status}
             for f in self._folder_model._rows
             if f.enabled
         ])
@@ -1302,6 +1363,58 @@ class AppController(QObject):
             self.checkedCountChanged.emit()
         except Exception as exc:
             _log.warning("Failed to load marks from DB: %s", exc)
+
+    @Slot(object)
+    def _on_recycle_bin_completed(self, result: object) -> None:
+        if not isinstance(result, RecycleBinBatchResult) or self._repo is None:
+            return
+        if result.operation == "move_marked" and result.entry_ids:
+            self._set_last_recycle_batch(result.batch_id, list(result.entry_ids))
+        elif set(result.entry_ids) & set(self._last_bin_entry_ids):
+            self._set_last_recycle_batch("", [])
+        if result.paths:
+            self._load_marks()
+            self._load_formats()
+            self._invalidate_folder_tree()
+            self._load_indexed_folders()
+            self.search(self._query_text)
+            self.imageSetsChanged.emit()
+            self.imageSetMembersChanged.emit()
+        self._set_status(self._recycle_bin.report, error=bool(result.failures or result.warnings))
+
+    @Slot(str)
+    def _on_recycle_bin_failed(self, message: str) -> None:
+        self._set_status(_("Recycle Bin operation failed: {error}").format(error=message), error=True)
+
+    @Slot(object)
+    def _on_duplicates_completed(self, result: object) -> None:
+        from ...indexing.duplicate_apply import DuplicateApplyResult
+
+        if not isinstance(result, DuplicateApplyResult) or self._repo is None:
+            return
+        refresh_error = ""
+        try:
+            self._recycle_bin.refresh()
+        except (OSError, RuntimeError, ValueError, sqlcipher3.DatabaseError) as exc:
+            refresh_error = str(exc)
+        if result.moved:
+            self._set_last_recycle_batch(result.batch_id, [entry_id for entry_id, _ in result.moved])
+        if result.moved:
+            self._load_marks()
+            self._load_formats()
+            self._invalidate_folder_tree()
+            self._load_indexed_folders()
+            self.search(self._query_text)
+            self.imageSetsChanged.emit()
+            self.imageSetMembersChanged.emit()
+        if refresh_error:
+            self._on_recycle_bin_failed(refresh_error)
+        else:
+            self._set_status(self._duplicates.report, error=bool(result.failures or result.warnings))
+
+    @Slot(str)
+    def _on_duplicates_failed(self, message: str) -> None:
+        self._set_status(_("Duplicate operation failed: {error}").format(error=message), error=True)
 
     # ── Slots ─────────────────────────────────────────────────────────────────
 
@@ -1526,22 +1639,27 @@ class AppController(QObject):
 
     @Slot()
     def deleteMarkedImages(self) -> None:
-        """Permanently delete every marked image from disk and the index.
-
-        QML must confirm the destructive action with the user before invoking
-        this slot.  Cached thumbnails / previews for the deleted images are
-        also removed.
-        """
+        """Move marked images in the active scope to the Recycle Bin."""
         if self._repo is None:
             return
         if self.actionMarkedCount == 0:
-            self._set_status(_("No marked images to delete."))
+            self._set_status(_("No marked images to move."))
             return
-        self._start_bulk_op(
-            "delete_marked",
-            _("Deleting marked images\u2026"),
-            cache_dir=self._cache_dir,
-        )
+        if (
+            self._is_busy or self._is_indexing or self._is_building_thumbs
+            or self._is_building_previews or self._is_ai_scanning
+            or self._duplicates.busy or self._action_image_set_id == 0
+        ):
+            self._set_status(_("Another operation is already running."), error=True)
+            return
+        days = self._settings.duplicate_settings.retention_days if self._settings else 30
+        try:
+            self._recycle_bin.start(
+                "move_marked", marked_set_id=self._action_image_set_id,
+                retention=timedelta(days=days) if days else None,
+            )
+        except (OSError, RuntimeError, ValueError, sqlcipher3.DatabaseError) as exc:
+            self._on_recycle_bin_failed(str(exc))
 
     @Slot(str)
     def exportMarkedMetadataJson(self, file_url: str) -> None:
@@ -1950,6 +2068,8 @@ class AppController(QObject):
             self._folder_repo = folder_repo
             self._key = password
             self._initialize_tagging_services()
+            self._recycle_bin.attach(repo, password)
+            self._duplicates.attach(repo, folder_repo, password)
             self._unlock_error = ""
             self._is_locked = False
             self._is_new_database = False
@@ -2006,6 +2126,8 @@ class AppController(QObject):
                     _("Removing legacy vocabulary tags…"),
                 )
         except sqlcipher3.DatabaseError:
+            self._duplicates.detach()
+            self._recycle_bin.detach()
             self._unlock_error = _("Wrong password — please try again.")
             self._is_unlocking = False
             self.isUnlockingChanged.emit()
@@ -2018,6 +2140,8 @@ class AppController(QObject):
             self._folder_repo = None
             self._is_locked = True
         except Exception as exc:
+            self._duplicates.detach()
+            self._recycle_bin.detach()
             self._unlock_error = _("Failed to open database: {error}").format(error=exc)
             self._is_unlocking = False
             self.isUnlockingChanged.emit()
@@ -2037,9 +2161,12 @@ class AppController(QObject):
                 self._start_managed_folder_indexing(folder, force=False)
         if not self._scan_queue and not self._is_indexing:
             self._start_auto_thumbs()
+        self._recycle_bin.schedule_maintenance()
         self._mcp.sync_from_settings()
 
     def _abort_unlock_after_custom_tag_migration(self, error: str) -> None:
+        self._duplicates.detach()
+        self._recycle_bin.detach()
         self._clear_tagging_services()
         for repository in (self._folder_repo, self._repo):
             if repository is not None:
@@ -2075,6 +2202,7 @@ class AppController(QObject):
             return
         if (
             self._is_indexing or self._is_building_thumbs or self._is_busy
+            or self._recycle_bin.busy or self._duplicates.busy
             or self._is_building_previews or self._is_ai_scanning
             or any(worker is not None and worker.isRunning() for worker in (
                 self._ai_search_worker, self._search_worker, self._year_counts_worker,
@@ -2102,6 +2230,8 @@ class AppController(QObject):
             return
         # Close our long-lived connections so the worker is the sole writer
         # while the rekey is in flight.
+        self._duplicates.detach()
+        self._recycle_bin.detach()
         if self._folder_repo is not None:
             try:
                 self._folder_repo.close()
@@ -2167,6 +2297,21 @@ class AppController(QObject):
             self._thumb_provider.set_key(new_password, self._search_model.cache_dir)
         if self._preview_provider is not None:
             self._preview_provider.set_cache(self._search_model.cache_dir, new_password)
+        try:
+            self._recycle_bin.attach(self._repo, new_password)
+            self._duplicates.attach(self._repo, self._folder_repo, new_password)
+            self._recycle_bin.schedule_maintenance()
+        except Exception as exc:  # noqa: BLE001 — explicitly report recovery unavailability
+            _log.exception("Could not reopen Recycle Bin after rekey")
+            self._password_change_worker = None
+            self._clear_busy_after_password_change()
+            self.passwordChangeFinished.emit(
+                False,
+                _("Password changed, but the Recycle Bin could not be opened: {error}").format(
+                    error=str(exc)
+                ),
+            )
+            return
         self._password_change_worker = None
         self._clear_busy_after_password_change()
         self.passwordChangeFinished.emit(True, _("Password changed successfully."))
@@ -2206,6 +2351,15 @@ class AppController(QObject):
                 _log.exception("Failed to reopen database with either key")
                 self._repo = None
                 self._folder_repo = None
+        if self._repo is not None:
+            try:
+                self._recycle_bin.attach(self._repo, reopened_key)
+                if self._folder_repo is not None:
+                    self._duplicates.attach(self._repo, self._folder_repo, reopened_key)
+                self._recycle_bin.schedule_maintenance()
+            except Exception as exc:  # noqa: BLE001 — keep the rekey failure visible
+                _log.exception("Could not reopen Recycle Bin after password-change failure")
+                message = f"{message}; Recycle Bin unavailable: {exc}"
         self._password_change_worker = None
         self._clear_busy_after_password_change()
         if reopened_key == old_password:
@@ -4951,7 +5105,8 @@ class AppController(QObject):
         """Wipe all images, indexed-folder records, and the thumbnail cache."""
         if self._repo is None or self._folder_repo is None:
             return
-        if self._is_busy:
+        if self._is_busy or self._recycle_bin.busy or self._duplicates.busy:
+            self._set_status(_("Another operation is already running."), error=True)
             return
         self._cancel_tagging_workers(wait=True)
         # The heavy work — clearing the on-disk cache, deleting every index
@@ -4965,6 +5120,9 @@ class AppController(QObject):
         )
 
     def _finish_reset_database(self) -> None:
+        self._duplicates.detach()
+        if self._repo is not None and self._folder_repo is not None:
+            self._duplicates.attach(self._repo, self._folder_repo, self._key)
         if self._cache_dir is not None:
             self._cache_dir.mkdir(parents=True, exist_ok=True)
         # Re-configure providers so they generate a fresh master key against
@@ -6192,6 +6350,8 @@ class AppController(QObject):
 
     def close(self) -> None:
         self._app_closing = True
+        self._duplicates.detach()
+        self._recycle_bin.detach()
         self._search_coordinator.clear()
         self._hybrid_results = None
         self._search_state_snapshot = None

@@ -24,7 +24,16 @@ ApplicationWindow {
     // Resolved accent colour — safe to use from bare Rectangle children.
     readonly property color _accentColor: Material.accentColor
     readonly property string monoFont: "Courier New"
+    readonly property int searchTab: 0
+    readonly property int browseTab: 1
+    readonly property int setsTab: 2
+    readonly property int duplicatesTab: 3
+    readonly property int recycleBinTab: 4
+    readonly property int indexedFoldersTab: 5
+    readonly property int derivativeExportTab: 6
+    readonly property int settingsTab: 7
     property bool _demoMode: false
+    property bool _duplicatesInitialized: false
     // Colours for the third-party licenses WebEngineView HTML template.
     // Use rgb() to avoid Qt's #AARRGGBB string format being misread by CSS as #RRGGBBAA.
     readonly property string _licenseLinkColor: settingsModel?.theme === "dark" ? "#64B5F6" : "#1565C0"
@@ -33,6 +42,11 @@ ApplicationWindow {
     }
     function _nativePathToFileUrl(nativePath) {
         return "file:///" + nativePath.replace(/\\/g, '/')
+    }
+    function _setDuplicateSetting(name, value) {
+        var options = JSON.parse(settingsModel.duplicateSettingsJson)
+        options[name] = value
+        settingsModel.setDuplicateSettings(JSON.stringify(options))
     }
     function _suggestedPreviewUrl() {
         var p = controller ? controller.pendingPreviewPath : ""
@@ -70,7 +84,7 @@ ApplicationWindow {
     function openTaggingSettingsForAutomation() {
         taggingDrawer.close()
         copyTaggingDrawer.close()
-        mainTabBar.currentIndex = 5
+        mainTabBar.currentIndex = root.settingsTab
         Qt.callLater(function() {
             settingsScroll.contentItem.contentY = Math.max(0, taggingSettingsSection.y - 120)
         })
@@ -87,6 +101,20 @@ ApplicationWindow {
 
     ListModel {
         id: searchSetOptionsModel
+    }
+
+    Timer {
+        interval: 500
+        repeat: true
+        running: !_isLocked && mainTabBar.currentIndex === root.duplicatesTab && !root._duplicatesInitialized
+        onTriggered: {
+            if (!controller.isBusy && !controller.isIndexing && !controller.isBuildingThumbs
+                    && !controller.isBuildingPreviews && !controller.isAiScanning
+                    && !controller.recycleBin.busy && !controller.duplicates.busy) {
+                root._duplicatesInitialized = true
+                controller.duplicates.loadLatest()
+            }
+        }
     }
 
     onClosing: (close) => { if (controller) controller.onAppClosing() }
@@ -117,7 +145,7 @@ ApplicationWindow {
     Shortcut {
         sequences: [ StandardKey.Find ]
         onActivated: {
-            if (mainTabBar.currentIndex === 1) {
+            if (mainTabBar.currentIndex === root.browseTab) {
                 browseFindBarVisible = !browseFindBarVisible
                 if (browseFindBarVisible) { browseFindField.forceActiveFocus(); browseFindField.selectAll() }
             } else {
@@ -126,11 +154,11 @@ ApplicationWindow {
             }
         }
     }
-    Shortcut { sequences: [ StandardKey.FindNext ];     onActivated: controller.findNext(mainTabBar.currentIndex === 1 ? browseFindField.text : findField.text) }
-    Shortcut { sequences: [ StandardKey.FindPrevious ]; onActivated: controller.findPrev(mainTabBar.currentIndex === 1 ? browseFindField.text : findField.text) }
+    Shortcut { sequences: [ StandardKey.FindNext ];     onActivated: controller.findNext(mainTabBar.currentIndex === root.browseTab ? browseFindField.text : findField.text) }
+    Shortcut { sequences: [ StandardKey.FindPrevious ]; onActivated: controller.findPrev(mainTabBar.currentIndex === root.browseTab ? browseFindField.text : findField.text) }
     Shortcut {
         sequences: [ StandardKey.MoveToNextPage ]
-        enabled: mainTabBar.currentIndex === 0 && controller && controller.currentResultRow < resultsList.count - 1
+        enabled: mainTabBar.currentIndex === root.searchTab && controller && controller.currentResultRow < resultsList.count - 1
         onActivated: {
             var step = Math.max(1, Math.floor(resultsList.height / 210))
             var next = Math.min(controller.currentResultRow + step, resultsList.count - 1)
@@ -140,7 +168,7 @@ ApplicationWindow {
     }
     Shortcut {
         sequences: [ StandardKey.MoveToPreviousPage ]
-        enabled: mainTabBar.currentIndex === 0 && controller && controller.currentResultRow > 0
+        enabled: mainTabBar.currentIndex === root.searchTab && controller && controller.currentResultRow > 0
         onActivated: {
             var step = Math.max(1, Math.floor(resultsList.height / 210))
             var prev = Math.max(controller.currentResultRow - step, 0)
@@ -150,7 +178,7 @@ ApplicationWindow {
     }
     Shortcut {
         sequences: [ StandardKey.MoveToNextLine ]
-        enabled: mainTabBar.currentIndex === 0 && controller && controller.currentResultRow < resultsList.count - 1
+        enabled: mainTabBar.currentIndex === root.searchTab && controller && controller.currentResultRow < resultsList.count - 1
         onActivated: {
             var next = controller.currentResultRow + 1
             root._previewNavigating = true
@@ -160,7 +188,7 @@ ApplicationWindow {
     }
     Shortcut {
         sequences: [ StandardKey.MoveToPreviousLine ]
-        enabled: mainTabBar.currentIndex === 0 && controller && controller.currentResultRow > 0
+        enabled: mainTabBar.currentIndex === root.searchTab && controller && controller.currentResultRow > 0
         onActivated: {
             var prev = controller.currentResultRow - 1
             root._previewNavigating = true
@@ -172,7 +200,7 @@ ApplicationWindow {
     // ── Browse-tab navigation (mirror of the Search-tab shortcuts) ────────
     Shortcut {
         sequences: [ StandardKey.MoveToNextPage ]
-        enabled: mainTabBar.currentIndex === 1 && controller && controller.currentResultRow < browseImageList.count - 1
+        enabled: mainTabBar.currentIndex === root.browseTab && controller && controller.currentResultRow < browseImageList.count - 1
         onActivated: {
             var step = Math.max(1, Math.floor(browseImageList.height / 210))
             var next = Math.min(controller.currentResultRow + step, browseImageList.count - 1)
@@ -183,7 +211,7 @@ ApplicationWindow {
     }
     Shortcut {
         sequences: [ StandardKey.MoveToPreviousPage ]
-        enabled: mainTabBar.currentIndex === 1 && controller && controller.currentResultRow > 0
+        enabled: mainTabBar.currentIndex === root.browseTab && controller && controller.currentResultRow > 0
         onActivated: {
             var step = Math.max(1, Math.floor(browseImageList.height / 210))
             var prev = Math.max(controller.currentResultRow - step, 0)
@@ -193,7 +221,7 @@ ApplicationWindow {
     }
     Shortcut {
         sequences: [ StandardKey.MoveToNextLine ]
-        enabled: mainTabBar.currentIndex === 1 && controller && controller.currentResultRow < browseImageList.count - 1
+        enabled: mainTabBar.currentIndex === root.browseTab && controller && controller.currentResultRow < browseImageList.count - 1
         onActivated: {
             var next = controller.currentResultRow + 1
             root._previewNavigating = true
@@ -204,7 +232,7 @@ ApplicationWindow {
     }
     Shortcut {
         sequences: [ StandardKey.MoveToPreviousLine ]
-        enabled: mainTabBar.currentIndex === 1 && controller && controller.currentResultRow > 0
+        enabled: mainTabBar.currentIndex === root.browseTab && controller && controller.currentResultRow > 0
         onActivated: {
             var prev = controller.currentResultRow - 1
             root._previewNavigating = true
@@ -216,12 +244,12 @@ ApplicationWindow {
     // ── Space: toggle mark on focused row (Search + Browse) ──────────────
     Shortcut {
         sequence: "Space"
-        enabled: controller && (mainTabBar.currentIndex === 0 || mainTabBar.currentIndex === 1)
+        enabled: controller && (mainTabBar.currentIndex === root.searchTab || mainTabBar.currentIndex === root.browseTab)
         onActivated: controller.toggleChecked(controller.currentResultRow)
     }
     Shortcut {
         sequence: "Ctrl+T"
-        enabled: !_isLocked && (root._searchOrBrowseActive || mainTabBar.currentIndex === 2)
+        enabled: !_isLocked && (root._searchOrBrowseActive || mainTabBar.currentIndex === root.setsTab)
         onActivated: taggingDrawer.opened ? taggingDrawer.close() : taggingDrawer.openTaggingPanel()
     }
 
@@ -233,9 +261,9 @@ ApplicationWindow {
     property string _aiSearchPrecision: "normal"
     readonly property bool _aiEnabled: controller ? controller.aiEnabled : true
     readonly property bool _searchOrBrowseActive:
-        mainTabBar.currentIndex === 0 || mainTabBar.currentIndex === 1
+        mainTabBar.currentIndex === root.searchTab || mainTabBar.currentIndex === root.browseTab
     readonly property bool _actionsActive: _searchOrBrowseActive
-        || (mainTabBar.currentIndex === 2 && setsPage.selectedSet !== null
+        || (mainTabBar.currentIndex === root.setsTab && setsPage.selectedSet !== null
             && !controller.imageSetOperationRunning)
 
 
@@ -269,19 +297,19 @@ ApplicationWindow {
             // A prefetch page (if any) has landed; allow the next one.
             root._browsePrefetchInFlight = false
             // Browse tab: jump to the pending target image once folder results are loaded.
-            if (mainTabBar.currentIndex === 1 && root._pendingBrowseTargetId !== -1) {
+            if (mainTabBar.currentIndex === root.browseTab && root._pendingBrowseTargetId !== -1) {
                 root._applyPendingBrowseJump()
                 root._scrollBrowseTreeToFolder()
                 return
             }
             // Search tab: while restore is pending, try again when rows change.
-            if (mainTabBar.currentIndex === 0 && root._restoreSearchPosition) {
+            if (mainTabBar.currentIndex === root.searchTab && root._restoreSearchPosition) {
                 root._tryRestoreSearchPosition()
             }
         }
         function onSearchRestoreReady() {
             // Search tab: restore row visibility after returning from Browse tab.
-            if (!root._restoreSearchPosition || mainTabBar.currentIndex !== 0) return
+            if (!root._restoreSearchPosition || mainTabBar.currentIndex !== root.searchTab) return
             root._searchRestoreAttempts = 0
             root._tryRestoreSearchPosition()
         }
@@ -473,7 +501,7 @@ ApplicationWindow {
     // Proxy row to scroll to once the Browse ListView has caught up to a
     // pending target selection.
     property int    _pendingBrowseScrollRow: -1
-    readonly property bool _browseJumpLoading: mainTabBar.currentIndex === 1
+    readonly property bool _browseJumpLoading: mainTabBar.currentIndex === root.browseTab
                                               && (root._pendingBrowseTargetId !== -1
                                                   || root._pendingBrowseScrollRow !== -1)
     // Browse infinite-scroll prefetch state.
@@ -514,7 +542,7 @@ ApplicationWindow {
     }
 
     function _scrollBrowseTreeToFolder() {
-        if (mainTabBar.currentIndex !== 1 || root._folderFilter === "" || root._folderTree.length === 0)
+        if (mainTabBar.currentIndex !== root.browseTab || root._folderFilter === "" || root._folderTree.length === 0)
             return
         for (var i = 0; i < root._folderTree.length; i++) {
             if (root._folderTree[i].path === root._folderFilter) {
@@ -528,7 +556,7 @@ ApplicationWindow {
     }
 
     function _tryRestoreSearchPosition() {
-        if (!root._restoreSearchPosition || mainTabBar.currentIndex !== 0)
+        if (!root._restoreSearchPosition || mainTabBar.currentIndex !== root.searchTab)
             return
         var row = controller.currentProxyResultRow
         if (row < 0) {
@@ -559,7 +587,7 @@ ApplicationWindow {
 
     function _scheduleBrowseDirectionalPrefetch(direction) {
         Qt.callLater(function() {
-            if (mainTabBar.currentIndex !== 1 || root._folderFilter === "")
+            if (mainTabBar.currentIndex !== root.browseTab || root._folderFilter === "")
                 return
             if (direction > 0)
                 root._maybeLoadNextBrowsePage()
@@ -567,13 +595,13 @@ ApplicationWindow {
     }
 
     function _applyPendingBrowseJump() {
-        if (mainTabBar.currentIndex !== 1 || root._pendingBrowseTargetId === -1)
+        if (mainTabBar.currentIndex !== root.browseTab || root._pendingBrowseTargetId === -1)
             return
         var proxyRow = controller.selectResultById(root._pendingBrowseTargetId)
         if (proxyRow < 0) {
             if (browseImageList.count < root._totalResults) {
                 Qt.callLater(function() {
-                    if (mainTabBar.currentIndex === 1 && root._pendingBrowseTargetId !== -1)
+                    if (mainTabBar.currentIndex === root.browseTab && root._pendingBrowseTargetId !== -1)
                         controller.loadMore()
                 })
             }
@@ -585,7 +613,7 @@ ApplicationWindow {
     }
 
     function _flushPendingBrowseScroll() {
-        if (mainTabBar.currentIndex !== 1)
+        if (mainTabBar.currentIndex !== root.browseTab)
             return
         var proxyRow = root._pendingBrowseScrollRow
         if (proxyRow < 0)
@@ -596,7 +624,7 @@ ApplicationWindow {
             browseImageList.currentIndex = proxyRow
         Qt.callLater(function() {
             Qt.callLater(function() {
-                if (mainTabBar.currentIndex !== 1 || root._pendingBrowseScrollRow !== proxyRow)
+                if (mainTabBar.currentIndex !== root.browseTab || root._pendingBrowseScrollRow !== proxyRow)
                     return
                 root._suspendBrowsePrefetch = true
                 browseImageList.forceLayout()
@@ -628,7 +656,7 @@ ApplicationWindow {
     function _maybeLoadNextBrowsePage() {
         // Normal browsing prefetch path. This complements the jump-time buffer
         // logic above and is driven by user scroll position.
-        if (mainTabBar.currentIndex !== 1 || root._folderFilter === "")
+        if (mainTabBar.currentIndex !== root.browseTab || root._folderFilter === "")
             return
         if (root._pendingBrowseTargetId !== -1)
             return
@@ -832,12 +860,12 @@ ApplicationWindow {
                 readonly property int _cnt: controller ? controller.actionMarkedCount : 0
                 text: _cnt > 0
                       ? qsTr("Export Metadata as &JSON (%1 selected)").arg(_cnt)
-                                            : mainTabBar.currentIndex === 2 && setsPage.selectedSet
+                                            : mainTabBar.currentIndex === root.setsTab && setsPage.selectedSet
                                                 ? qsTr("Export Metadata as &JSON (%1)").arg(
                                                         setsPage.selectedSet.name.replace(/&/g, "&&"))
                       : qsTr("Export Metadata as &JSON (all results)")
                 enabled: !_isLocked && root._actionsActive
-                         && (mainTabBar.currentIndex !== 2 || controller.actionImageCount > 0)
+                         && (mainTabBar.currentIndex !== root.setsTab || controller.actionImageCount > 0)
                 onTriggered: if (!_isLocked) exportJsonDialog.open()
             }
             MenuSeparator {}
@@ -869,7 +897,7 @@ ApplicationWindow {
                 id: deleteMarkedItem
                 objectName: "deleteMarkedAction"
                 readonly property int _cnt: controller ? controller.actionMarkedCount : 0
-                text: qsTr("&Delete Marked Images (%1 selected)").arg(_cnt)
+                text: qsTr("Move &Marked Images to Recycle Bin (%1 selected)").arg(_cnt)
                 enabled: !_isLocked && root._actionsActive && _cnt > 0
                 onTriggered: if (!_isLocked && _cnt > 0) deleteMarkedDialog.open()
             }
@@ -991,7 +1019,7 @@ ApplicationWindow {
     // ── Delete-marked confirmation dialog ─────────────────────────────────
     Dialog {
         id: deleteMarkedDialog
-        title: qsTr("Delete Marked Images")
+        title: qsTr("Move Marked Images to Recycle Bin")
         standardButtons: Dialog.Yes | Dialog.Cancel
         anchors.centerIn: Overlay.overlay
         modal: true
@@ -1020,7 +1048,7 @@ ApplicationWindow {
             Label {
                 Layout.fillWidth: true
                 wrapMode: Text.WordWrap
-                text: qsTr("Permanently delete %1 marked image file(s) from disk and remove them from the index?\n\nThis cannot be undone.")
+                text: qsTr("Move %1 marked image file(s) and their sidecars to the Recycle Bin?")
                     .arg(deleteMarkedDialog.expectedCount)
             }
 
@@ -1320,17 +1348,19 @@ ApplicationWindow {
         id: mainTabBar
         objectName: "mainTabBar"
         anchors { top: parent.top; left: parent.left }
-        width: Math.min(840, parent.width - (taggingWorkbenchButton.visible ? 100 : 0))
+        width: Math.min(1100, parent.width - (taggingWorkbenchButton.visible ? 100 : 0))
         implicitHeight: 40
         visible: !_isLocked
         z: 10
         background: Item {}  // transparent; background rect above covers the row
 
         Repeater {
-            model: [ qsTr("Search"), qsTr("Browse"), qsTr("Sets"), qsTr("Indexed Folders"), qsTr("Derivative Export"), qsTr("Settings") ]
+            model: [ qsTr("Search"), qsTr("Browse"), qsTr("Sets"), qsTr("Duplicates"), qsTr("Recycle Bin"), qsTr("Indexed Folders"), qsTr("Derivative Export"), qsTr("Settings") ]
             TabButton {
+                objectName: "mainTab-" + index
                 text: modelData
-                implicitWidth: mainTabBar.width / 6
+                implicitWidth: Math.max(100, implicitContentWidth + leftPadding + rightPadding)
+                width: implicitWidth
                 implicitHeight: 40
                 enabled: true
 
@@ -1356,19 +1386,19 @@ ApplicationWindow {
         }
 
         onCurrentIndexChanged: {
-            controller.setActionImageSet(currentIndex === 2 ? setsPage.selectedSetId : 0)
+            controller.setActionImageSet(currentIndex === root.setsTab ? setsPage.selectedSetId : 0)
             if (taggingDrawer.visible)
                 taggingDrawer.close()
             if (copyTaggingDrawer.visible)
                 copyTaggingDrawer.close()
-            if (currentIndex === 1) {
+            if (currentIndex === root.browseTab) {
                 // Entering Browse: snapshot Search filters (incl. searchField
                 // text) and clear them so Browse shows un-filtered folder
                 // contents. enterBrowseTab is a no-op if a snapshot is held.
                 root._savedSearchScrollY = resultsList.contentY
                 controller.enterBrowseTab(searchToolbar.queryText)
                 searchToolbar.queryText = ""
-            } else if (currentIndex === 0 && controller.hasSearchStateSnapshot) {
+            } else if (currentIndex === root.searchTab && controller.hasSearchStateSnapshot) {
                 // Returning to Search from Browse (directly or via another
                 // tab): restore the snapshot, repopulate searchField, and
                 // request a one-shot scroll restore once results have loaded.
@@ -1412,7 +1442,7 @@ ApplicationWindow {
         anchors { top: parent.top; right: copyTaggingWorkbenchButton.left; rightMargin: 4 }
         width: 40; height: 40
         z: 11
-        visible: !_isLocked && (root._searchOrBrowseActive || mainTabBar.currentIndex === 2)
+        visible: !_isLocked && (root._searchOrBrowseActive || mainTabBar.currentIndex === root.setsTab)
         enabled: !_isLocked
         icon.source: "../../assets/tag_icon.svg"
         icon.width: 20
@@ -1428,8 +1458,8 @@ ApplicationWindow {
         appController: controller
         appSettings: settingsModel
         selectedFilename: controller ? controller.taggingFilename : ""
-        browseMode: mainTabBar.currentIndex === 1
-        setMode: mainTabBar.currentIndex === 2
+        browseMode: mainTabBar.currentIndex === root.browseTab
+        setMode: mainTabBar.currentIndex === root.setsTab
         setName: setsPage.selectedSet ? setsPage.selectedSet.name : ""
         currentSetId: setsPage.selectedSetId
         onAboutToShow: copyTaggingDrawer.close()
@@ -1442,8 +1472,8 @@ ApplicationWindow {
         appController: controller
         appSettings: settingsModel
         selectedFilename: controller ? controller.taggingFilename : ""
-        browseMode: mainTabBar.currentIndex === 1
-        setMode: mainTabBar.currentIndex === 2
+        browseMode: mainTabBar.currentIndex === root.browseTab
+        setMode: mainTabBar.currentIndex === root.setsTab
         setName: setsPage.selectedSet ? setsPage.selectedSet.name : ""
         currentSetId: setsPage.selectedSetId
         onAboutToShow: taggingDrawer.close()
@@ -1454,7 +1484,7 @@ ApplicationWindow {
         id: mainSplit
         objectName: "searchContentViewport"
         anchors { top: mainTabBar.bottom; left: parent.left; right: parent.right; rightMargin: root.taggingPanelInset; bottom: parent.bottom }
-        visible: !_isLocked && mainTabBar.currentIndex === 0
+        visible: !_isLocked && mainTabBar.currentIndex === root.searchTab
         orientation: Qt.Vertical
         handle: Rectangle {
             implicitHeight: 5
@@ -2069,7 +2099,7 @@ ApplicationWindow {
                                         // selected card) for restoration on return.
                                         controller.selectResult(index)
                                         root._pendingBrowseTargetId = targetId
-                                        mainTabBar.currentIndex = 1
+                                        mainTabBar.currentIndex = root.browseTab
                                         controller.browseFolder(folder, targetId)
                                     }
                                     onClicked: navigateToBrowse()
@@ -2833,7 +2863,7 @@ ApplicationWindow {
         id: browseSplit
         objectName: "browseContentViewport"
         anchors { top: mainTabBar.bottom; left: parent.left; right: parent.right; rightMargin: root.taggingPanelInset; bottom: parent.bottom }
-        visible: !_isLocked && mainTabBar.currentIndex === 1
+        visible: !_isLocked && mainTabBar.currentIndex === root.browseTab
         orientation: Qt.Horizontal
 
         onVisibleChanged: { if (visible) controller.loadFolderTree() }
@@ -3030,7 +3060,7 @@ ApplicationWindow {
                                     anchors.fill: parent
                                     hoverEnabled: true
                                     cursorShape:  Qt.PointingHandCursor
-                                    onClicked:    mainTabBar.currentIndex = 0
+                                    onClicked:    mainTabBar.currentIndex = root.searchTab
                                 }
                             }
 
@@ -3935,8 +3965,9 @@ ApplicationWindow {
 
     // ── Folders tab ──────────────────────────────────────────────────────
     FoldersPanel {
+        id: indexedFoldersPage
         anchors { top: mainTabBar.bottom; left: parent.left; right: parent.right; bottom: parent.bottom }
-        visible: !_isLocked && mainTabBar.currentIndex === 3
+        visible: !_isLocked && mainTabBar.currentIndex === root.indexedFoldersTab
         demoMode: root._demoMode
     }
 
@@ -3944,12 +3975,12 @@ ApplicationWindow {
     SetsPage {
         id: setsPage
         anchors { top: mainTabBar.bottom; left: parent.left; right: parent.right; rightMargin: root.taggingPanelInset; bottom: parent.bottom }
-        visible: !_isLocked && mainTabBar.currentIndex === 2
+        visible: !_isLocked && mainTabBar.currentIndex === root.setsTab
         appController: controller
         accentColor: root._accentColor
         onTaggingRequested: taggingDrawer.opened ? taggingDrawer.close() : taggingDrawer.openTaggingPanel()
         onRestoreHybridSearch: (setId) => {
-            mainTabBar.currentIndex = 0
+            mainTabBar.currentIndex = root.searchTab
             Qt.callLater(function() {
                 if (controller.restoreHybridSearchFromImageSet(setId)) {
                     root._aiSearchMode = false
@@ -3959,7 +3990,7 @@ ApplicationWindow {
             })
         }
         onOpenImageInSearch: (setId, imageId) => {
-            mainTabBar.currentIndex = 0
+            mainTabBar.currentIndex = root.searchTab
             Qt.callLater(function() {
                 searchToolbar.queryText = ""
                 root._aiSearchMode = false
@@ -3970,16 +4001,37 @@ ApplicationWindow {
         }
     }
 
+    DuplicatesPage {
+        id: duplicatesPage
+        anchors { top: mainTabBar.bottom; left: parent.left; right: parent.right; bottom: parent.bottom }
+        visible: !_isLocked && mainTabBar.currentIndex === root.duplicatesTab
+        duplicateController: controller.duplicates
+        appController: controller
+        appSettings: settingsModel
+        onOpenRecycleBinRequested: mainTabBar.currentIndex = root.recycleBinTab
+        onOpenFoldersRequested: {
+            indexedFoldersPage.expertMode = true
+            mainTabBar.currentIndex = root.indexedFoldersTab
+        }
+    }
+
+    RecycleBinPage {
+        id: recycleBinPage
+        anchors { top: mainTabBar.bottom; left: parent.left; right: parent.right; bottom: parent.bottom }
+        visible: !_isLocked && mainTabBar.currentIndex === root.recycleBinTab
+        binController: controller.recycleBin
+    }
+
     DerivativeExportPage {
         anchors { top: mainTabBar.bottom; left: parent.left; right: parent.right; bottom: parent.bottom }
-        visible: !_isLocked && mainTabBar.currentIndex === 4
+        visible: !_isLocked && mainTabBar.currentIndex === root.derivativeExportTab
         appSettings: settingsModel
     }
 
     // ── Settings tab ─────────────────────────────────────────────────────
     Item {
         anchors { top: mainTabBar.bottom; left: parent.left; right: parent.right; bottom: parent.bottom }
-        visible: !_isLocked && mainTabBar.currentIndex === 5
+        visible: !_isLocked && mainTabBar.currentIndex === root.settingsTab
 
         ScrollView {
             id: settingsScroll
@@ -4012,6 +4064,120 @@ ApplicationWindow {
                     Layout.rightMargin: 40
                     Layout.topMargin: 28
                     spacing: 0
+
+                    Label {
+                        text: qsTr("Duplicates")
+                        font.pixelSize: 14
+                        font.weight: Font.DemiBold
+                        Layout.bottomMargin: 6
+                    }
+                    Flow {
+                        objectName: "duplicateScopeSettings"
+                        Layout.fillWidth: true
+                        spacing: 6
+                        Label {
+                            readonly property var paths: JSON.parse(settingsModel.duplicateSettingsJson).scopePaths
+                            text: paths.length === 0 ? qsTr("Default scope: all folders")
+                                  : qsTr("Default scope: %1 folders").arg(paths.length)
+                        }
+                        Button {
+                            text: qsTr("Configure default scope…")
+                            onClicked: mainTabBar.currentIndex = root.duplicatesTab
+                        }
+                    }
+                    Flow {
+                        objectName: "duplicateDetectionSettings"
+                        Layout.fillWidth: true
+                        spacing: 6
+                        CheckBox {
+                            objectName: "duplicateExactSetting"
+                            text: qsTr("Exact copies")
+                            checked: JSON.parse(settingsModel.duplicateSettingsJson).exact
+                            onClicked: {
+                                root._setDuplicateSetting("exact", checked)
+                                checked = Qt.binding(function() { return JSON.parse(settingsModel.duplicateSettingsJson).exact })
+                            }
+                        }
+                        CheckBox {
+                            text: qsTr("Likely versions")
+                            checked: JSON.parse(settingsModel.duplicateSettingsJson).likely
+                            onClicked: {
+                                root._setDuplicateSetting("likely", checked)
+                                checked = Qt.binding(function() { return JSON.parse(settingsModel.duplicateSettingsJson).likely })
+                            }
+                        }
+                        CheckBox {
+                            text: qsTr("Visual matches (local AI)")
+                            checked: JSON.parse(settingsModel.duplicateSettingsJson).visual
+                            onClicked: {
+                                root._setDuplicateSetting("visual", checked)
+                                checked = Qt.binding(function() { return JSON.parse(settingsModel.duplicateSettingsJson).visual })
+                            }
+                        }
+                        ComboBox {
+                            model: [qsTr("Close"), qsTr("Broader")]
+                            currentIndex: JSON.parse(settingsModel.duplicateSettingsJson).visualPrecision === "broad" ? 1 : 0
+                            onActivated: root._setDuplicateSetting("visualPrecision", currentIndex === 0 ? "close" : "broad")
+                        }
+                    }
+                    Flow {
+                        objectName: "duplicateRetentionSettings"
+                        Layout.fillWidth: true
+                        Layout.bottomMargin: 12
+                        spacing: 6
+                        Label { text: qsTr("Preferred exact keeper folder:") }
+                        ComboBox {
+                            model: [qsTr("None")].concat(root._searchFolderList.map(function(folder) { return folder.name }))
+                            currentIndex: {
+                                var path = JSON.parse(settingsModel.duplicateSettingsJson).preferredFolder
+                                for (var i = 0; i < root._searchFolderList.length; ++i)
+                                    if (root._searchFolderList[i].path === path) return i + 1
+                                return 0
+                            }
+                            onActivated: root._setDuplicateSetting(
+                                "preferredFolder", currentIndex ? root._searchFolderList[currentIndex - 1].path : "")
+                        }
+                        Label { text: qsTr("Retention for future removals:") }
+                        ComboBox {
+                            model: [qsTr("7 days"), qsTr("30 days"), qsTr("90 days"), qsTr("Until emptied manually")]
+                            currentIndex: Math.max(0, [7, 30, 90, 0].indexOf(JSON.parse(settingsModel.duplicateSettingsJson).retentionDays))
+                            onActivated: root._setDuplicateSetting("retentionDays", [7, 30, 90, 0][currentIndex])
+                        }
+                    }
+                    Label {
+                        visible: settingsModel.duplicateSettingsError.length > 0
+                        text: settingsModel.duplicateSettingsError
+                        color: Material.color(Material.Red)
+                        wrapMode: Text.Wrap
+                        Layout.fillWidth: true
+                    }
+                    Label {
+                        text: qsTr("Recycle Bin")
+                        font.pixelSize: 14
+                        font.weight: Font.DemiBold
+                        Layout.bottomMargin: 6
+                    }
+                    Flow {
+                        objectName: "recycleBinSettings"
+                        Layout.fillWidth: true
+                        Layout.bottomMargin: 18
+                        spacing: 6
+                        Label {
+                            text: qsTr("%1 item(s)").arg(controller.recycleBin.model.totalCount)
+                        }
+                        Button {
+                            text: qsTr("Open Recycle Bin")
+                            onClicked: mainTabBar.currentIndex = root.recycleBinTab
+                        }
+                        Button {
+                            text: qsTr("Check stored size")
+                            onClicked: {
+                                var size = controller.recycleBin.heldBytes()
+                                if (size !== "") storedSizeLabel.text = qsTr("%1 bytes held (logical size)").arg(size)
+                            }
+                        }
+                        Label { id: storedSizeLabel }
+                    }
 
                     // ── Worker threads ───────────────────────────────────
                     Label {
@@ -5081,7 +5247,7 @@ ApplicationWindow {
             anchors {
                 left: statusFolderLabel.visible ? statusFolderLabel.right : parent.left
                 leftMargin: statusFolderLabel.visible ? 0 : 12
-                right: clearStatusButton.visible ? clearStatusButton.left : parent.right
+                right: recycleProgress.visible ? recycleProgress.left : (recycleBatchActions.visible ? recycleBatchActions.left : (clearStatusButton.visible ? clearStatusButton.left : parent.right))
                 rightMargin: clearStatusButton.visible ? 6 : 12
                 verticalCenter: parent.verticalCenter
             }
@@ -5093,6 +5259,58 @@ ApplicationWindow {
             color: (controller && controller.statusIsError)
                    ? Material.color(Material.Red) : Material.foreground
             opacity: (controller && controller.statusIsError) ? 1.0 : 0.7
+        }
+
+        Row {
+            id: recycleProgress
+            anchors { right: recycleBatchActions.visible ? recycleBatchActions.left : (clearStatusButton.visible ? clearStatusButton.left : parent.right); verticalCenter: parent.verticalCenter }
+            visible: controller && (controller.recycleBin.busy || controller.duplicates.busy)
+            spacing: 4
+            Label {
+                anchors.verticalCenter: parent.verticalCenter
+                visible: controller && controller.duplicates.busy
+                text: controller ? duplicatesPage.progressText(controller.duplicates.progressStage) : ""
+            }
+            ProgressBar {
+                width: 100
+                height: 26
+                indeterminate: controller.duplicates.busy
+                               ? controller.duplicates.progressTotal === 0
+                               : controller.recycleBin.progressTotal === 0
+                to: Math.max(1, controller.duplicates.busy
+                             ? controller.duplicates.progressTotal : controller.recycleBin.progressTotal)
+                value: controller.duplicates.busy
+                       ? controller.duplicates.progress : controller.recycleBin.progress
+            }
+            ToolButton {
+                text: qsTr("Cancel")
+                height: 26
+                onClicked: {
+                    if (controller.duplicates.busy) controller.duplicates.cancel()
+                    else controller.recycleBin.cancel()
+                }
+            }
+        }
+
+        Row {
+            id: recycleBatchActions
+            anchors { right: clearStatusButton.visible ? clearStatusButton.left : parent.right; verticalCenter: parent.verticalCenter }
+            visible: controller && controller.hasRecycleBatch
+            ToolButton {
+                text: qsTr("Undo")
+                height: 26
+                enabled: controller && !controller.recycleBin.busy
+                onClicked: controller.undoRecycleBatch()
+            }
+            ToolButton {
+                text: qsTr("View in Recycle Bin")
+                height: 26
+                enabled: controller && !controller.recycleBin.busy
+                onClicked: {
+                    recycleBinPage.clearFilter()
+                    if (controller.selectRecycleBatch()) mainTabBar.currentIndex = root.recycleBinTab
+                }
+            }
         }
 
         Rectangle {

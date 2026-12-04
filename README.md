@@ -20,7 +20,9 @@ For AI assisted tagging, watch out the companion project [Exif Turbo AI Tagger](
 - **Upgrading AI search:** Run **AI Full Scan** for each indexed folder to rebuild older AI indexes. Original images and metadata are unchanged.
 - **Browse and inspect:** Browse [indexed folders](docs/user-manual.md#7-browsing-by-folder), preview media, and inspect [metadata and EXIF tags](docs/user-manual.md#9-viewing-metadata-and-exif-tags).
 - **Group with Image Sets:** Collect image references, filter Search by set, and optionally reapply saved filters. See [Image Sets](docs/user-manual.md#8-image-sets).
-- **Tag and export derivatives:** Add searchable custom tags and descriptions in sidecars, then create configurable derivative copies with format, resize, metadata, and embedded-tag/description controls. See [Custom Tags and Derivatives](docs/user-manual.md#11-custom-tags-and-derivatives).
+- **Review duplicates:** Scan selected indexed folders for exact, likely, or local-AI visual matches, review each file, and move only the reviewed choices to the Recycle Bin. See [Finding duplicates](docs/user-manual.md#11-finding-duplicates).
+- **Recover removed media:** Restore selected or batched removals from the [Recycle Bin](docs/user-manual.md#12-recycle-bin), with filename/folder choices and optional automatic retention.
+- **Tag and export derivatives:** Add searchable custom tags and descriptions in sidecars, then create configurable derivative copies with format, resize, metadata, and embedded-tag/description controls. See [Custom Tags and Derivatives](docs/user-manual.md#13-custom-tags-and-derivatives).
 - **Keep the index local:** Password-protected databases encrypt the index and supported thumbnail, preview, and AI caches at rest.
 - **Handle varied libraries:** Index common photo, RAW, and video formats; the interface is available in five languages.
 
@@ -47,6 +49,10 @@ Indexing and search run locally. Password protection covers the database and
 supported caches, not original media, exports, tagging sidecars, settings,
 diagnostic output, or data in application memory. See [What the password
 protects](docs/user-manual.md#what-the-password-protects) for the full scope.
+The Recycle Bin is recovery storage, not a backup. Its original image and
+sidecar files are stored outside the SQLCipher database and are not encrypted
+by the database password. Back up the database and Recycle Bin storage
+separately, and keep separate copies of original media where recovery matters.
 
 ## More information
 

@@ -39,6 +39,7 @@ class SidecarSynchronizer:
         on_progress: Callable[[int, int, str], None] | None = None,
         *,
         force: bool = False,
+        preserve_legacy_tags: bool = False,
     ) -> SidecarSyncResult:
         paths = tuple(image_paths)
         error_count = 0
@@ -47,7 +48,9 @@ class SidecarSynchronizer:
                 return SidecarSyncResult(error_count=error_count, canceled=True)
             image_path = Path(image_path_value)
             try:
-                synchronized = self._synchronize_image(image_path, force=force)
+                synchronized = self._synchronize_image(
+                    image_path, force=force, preserve_legacy_tags=preserve_legacy_tags
+                )
             except Exception as exc:  # noqa: BLE001
                 _log.warning("Unable to synchronize %s: %s", image_path, exc)
                 synchronized = False
@@ -57,7 +60,10 @@ class SidecarSynchronizer:
                 on_progress(index + 1, len(paths), image_path_value)
         return SidecarSyncResult(error_count=error_count, canceled=False)
 
-    def _synchronize_image(self, image_path: Path, *, force: bool = False) -> bool:
+    def _synchronize_image(
+        self, image_path: Path, *, force: bool = False,
+        preserve_legacy_tags: bool = False,
+    ) -> bool:
         sidecar_path = self._sidecar_repository.sidecar_path(image_path)
         cached = self._image_repository.get_sidecar_sync_state(str(image_path))
         observed = self._sidecar_repository.stat(image_path)
@@ -93,7 +99,7 @@ class SidecarSynchronizer:
                 )
             sidecar = loaded.sidecar
             revision = loaded.revision
-            if sidecar.tags:
+            if sidecar.tags and not preserve_legacy_tags:
                 sidecar = replace(sidecar, tags=())
                 revision = self._sidecar_repository.write(
                     image_path,

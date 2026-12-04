@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+import hashlib
 import os
 from pathlib import Path
 
@@ -48,6 +49,15 @@ def database_data_dir(db_path: Path) -> Path:
 
 def thumb_cache_dir(db_path: Path) -> Path:
     return database_data_dir(db_path) / "thumbs"
+
+
+RECYCLE_BIN_MARKER = ".exif-turbo-recycle-bin-v1"
+
+
+def recycle_bin_dir(db_path: Path) -> Path:
+    database_name = os.path.normcase(db_path.name).encode("utf-8")
+    suffix = hashlib.sha256(database_name).hexdigest()[:16]
+    return database_data_dir(db_path) / f"recycle-bin-{suffix}"
 
 
 def settings_path(db_path: Path) -> Path:

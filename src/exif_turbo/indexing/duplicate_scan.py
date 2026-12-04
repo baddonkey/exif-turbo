@@ -1,0 +1,307 @@
+from __future__ import annotations
+
+import json
+import math
+import os
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Callable
+
+from ..config import RECYCLE_BIN_MARKER
+from ..data.ai_vector_backend import AiVectorBackend
+from ..data.duplicate_review_repository import (
+    DuplicateReviewRepository,
+    MatchType,
+    ReviewFile,
+    SavedReviewGroup,
+)
+from ..data.image_index_repository import ImageIndexRepository
+from ..data.indexed_folder_repository import IndexedFolderRepository
+from ..i18n import _
+from ..models.indexed_folder import IndexedFolder
+from ..tagging.sidecar_repository import FilesystemSidecarRepository
+from .exact_duplicates import (
+    ExactDuplicateGroup, FileIdentity, ScanIssue, fingerprint_file, find_exact_duplicates,
+)
+from .likely_duplicates import LikelyDuplicate, find_likely_duplicates
+from .perceptual_hash import PERCEPTUAL_HASH_VERSION, PerceptualHash, perceptual_hash
+from .visual_duplicates import VisualDuplicate, find_visual_duplicates
+
+
+@dataclass(frozen=True)
+class DuplicateScanResult:
+    scan_id: str
+    scope_key: str
+    groups: tuple[SavedReviewGroup, ...]
+    issues: tuple[ScanIssue, ...]
+    offline_folders: tuple[str, ...]
+    ai_covered: int
+    ai_total: int
+    canceled: bool
+
+
+@dataclass(frozen=True)
+class DuplicateScanReload:
+    groups: tuple[SavedReviewGroup, ...]
+    issues: tuple[ScanIssue, ...]
+    canceled: bool
+
+
+class DuplicateScanService:
+    def __init__(
+        self,
+        images: ImageIndexRepository,
+        folders: IndexedFolderRepository,
+        reviews: DuplicateReviewRepository,
+    ) -> None:
+        self._images = images
+        self._folders = folders
+        self._reviews = reviews
+
+    def reload(
+        self, scan_id: str, *, cancel_check: Callable[[], bool] | None = None,
+    ) -> DuplicateScanReload:
+        """Validate saved fingerprints before presenting previous decisions."""
+        canceled = cancel_check or (lambda: False)
+        saved = self._reviews.scan_groups(scan_id)
+        validated: list[SavedReviewGroup] = []
+        issues: list[ScanIssue] = []
+        observations: dict[str, tuple[str, str | None] | None] = {}
+        changed_paths: set[str] = set()
+        for index, group in enumerate(saved):
+            if canceled():
+                validated.extend(
+                    SavedReviewGroup(item.review, item.members, stale=True)
+                    for item in saved[index:]
+                )
+                break
+            stale = False
+            indexed = {
+                row[1] for row in self._images.get_images_by_paths(
+                    [member.path for member in group.members]
+                )
+            }
+            for member in group.members:
+                if member.path not in indexed:
+                    stale = True
+                    if member.path not in changed_paths:
+                        issues.append(ScanIssue(Path(member.path), _("Image is no longer indexed")))
+                        changed_paths.add(member.path)
+                if member.path not in observations:
+                    path = Path(member.path)
+                    sidecar = FilesystemSidecarRepository.sidecar_path(path)
+                    try:
+                        _identity, checksum = fingerprint_file(path, cancel_check=canceled)
+                        try:
+                            sidecar.lstat()
+                        except FileNotFoundError:
+                            sidecar_checksum = None
+                        else:
+                            _sidecar_identity, sidecar_checksum = fingerprint_file(sidecar, cancel_check=canceled)
+                        observations[member.path] = (checksum, sidecar_checksum)
+                    except (OSError, ValueError) as exc:
+                        observations[member.path] = None
+                        if not canceled():
+                            issues.append(ScanIssue(path, f"{type(exc).__name__}: {exc}"))
+                if observations[member.path] != (member.content_sha256, member.sidecar_sha256):
+                    stale = True
+                    if observations[member.path] is not None and member.path not in changed_paths:
+                        issues.append(ScanIssue(Path(member.path), _("File or sidecar changed since review")))
+                        changed_paths.add(member.path)
+            validated.append(SavedReviewGroup(group.review, group.members, stale=stale))
+        return DuplicateScanReload(tuple(validated), tuple(issues), canceled())
+
+    def scan(
+        self,
+        *,
+        folder_ids: list[int] | None = None,
+        exact: bool = True,
+        likely: bool = True,
+        maximum_distance: int = 8,
+        visual_backend: AiVectorBackend | None = None,
+        minimum_similarity: float = 0.9,
+        preferred_folder: str = "",
+        cancel_check: Callable[[], bool] | None = None,
+        on_progress: Callable[[str, int, int], None] | None = None,
+        on_group: Callable[[SavedReviewGroup], None] | None = None,
+    ) -> DuplicateScanResult:
+        if not exact and not likely and visual_backend is None:
+            raise ValueError(_("Select at least one duplicate detection method"))
+        if likely and not 0 <= maximum_distance <= 63:
+            raise ValueError(_("Maximum perceptual-hash distance must be between 0 and 63"))
+        if visual_backend is not None and (
+            not math.isfinite(minimum_similarity) or not -1 <= minimum_similarity <= 1
+        ):
+            raise ValueError(_("Minimum visual similarity must be finite and between -1 and 1"))
+        canceled = cancel_check or (lambda: False)
+        enabled = self._folders.get_enabled_folders()
+        selected_ids = set(folder_ids) if folder_ids else {folder.id for folder in enabled}
+        selected = [folder for folder in enabled if folder.id in selected_ids]
+        if selected_ids != {folder.id for folder in selected}:
+            raise ValueError(_("Duplicate scan scope contains a disabled or unknown folder"))
+        scope_key = json.dumps({
+            "folders": sorted(selected_ids), "exact": exact, "likely": likely,
+            "maximum_distance": maximum_distance if likely else None,
+            "visual": visual_backend is not None,
+            "minimum_similarity": minimum_similarity if visual_backend is not None else None,
+        }, sort_keys=True, separators=(",", ":"))
+        offline = tuple(folder.path for folder in selected if not Path(folder.path).is_dir())
+        paths = self._scoped_paths(selected_ids, selected)
+        scan_id = self._reviews.start_scan(scope_key)
+        issues: list[ScanIssue] = []
+        seen_pairs: set[frozenset[str]] = set()
+        exact_members: dict[str, str] = {}
+        ai_covered = 0
+        ai_total = 0
+
+        def progress(stage: str) -> Callable[[int, int], None]:
+            return lambda done, total: on_progress(stage, done, total) if on_progress else None
+
+        def publish(
+            match_type: MatchType, group_paths: list[Path],
+            expected: str | None = None,
+            identities: dict[Path, FileIdentity] | None = None,
+        ) -> bool:
+            if canceled():
+                return False
+            members: list[ReviewFile] = []
+            try:
+                for path in group_paths:
+                    identity, checksum = fingerprint_file(path, cancel_check=canceled)
+                    if expected is not None and checksum != expected:
+                        raise ValueError(_("Image changed since matching: {path}").format(path=path))
+                    if identities is not None and identity != identities[path]:
+                        raise ValueError(_("Image changed since matching: {path}").format(path=path))
+                    sidecar = FilesystemSidecarRepository.sidecar_path(path)
+                    try:
+                        sidecar.lstat()
+                    except FileNotFoundError:
+                        sidecar_checksum = None
+                    else:
+                        _sidecar_identity, sidecar_checksum = fingerprint_file(sidecar, cancel_check=canceled)
+                    members.append(ReviewFile(str(path), checksum, sidecar_checksum))
+            except (OSError, ValueError) as exc:
+                if not canceled():
+                    issues.append(ScanIssue(path, f"{type(exc).__name__}: {exc}"))
+                return False
+            reference = members[0].path
+            if match_type == "exact" and preferred_folder:
+                preferred = os.path.normcase(os.path.abspath(preferred_folder))
+                for member in members:
+                    try:
+                        parent = os.path.commonpath((preferred, os.path.normcase(member.path)))
+                    except ValueError:
+                        continue
+                    if parent == preferred:
+                        reference = member.path
+                        break
+            group = self._reviews.get_or_create(match_type, members, reference)
+            self._reviews.add_scan_group(scan_id, group.key)
+            if on_group is not None:
+                on_group(SavedReviewGroup(group, tuple(members)))
+            return True
+
+        def exact_group(group: ExactDuplicateGroup) -> None:
+            group_paths = [member.path for member in group.members]
+            if publish("exact", group_paths, group.sha256):
+                exact_members.update({str(path): group.sha256 for path in group_paths})
+
+        def already_exact(first: str, second: str) -> bool:
+            return first in exact_members and exact_members.get(first) == exact_members.get(second)
+
+        def likely_pair(pair: LikelyDuplicate) -> None:
+            key = frozenset((str(pair.first), str(pair.second)))
+            if key not in seen_pairs and not already_exact(str(pair.first), str(pair.second)):
+                published = publish("likely", [pair.first, pair.second], identities={
+                    pair.first: pair.first_hash.identity, pair.second: pair.second_hash.identity,
+                })
+                if published:
+                    seen_pairs.add(key)
+
+        def visual_pair(pair: VisualDuplicate) -> None:
+            key = frozenset((pair.first, pair.second))
+            if key not in seen_pairs and not already_exact(pair.first, pair.second):
+                if publish("visual", [Path(pair.first), Path(pair.second)]):
+                    seen_pairs.add(key)
+
+        def cached_perceptual_hash(path: Path) -> PerceptualHash:
+            identity, checksum = fingerprint_file(path, cancel_check=canceled)
+            cached = self._reviews.get_perceptual_hash(str(path), checksum, PERCEPTUAL_HASH_VERSION)
+            if cached is not None:
+                return PerceptualHash(cached, identity)
+            result = perceptual_hash(path)
+            final_identity, final_checksum = fingerprint_file(path, cancel_check=canceled)
+            if result.identity != identity or final_identity != identity or final_checksum != checksum:
+                raise ValueError(_("Image changed while computing perceptual hash: {path}").format(path=path))
+            self._reviews.save_perceptual_hash(
+                str(path), checksum, result.value, PERCEPTUAL_HASH_VERSION,
+            )
+            return result
+
+        try:
+            if exact and not canceled():
+                result = find_exact_duplicates(
+                    paths, cancel_check=canceled, on_progress=progress("exact"), on_group=exact_group,
+                )
+                issues.extend(result.issues)
+            if likely and not canceled():
+                likely_result = find_likely_duplicates(
+                    paths, maximum_distance=maximum_distance, cancel_check=canceled,
+                    on_progress=progress("likely"), on_pair=likely_pair,
+                    hash_function=cached_perceptual_hash,
+                )
+                issues.extend(likely_result.issues)
+            if visual_backend is not None and not canceled():
+                visual_result = find_visual_duplicates(
+                    visual_backend, (str(path) for path in paths),
+                    minimum_similarity=minimum_similarity, cancel_check=canceled,
+                    on_progress=progress("visual"), on_pair=visual_pair,
+                )
+                issues.extend(visual_result.issues)
+                ai_covered, ai_total = visual_result.covered, visual_result.total
+            self._reviews.finish_scan(scan_id, "canceled" if canceled() else "completed")
+        except Exception:
+            self._reviews.finish_scan(scan_id, "failed")
+            raise
+        return DuplicateScanResult(
+            scan_id, scope_key, tuple(self._reviews.scan_groups(scan_id)), tuple(issues),
+            offline, ai_covered, ai_total, canceled(),
+        )
+
+    def _scoped_paths(self, selected_ids: set[int], folders: list[IndexedFolder]) -> list[Path]:
+        if not selected_ids:
+            return []
+        placeholders = ",".join("?" for _ in selected_ids)
+        rows = self._images.conn.execute(
+            "SELECT images.path FROM images WHERE EXISTS ("
+            "SELECT 1 FROM image_folders WHERE image_folders.image_id = images.id "
+            f"AND image_folders.folder_id IN ({placeholders})) "
+            "OR NOT EXISTS (SELECT 1 FROM image_folders WHERE image_folders.image_id = images.id)",
+            tuple(selected_ids),
+        ).fetchall()
+        paths: list[Path] = []
+        bin_cache: dict[Path, bool] = {}
+        for (raw_path,) in rows:
+            path = Path(raw_path)
+            parent = path.parent
+            in_scope = False
+            for folder in folders:
+                root = Path(folder.path)
+                try:
+                    relative = path.relative_to(root)
+                except ValueError:
+                    continue
+                if folder.recursive or len(relative.parts) == 1:
+                    in_scope = True
+                    break
+            if not in_scope:
+                continue
+            if parent not in bin_cache:
+                resolved_parent = parent.resolve()
+                bin_cache[parent] = any(
+                    (ancestor / RECYCLE_BIN_MARKER).is_file()
+                    for ancestor in (resolved_parent, *resolved_parent.parents)
+                )
+            if not bin_cache[parent]:
+                paths.append(path)
+        return sorted(paths, key=lambda path: os.path.normcase(str(path)))

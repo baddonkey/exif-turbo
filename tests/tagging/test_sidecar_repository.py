@@ -16,6 +16,7 @@ from exif_turbo.tagging.sidecar_repository import (
     FilesystemSidecarRepository,
     SidecarConflictError,
 )
+from exif_turbo.utils.media_path_lock import MediaPathLock
 
 
 def _sidecar(filename: str = "photo.jpg") -> ImageSidecar:
@@ -116,6 +117,33 @@ def test_sidecar_repository_write_and_read_round_trips_sidecar(
     assert loaded.sidecar == sidecar
     assert loaded.revision == revision
     assert repository.sidecar_path(image_path).name == "photo.jpg.sidecar.json"
+
+
+def test_sidecar_write_with_existing_path_lock_allows_nested_operation(tmp_path: Path) -> None:
+    # Arrange
+    image_path = tmp_path / "photo.jpg"
+    image_path.write_bytes(b"image")
+    repository = FilesystemSidecarRepository()
+
+    # Act
+    with MediaPathLock(image_path):
+        repository.write(image_path, _sidecar(), expected_revision=None)
+
+    # Assert
+    assert repository.read(image_path) is not None
+
+
+def test_sidecar_write_missing_image_does_not_create_orphan(tmp_path: Path) -> None:
+    # Arrange
+    image_path = tmp_path / "photo.jpg"
+    repository = FilesystemSidecarRepository()
+
+    # Act
+    with pytest.raises(FileNotFoundError, match="Image is unavailable"):
+        repository.write(image_path, _sidecar(), expected_revision=None)
+
+    # Assert
+    assert not repository.sidecar_path(image_path).exists()
 
 
 def test_image_sidecar_schema_v1_tgm_round_trips_without_promotion() -> None:

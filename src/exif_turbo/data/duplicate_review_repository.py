@@ -1,0 +1,342 @@
+from __future__ import annotations
+
+import hashlib
+import json
+from dataclasses import dataclass
+from typing import Literal
+from uuid import uuid4
+
+from ..i18n import _
+from .image_index_repository import ImageIndexRepository
+
+MatchType = Literal["exact", "likely", "visual"]
+ReviewChoice = Literal["undecided", "keep", "bin"]
+ReviewStatus = Literal["pending", "reviewed", "kept_all", "skipped"]
+ScanState = Literal["running", "completed", "canceled", "failed"]
+
+
+@dataclass(frozen=True)
+class ReviewFile:
+    path: str
+    content_sha256: str
+    sidecar_sha256: str | None
+
+
+@dataclass(frozen=True)
+class ReviewGroup:
+    key: str
+    match_type: MatchType
+    reference: str
+    status: ReviewStatus
+    choices: dict[str, ReviewChoice]
+
+
+@dataclass(frozen=True)
+class SavedReviewGroup:
+    review: ReviewGroup
+    members: tuple[ReviewFile, ...]
+    stale: bool = False
+
+
+@dataclass(frozen=True)
+class SavedScan:
+    scan_id: str
+    scope_key: str
+    state: ScanState
+
+
+def _is_sha256(value: str) -> bool:
+    return len(value) == 64 and all(char in "0123456789abcdef" for char in value)
+
+
+def review_group_key(match_type: MatchType, members: list[ReviewFile]) -> str:
+    if match_type not in ("exact", "likely", "visual"):
+        raise ValueError(_("Invalid duplicate match type"))
+    if len(members) < 2 or len({member.path for member in members}) != len(members):
+        raise ValueError(_("A duplicate group requires at least two distinct paths"))
+    for member in members:
+        if (
+            not member.path
+            or not _is_sha256(member.content_sha256)
+            or (member.sidecar_sha256 is not None and not _is_sha256(member.sidecar_sha256))
+        ):
+            raise ValueError(_("Invalid duplicate file fingerprint"))
+    canonical = [
+        [member.path, member.content_sha256, member.sidecar_sha256]
+        for member in sorted(members, key=lambda member: member.path)
+    ]
+    return hashlib.sha256(
+        json.dumps([match_type, canonical], ensure_ascii=False, separators=(",", ":")).encode()
+    ).hexdigest()
+
+
+class DuplicateReviewRepository:
+    """Persist decisions only for the exact media and sidecars reviewed."""
+
+    def __init__(self, images: ImageIndexRepository) -> None:
+        self._conn = images.conn
+        self._conn.executescript(
+            """
+            CREATE TABLE IF NOT EXISTS duplicate_review_groups (
+                group_key TEXT PRIMARY KEY,
+                match_type TEXT NOT NULL CHECK (match_type IN ('exact', 'likely', 'visual')),
+                reference_path TEXT NOT NULL,
+                status TEXT NOT NULL CHECK (
+                    status IN ('pending', 'reviewed', 'kept_all', 'skipped')
+                )
+            );
+            CREATE TABLE IF NOT EXISTS duplicate_review_members (
+                group_key TEXT NOT NULL REFERENCES duplicate_review_groups(group_key)
+                    ON DELETE CASCADE,
+                path TEXT NOT NULL,
+                choice TEXT NOT NULL CHECK (choice IN ('undecided', 'keep', 'bin')),
+                content_sha256 TEXT,
+                sidecar_sha256 TEXT,
+                PRIMARY KEY (group_key, path)
+            );
+            CREATE TABLE IF NOT EXISTS duplicate_scans (
+                scan_id TEXT PRIMARY KEY,
+                scope_key TEXT NOT NULL,
+                state TEXT NOT NULL CHECK (state IN ('running', 'completed', 'canceled', 'failed')),
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            );
+            CREATE TABLE IF NOT EXISTS duplicate_scan_groups (
+                scan_id TEXT NOT NULL REFERENCES duplicate_scans(scan_id) ON DELETE CASCADE,
+                group_key TEXT NOT NULL REFERENCES duplicate_review_groups(group_key) ON DELETE CASCADE,
+                position INTEGER NOT NULL,
+                PRIMARY KEY (scan_id, group_key)
+            );
+            CREATE TABLE IF NOT EXISTS duplicate_perceptual_hashes (
+                path TEXT PRIMARY KEY REFERENCES images(path) ON DELETE CASCADE,
+                content_sha256 TEXT NOT NULL,
+                hash_value TEXT NOT NULL,
+                algorithm TEXT NOT NULL
+            );
+            """
+        )
+        columns = {
+            row[1] for row in self._conn.execute("PRAGMA table_info(duplicate_review_members)")
+        }
+        for column in ("content_sha256", "sidecar_sha256"):
+            if column not in columns:
+                with self._conn:
+                    self._conn.execute(
+                        f"ALTER TABLE duplicate_review_members ADD COLUMN {column} TEXT"
+                    )
+        cache_columns = {
+            row[1] for row in self._conn.execute("PRAGMA table_info(duplicate_perceptual_hashes)")
+        }
+        if "algorithm" not in cache_columns:
+            with self._conn:
+                self._conn.execute(
+                    "ALTER TABLE duplicate_perceptual_hashes "
+                    "ADD COLUMN algorithm TEXT NOT NULL DEFAULT 'legacy'"
+                )
+
+    def get_or_create(
+        self, match_type: MatchType, members: list[ReviewFile], reference: str,
+    ) -> ReviewGroup:
+        key = review_group_key(match_type, members)
+        if reference not in {member.path for member in members}:
+            raise ValueError(_("Reference must be a member of the group"))
+        with self._conn:
+            self._conn.execute(
+                "INSERT OR IGNORE INTO duplicate_review_groups "
+                "(group_key, match_type, reference_path, status) VALUES (?, ?, ?, 'pending')",
+                (key, match_type, reference),
+            )
+            self._conn.executemany(
+                "INSERT INTO duplicate_review_members "
+                "(group_key, path, choice, content_sha256, sidecar_sha256) "
+                "VALUES (?, ?, 'undecided', ?, ?) "
+                "ON CONFLICT(group_key, path) DO UPDATE SET "
+                "content_sha256 = excluded.content_sha256, "
+                "sidecar_sha256 = excluded.sidecar_sha256",
+                ((key, member.path, member.content_sha256, member.sidecar_sha256)
+                 for member in members),
+            )
+        return self.get(key)
+
+    def start_scan(self, scope_key: str) -> str:
+        if not scope_key:
+            raise ValueError(_("Scan scope must not be empty"))
+        scan_id = uuid4().hex
+        with self._conn:
+            self._conn.execute(
+                "INSERT INTO duplicate_scans(scan_id, scope_key, state) VALUES (?, ?, 'running')",
+                (scan_id, scope_key),
+            )
+        return scan_id
+
+    def add_scan_group(self, scan_id: str, group_key: str) -> None:
+        with self._conn:
+            scan = self._conn.execute(
+                "SELECT state FROM duplicate_scans WHERE scan_id = ?", (scan_id,)
+            ).fetchone()
+            if scan is None or scan[0] != "running":
+                raise ValueError(_("Scan is not running"))
+            self.get(group_key)
+            self._conn.execute(
+                "INSERT OR IGNORE INTO duplicate_scan_groups(scan_id, group_key, position) "
+                "VALUES (?, ?, (SELECT COALESCE(MAX(position), -1) + 1 "
+                "FROM duplicate_scan_groups WHERE scan_id = ?))",
+                (scan_id, group_key, scan_id),
+            )
+
+    def finish_scan(self, scan_id: str, state: Literal["completed", "canceled", "failed"]) -> None:
+        if state not in ("completed", "canceled", "failed"):
+            raise ValueError(_("Invalid completed scan state"))
+        with self._conn:
+            cursor = self._conn.execute(
+                "UPDATE duplicate_scans SET state = ? WHERE scan_id = ? AND state = 'running'",
+                (state, scan_id),
+            )
+            if cursor.rowcount != 1:
+                raise ValueError(_("Scan is not running"))
+
+    def invalidate_scan(self, scan_id: str) -> None:
+        with self._conn:
+            cursor = self._conn.execute(
+                "UPDATE duplicate_scans SET state = 'failed' WHERE scan_id = ?", (scan_id,)
+            )
+            if cursor.rowcount != 1:
+                raise KeyError(_("Duplicate scan not found: {scan_id}").format(scan_id=scan_id))
+
+    def scan_groups(self, scan_id: str) -> list[SavedReviewGroup]:
+        if self._conn.execute(
+            "SELECT 1 FROM duplicate_scans WHERE scan_id = ?", (scan_id,)
+        ).fetchone() is None:
+            raise KeyError(_("Duplicate scan not found: {scan_id}").format(scan_id=scan_id))
+        rows = self._conn.execute(
+            "SELECT group_key FROM duplicate_scan_groups WHERE scan_id = ? ORDER BY position",
+            (scan_id,),
+        ).fetchall()
+        groups: list[SavedReviewGroup] = []
+        for (group_key,) in rows:
+            member_rows = self._conn.execute(
+                "SELECT path, content_sha256, sidecar_sha256 FROM duplicate_review_members "
+                "WHERE group_key = ? ORDER BY path",
+                (group_key,),
+            ).fetchall()
+            if any(row[1] is None for row in member_rows):
+                raise ValueError(_("Saved review group lacks fingerprints: {group_key}").format(group_key=group_key))
+            members = tuple(ReviewFile(*row) for row in member_rows)
+            groups.append(SavedReviewGroup(self.get(group_key), members))
+        return groups
+
+    def latest_scan(self, scope_key: str) -> tuple[str, str] | None:
+        row = self._conn.execute(
+            "SELECT scan_id, state FROM duplicate_scans WHERE scope_key = ? "
+            "ORDER BY rowid DESC LIMIT 1", (scope_key,),
+        ).fetchone()
+        return (str(row[0]), str(row[1])) if row is not None else None
+
+    def latest_saved_scan(self) -> SavedScan | None:
+        row = self._conn.execute(
+            "SELECT scan_id, scope_key, state FROM duplicate_scans "
+            "ORDER BY rowid DESC LIMIT 1"
+        ).fetchone()
+        return SavedScan(*row) if row is not None else None
+
+    def get_perceptual_hash(
+        self, path: str, content_sha256: str, algorithm: str,
+    ) -> int | None:
+        row = self._conn.execute(
+            "SELECT hash_value FROM duplicate_perceptual_hashes "
+            "WHERE path = ? AND content_sha256 = ? AND algorithm = ?",
+            (path, content_sha256, algorithm),
+        ).fetchone()
+        if row is None:
+            return None
+        value = int(row[0], 16)
+        if not 0 <= value < 2**63:
+            raise ValueError(_("Invalid cached perceptual hash for {path}").format(path=path))
+        return value
+
+    def save_perceptual_hash(
+        self, path: str, content_sha256: str, value: int, algorithm: str,
+    ) -> None:
+        if not _is_sha256(content_sha256) or not 0 <= value < 2**63 or not algorithm:
+            raise ValueError(_("Invalid perceptual-hash cache entry"))
+        with self._conn:
+            self._conn.execute(
+                "INSERT INTO duplicate_perceptual_hashes(path, content_sha256, hash_value, algorithm) "
+                "VALUES (?, ?, ?, ?) ON CONFLICT(path) DO UPDATE SET "
+                "content_sha256 = excluded.content_sha256, hash_value = excluded.hash_value, "
+                "algorithm = excluded.algorithm",
+                (path, content_sha256, f"{value:016x}", algorithm),
+            )
+
+    def get(self, group_key: str) -> ReviewGroup:
+        row = self._conn.execute(
+            "SELECT group_key, match_type, reference_path, status "
+            "FROM duplicate_review_groups WHERE group_key = ?",
+            (group_key,),
+        ).fetchone()
+        if row is None:
+            raise KeyError(_("Duplicate review group not found: {group_key}").format(group_key=group_key))
+        choices = {
+            str(path): choice
+            for path, choice in self._conn.execute(
+                "SELECT path, choice FROM duplicate_review_members "
+                "WHERE group_key = ? ORDER BY path",
+                (group_key,),
+            )
+        }
+        return ReviewGroup(*row, choices)
+
+    def set_choice(self, group_key: str, path: str, choice: ReviewChoice) -> ReviewGroup:
+        if choice not in ("undecided", "keep", "bin"):
+            raise ValueError(_("Invalid review choice"))
+        with self._conn:
+            self._conn.execute("BEGIN IMMEDIATE")
+            group = self.get(group_key)
+            if path not in group.choices:
+                raise KeyError(_("File is not in this duplicate group: {path}").format(path=path))
+            choices = dict(group.choices)
+            choices[path] = choice
+            if "undecided" not in choices.values() and "keep" not in choices.values():
+                raise ValueError(_("At least one file must be kept"))
+            status: ReviewStatus = "pending" if "undecided" in choices.values() else "reviewed"
+            self._conn.execute(
+                "UPDATE duplicate_review_members SET choice = ? WHERE group_key = ? AND path = ?",
+                (choice, group_key, path),
+            )
+            self._conn.execute(
+                "UPDATE duplicate_review_groups SET status = ? WHERE group_key = ?",
+                (status, group_key),
+            )
+        return self.get(group_key)
+
+    def keep_all(self, group_key: str) -> ReviewGroup:
+        with self._conn:
+            self.get(group_key)
+            self._conn.execute(
+                "UPDATE duplicate_review_members SET choice = 'keep' WHERE group_key = ?",
+                (group_key,),
+            )
+            self._conn.execute(
+                "UPDATE duplicate_review_groups SET status = 'kept_all' WHERE group_key = ?",
+                (group_key,),
+            )
+        return self.get(group_key)
+
+    def skip(self, group_key: str) -> ReviewGroup:
+        with self._conn:
+            self.get(group_key)
+            self._conn.execute(
+                "UPDATE duplicate_review_groups SET status = 'skipped' WHERE group_key = ?",
+                (group_key,),
+            )
+        return self.get(group_key)
+
+    def pin_reference(self, group_key: str, path: str) -> ReviewGroup:
+        with self._conn:
+            group = self.get(group_key)
+            if path not in group.choices:
+                raise KeyError(_("File is not in this duplicate group: {path}").format(path=path))
+            self._conn.execute(
+                "UPDATE duplicate_review_groups SET reference_path = ? WHERE group_key = ?",
+                (path, group_key),
+            )
+        return self.get(group_key)

@@ -104,10 +104,10 @@ def scrollbar_window(
 
 
 def _switch_to_folders_tab(root: QObject, qtbot: QtBot) -> None:
-    """Set mainTabBar.currentIndex to 3 (Indexed Folders tab)."""
+    """Switch to the Indexed Folders tab."""
     tab_bar = root.findChild(QObject, "mainTabBar")
     assert tab_bar is not None, "mainTabBar QML item not found"
-    tab_bar.setProperty("currentIndex", 3)
+    tab_bar.setProperty("currentIndex", root.property("indexedFoldersTab"))
     qtbot.wait(200)
 
 

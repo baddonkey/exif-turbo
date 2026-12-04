@@ -18,6 +18,891 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.18.0\n"
 
+msgid "Duplicates"
+msgstr "Duplikate"
+
+msgid "Recycle Bin"
+msgstr "Papierkorb"
+
+msgid "Open Recycle Bin"
+msgstr "Papierkorb öffnen"
+
+msgid "View in Recycle Bin"
+msgstr "Im Papierkorb anzeigen"
+
+msgid "Undo"
+msgstr "Rückgängig"
+
+msgid "Keep"
+msgstr "Behalten"
+
+msgid "Move to bin"
+msgstr "In den Papierkorb verschieben"
+
+msgid "Keep all"
+msgstr "Alle behalten"
+
+msgid "Skip"
+msgstr "Überspringen"
+
+msgid "Retry selected"
+msgstr "Auswahl erneut versuchen"
+
+msgid "Pending only"
+msgstr "Nur ausstehende"
+
+msgid "Pending"
+msgstr "Ausstehend"
+
+msgid "A Recycle Bin operation is already running"
+msgstr "Ein Papierkorb-Vorgang läuft bereits"
+
+msgid "A keeper check is required for duplicate removal"
+msgstr "Zum Entfernen von Duplikaten ist eine Prüfung der zu behaltenden Datei erforderlich"
+
+msgid "A keeper is no longer accessible"
+msgstr "Eine zu behaltende Datei ist nicht mehr zugänglich"
+
+msgid "Another operation is already running"
+msgstr "Ein anderer Vorgang läuft bereits"
+
+msgid "At least one file must be kept"
+msgstr "Mindestens eine Datei muss behalten werden"
+
+msgid "Atomic no-overwrite rename is unavailable"
+msgstr "Atomares Umbenennen ohne Überschreiben ist nicht verfügbar"
+
+msgid "Batch contains duplicate entries"
+msgstr "Der Stapel enthält doppelte Einträge"
+
+msgid "Cache stamp unavailable: {path}"
+msgstr "Cache-Zeitstempel nicht verfügbar: {path}"
+
+msgid "Canceled before moving the original"
+msgstr "Vor dem Verschieben des Originals abgebrochen"
+
+msgid "Cannot move an item already in the Recycle Bin"
+msgstr "Ein Element im Papierkorb kann nicht erneut dorthin verschoben werden"
+
+msgid "Cannot restore inside the Recycle Bin"
+msgstr "Eine Wiederherstellung innerhalb des Papierkorbs ist nicht möglich"
+
+msgid "Choose a local destination file"
+msgstr "Wählen Sie eine lokale Zieldatei"
+
+msgid "Choose a local destination folder"
+msgstr "Wählen Sie einen lokalen Zielordner"
+
+msgid "Complete the group review before moving files"
+msgstr "Schließen Sie die Gruppenprüfung ab, bevor Sie Dateien verschieben"
+
+msgid "Complete the group review before retrying"
+msgstr "Schließen Sie die Gruppenprüfung vor dem erneuten Versuch ab"
+
+msgid "Could not extract metadata for restored file: {path}"
+msgstr "Metadaten der wiederhergestellten Datei konnten nicht extrahiert werden: {path}"
+
+msgid "Could not synchronize the restored sidecar: {path}"
+msgstr "Die wiederhergestellte Begleitdatei konnte nicht synchronisiert werden: {path}"
+
+msgid "Duplicate choices or files changed; review the summary again"
+msgstr "Duplikatauswahl oder Dateien wurden geändert; prüfen Sie die Zusammenfassung erneut"
+
+msgid "Duplicate group was requested more than once"
+msgstr "Die Duplikatgruppe wurde mehrfach angefordert"
+
+msgid "Duplicate removal requires a reviewed file fingerprint"
+msgstr "Zum Entfernen von Duplikaten ist ein überprüfter Dateifingerabdruck erforderlich"
+
+msgid "Duplicate review is already open"
+msgstr "Die Duplikatprüfung ist bereits geöffnet"
+
+msgid "Duplicate review is locked"
+msgstr "Die Duplikatprüfung ist gesperrt"
+
+msgid "Duplicate scan scope contains a disabled or unknown folder"
+msgstr "Der Duplikat-Scanbereich enthält einen deaktivierten oder unbekannten Ordner"
+
+msgid "Duplicate scope includes a disabled or unknown folder"
+msgstr "Der Duplikatbereich enthält einen deaktivierten oder unbekannten Ordner"
+
+msgid "Duplicate worker exited without a result"
+msgstr "Der Duplikat-Worker wurde ohne Ergebnis beendet"
+
+msgid "Enable local AI indexing or select another detection method"
+msgstr "Aktivieren Sie die lokale KI-Indizierung oder wählen Sie eine andere Erkennungsmethode"
+
+msgid "Entries must belong to the completed batch"
+msgstr "Die Einträge müssen zum abgeschlossenen Stapel gehören"
+
+msgid "Entry cannot be permanently removed in its current state"
+msgstr "Der Eintrag kann in seinem aktuellen Zustand nicht dauerhaft entfernt werden"
+
+msgid "Entry does not match the reviewed duplicate removal"
+msgstr "Der Eintrag entspricht nicht der überprüften Duplikatentfernung"
+
+msgid "Entry has no image checksum"
+msgstr "Der Eintrag hat keine Bildprüfsumme"
+
+msgid "Entry has no interrupted operation to retry"
+msgstr "Der Eintrag hat keinen unterbrochenen Vorgang zum erneuten Versuch"
+
+msgid "Entry has no restore destination"
+msgstr "Der Eintrag hat kein Wiederherstellungsziel"
+
+msgid "Entry has no sidecar checksum"
+msgstr "Der Eintrag hat keine Prüfsumme der Begleitdatei"
+
+msgid "Entry is not being restored to this destination"
+msgstr "Der Eintrag wird nicht an diesem Ziel wiederhergestellt"
+
+msgid "Entry is not in a restore state"
+msgstr "Der Eintrag befindet sich nicht in einem Wiederherstellungszustand"
+
+msgid "Entry is not in the prepared state"
+msgstr "Der Eintrag befindet sich nicht im vorbereiteten Zustand"
+
+msgid "Entry is not in the staging state"
+msgstr "Der Eintrag befindet sich nicht im Vorbereitungszustand"
+
+msgid "Entry lacks restore verification data"
+msgstr "Dem Eintrag fehlen Prüfdaten für die Wiederherstellung"
+
+msgid "File changed after staging: {path}"
+msgstr "Datei nach der Vorbereitung geändert: {path}"
+
+msgid "File changed before copying: {path}"
+msgstr "Datei vor dem Kopieren geändert: {path}"
+
+msgid "File changed while copying: {path}"
+msgstr "Datei während des Kopierens geändert: {path}"
+
+msgid "File changed while verifying: {path}"
+msgstr "Datei während der Prüfung geändert: {path}"
+
+msgid "File content changed since removal was reviewed: {path}"
+msgstr "Dateiinhalt seit der Überprüfung der Entfernung geändert: {path}"
+
+msgid "File operation canceled"
+msgstr "Dateivorgang abgebrochen"
+
+msgid "File or sidecar changed since review"
+msgstr "Datei oder Begleitdatei seit der Überprüfung geändert"
+
+msgid "File size changed: {path}"
+msgstr "Dateigröße geändert: {path}"
+
+msgid "Files changed since review; scan again before deciding"
+msgstr "Dateien seit der Überprüfung geändert; scannen Sie vor der Entscheidung erneut"
+
+msgid "Image changed since matching: {path}"
+msgstr "Bild seit dem Abgleich geändert: {path}"
+
+msgid "Image changed since review: {path}"
+msgstr "Bild seit der Überprüfung geändert: {path}"
+
+msgid "Image changed while computing perceptual hash: {path}"
+msgstr "Bild während der Berechnung des Wahrnehmungs-Hashwerts geändert: {path}"
+
+msgid "Image is no longer indexed"
+msgstr "Bild ist nicht mehr indiziert"
+
+msgid "Image is no longer indexed: {path}"
+msgstr "Bild ist nicht mehr indiziert: {path}"
+
+msgid "Indexed folder repository is unavailable"
+msgstr "Das Repository indizierter Ordner ist nicht verfügbar"
+
+msgid "Interrupted removal requires review and retry"
+msgstr "Die unterbrochene Entfernung muss überprüft und erneut versucht werden"
+
+msgid "Invalid Recycle Bin confirmation"
+msgstr "Ungültige Papierkorb-Bestätigung"
+
+msgid "Invalid Recycle Bin entry ID"
+msgstr "Ungültige Papierkorb-Eintragskennung"
+
+msgid "Invalid duplicate folder scope"
+msgstr "Ungültiger Duplikat-Ordnerbereich"
+
+msgid "Invalid duplicate review action"
+msgstr "Ungültige Aktion der Duplikatprüfung"
+
+msgid "Invalid duplicate review choice"
+msgstr "Ungültige Auswahl der Duplikatprüfung"
+
+msgid "Maximum perceptual-hash distance must be between 0 and 63"
+msgstr "Der maximale Abstand des Wahrnehmungs-Hashwerts muss zwischen 0 und 63 liegen"
+
+msgid "Minimum visual similarity must be finite and between -1 and 1"
+msgstr "Die minimale visuelle Ähnlichkeit muss endlich sein und zwischen -1 und 1 liegen"
+
+msgid "No completed batch is available"
+msgstr "Kein abgeschlossener Stapel verfügbar"
+
+msgid "No reviewed files are selected for removal"
+msgstr "Keine überprüften Dateien zum Entfernen ausgewählt"
+
+msgid "Not a regular file: {path}"
+msgstr "Keine reguläre Datei: {path}"
+
+msgid "Original folder is unavailable: {path}"
+msgstr "Ursprünglicher Ordner nicht verfügbar: {path}"
+
+msgid "Original folder is unavailable; automatic expiry deferred"
+msgstr "Ursprünglicher Ordner nicht verfügbar; automatischer Ablauf aufgeschoben"
+
+msgid "Original folder is unavailable; purge retry deferred"
+msgstr "Ursprünglicher Ordner nicht verfügbar; erneutes endgültiges Löschen aufgeschoben"
+
+msgid "Original path is occupied: {path}"
+msgstr "Ursprünglicher Pfad ist belegt: {path}"
+
+msgid "Overlapping groups have conflicting choices"
+msgstr "Überlappende Gruppen enthalten widersprüchliche Entscheidungen"
+
+msgid "Partial copy needs manual review: {path}"
+msgstr "Teilkopie muss manuell überprüft werden: {path}"
+
+msgid "Path appeared after staging: {path}"
+msgstr "Pfad nach der Vorbereitung aufgetaucht: {path}"
+
+msgid "Prepared entry has no image checksum"
+msgstr "Vorbereiteter Eintrag hat keine Bildprüfsumme"
+
+msgid "Prepared entry has no sidecar checksum"
+msgstr "Vorbereiteter Eintrag hat keine Prüfsumme der Begleitdatei"
+
+msgid "Recycle Bin contents changed; confirm emptying again"
+msgstr "Papierkorbinhalt geändert; bestätigen Sie das Leeren erneut"
+
+msgid "Recycle Bin entry directory must not be a symlink"
+msgstr "Das Papierkorb-Eintragsverzeichnis darf kein symbolischer Link sein"
+
+msgid "Recycle Bin entry is not a directory: {path}"
+msgstr "Papierkorb-Eintrag ist kein Verzeichnis: {path}"
+
+msgid "Recycle Bin entry storage is incomplete: {entry_id}"
+msgstr "Papierkorb-Eintragsspeicher ist unvollständig: {entry_id}"
+
+msgid "Recycle Bin entry storage is unavailable: {name}"
+msgstr "Papierkorb-Eintragsspeicher ist nicht verfügbar: {name}"
+
+msgid "Recycle Bin file changed during cleanup: {path}"
+msgstr "Papierkorb-Datei während der Bereinigung geändert: {path}"
+
+msgid "Recycle Bin is already open"
+msgstr "Der Papierkorb ist bereits geöffnet"
+
+msgid "Recycle Bin is locked"
+msgstr "Der Papierkorb ist gesperrt"
+
+msgid "Recycle Bin marker must be a regular file"
+msgstr "Die Papierkorb-Markierung muss eine reguläre Datei sein"
+
+msgid "Recycle Bin root is not a directory"
+msgstr "Das Papierkorb-Stammverzeichnis ist kein Verzeichnis"
+
+msgid "Recycle Bin root must be a directory, not a symlink"
+msgstr "Das Papierkorb-Stammverzeichnis muss ein Verzeichnis und kein symbolischer Link sein"
+
+msgid "Recycle Bin storage is unavailable"
+msgstr "Der Papierkorb-Speicher ist nicht verfügbar"
+
+msgid "Recycle Bin worker exited without a result"
+msgstr "Der Papierkorb-Worker wurde ohne Ergebnis beendet"
+
+msgid "Removal lacks the original file fingerprint"
+msgstr "Der Entfernung fehlt der Fingerabdruck der Originaldatei"
+
+msgid "Restore destination changed: {path}"
+msgstr "Wiederherstellungsziel geändert: {path}"
+
+msgid "Restore destination must be an absolute path"
+msgstr "Das Wiederherstellungsziel muss ein absoluter Pfad sein"
+
+msgid "Restore folder is unavailable: {path}"
+msgstr "Wiederherstellungsordner nicht verfügbar: {path}"
+
+msgid "Restore path already exists: {path}"
+msgstr "Wiederherstellungspfad existiert bereits: {path}"
+
+msgid "Restore sidecar path is occupied: {path}"
+msgstr "Wiederherstellungspfad der Begleitdatei ist belegt: {path}"
+
+msgid "Restore temporary file changed: {path}"
+msgstr "Temporäre Wiederherstellungsdatei geändert: {path}"
+
+msgid "Restore temporary file is missing: {path}"
+msgstr "Temporäre Wiederherstellungsdatei fehlt: {path}"
+
+msgid "Restore temporary path is occupied: {path}"
+msgstr "Temporärer Wiederherstellungspfad ist belegt: {path}"
+
+msgid "Restored file changed while indexing: {path}"
+msgstr "Wiederhergestellte Datei während der Indizierung geändert: {path}"
+
+msgid "Retry requires exactly one reviewed group"
+msgstr "Ein erneuter Versuch erfordert genau eine überprüfte Gruppe"
+
+msgid "Return to duplicate review to retry this removal"
+msgstr "Kehren Sie zur Duplikatprüfung zurück, um diese Entfernung erneut zu versuchen"
+
+msgid "Review choices changed before applying"
+msgstr "Überprüfungsentscheidungen vor der Anwendung geändert"
+
+msgid "Review choices changed before retrying"
+msgstr "Überprüfungsentscheidungen vor dem erneuten Versuch geändert"
+
+msgid "Review choices changed since confirmation"
+msgstr "Überprüfungsentscheidungen seit der Bestätigung geändert"
+
+msgid "Select an interrupted removal in this review group"
+msgstr "Wählen Sie eine unterbrochene Entfernung in dieser Prüfgruppe"
+
+msgid "Select at least one duplicate detection method"
+msgstr "Wählen Sie mindestens eine Duplikat-Erkennungsmethode"
+
+msgid "Select at least one entry to restore"
+msgstr "Wählen Sie mindestens einen Eintrag zur Wiederherstellung"
+
+msgid "Select at least one entry to retry"
+msgstr "Wählen Sie mindestens einen Eintrag für den erneuten Versuch"
+
+msgid "Sidecar appeared since review: {path}"
+msgstr "Begleitdatei seit der Überprüfung aufgetaucht: {path}"
+
+msgid "Sidecar changed since review: {path}"
+msgstr "Begleitdatei seit der Überprüfung geändert: {path}"
+
+msgid "Sidecar source does not match the original image"
+msgstr "Quelle der Begleitdatei stimmt nicht mit dem Originalbild überein"
+
+msgid "Stored copy conflicts with source: {path}"
+msgstr "Gespeicherte Kopie steht im Konflikt mit der Quelle: {path}"
+
+msgid "Stored file failed verification: {path}"
+msgstr "Gespeicherte Datei hat die Prüfung nicht bestanden: {path}"
+
+msgid "Stored image changed while restoring"
+msgstr "Gespeichertes Bild während der Wiederherstellung geändert"
+
+msgid "Stored sidecar changed while restoring"
+msgstr "Gespeicherte Begleitdatei während der Wiederherstellung geändert"
+
+msgid "The reviewed group fingerprints do not match"
+msgstr "Die Fingerabdrücke der überprüften Gruppe stimmen nicht überein"
+
+msgid "Undo requires successfully moved entries"
+msgstr "Rückgängig erfordert erfolgreich verschobene Einträge"
+
+msgid "Unexpected Recycle Bin storage item: {path}"
+msgstr "Unerwartetes Element im Papierkorb-Speicher: {path}"
+
+msgid "Unexpected file in Recycle Bin entry: {path}"
+msgstr "Unerwartete Datei im Papierkorb-Eintrag: {path}"
+
+msgid "Unexpected non-file in Recycle Bin entry: {path}"
+msgstr "Unerwartetes Element, das keine Datei ist, im Papierkorb-Eintrag: {path}"
+
+msgid "Unknown Recycle Bin operation: {operation}"
+msgstr "Unbekannter Papierkorb-Vorgang: {operation}"
+
+msgid "Verification failed for copied file: {path}"
+msgstr "Prüfung der kopierten Datei fehlgeschlagen: {path}"
+
+msgid "Wait for the current duplicate operation"
+msgstr "Warten Sie auf den aktuellen Duplikatvorgang"
+
+msgid "Reviewed"
+msgstr "Überprüft"
+
+msgid "AI vector search returned an invalid result"
+msgstr "Die KI-Vektorsuche lieferte ein ungültiges Ergebnis"
+
+msgid "Another indexing or Recycle Bin operation is already running"
+msgstr "Ein anderer Indizierungs- oder Papierkorb-Vorgang läuft bereits"
+
+msgid "File changed before hashing"
+msgstr "Datei vor der Hashberechnung geändert"
+
+msgid "File changed while hashing"
+msgstr "Datei während der Hashberechnung geändert"
+
+msgid "File changed while hashing: {path}"
+msgstr "Datei während der Hashberechnung geändert: {path}"
+
+msgid "File changed while computing perceptual hash: {path}"
+msgstr "Datei während der Berechnung des Wahrnehmungs-Hashwerts geändert: {path}"
+
+msgid "File hashing canceled"
+msgstr "Hashberechnung der Datei abgebrochen"
+
+msgid "Media file is unavailable or another operation is modifying it"
+msgstr "Mediendatei nicht verfügbar oder wird von einem anderen Vorgang geändert"
+
+msgid "Minimum similarity must be finite and between -1 and 1"
+msgstr "Die minimale Ähnlichkeit muss endlich sein und zwischen -1 und 1 liegen"
+
+msgid "Not a regular file"
+msgstr "Keine reguläre Datei"
+
+msgid "Perceptual hashing is not supported for video: {path}"
+msgstr "Wahrnehmungs-Hashberechnung wird für Videos nicht unterstützt: {path}"
+
+msgid "Stored image vectors are unavailable"
+msgstr "Gespeicherte Bildvektoren sind nicht verfügbar"
+
+msgid "A duplicate group requires at least two distinct paths"
+msgstr "Eine Duplikatgruppe benötigt mindestens zwei unterschiedliche Pfade"
+
+msgid "Batch ID must not be empty"
+msgstr "Die Stapelkennung darf nicht leer sein"
+
+msgid "Completion time must include a timezone"
+msgstr "Die Abschlusszeit muss eine Zeitzone enthalten"
+
+msgid "Current time must include a timezone"
+msgstr "Die aktuelle Zeit muss eine Zeitzone enthalten"
+
+msgid "Destination is only valid when starting a restore"
+msgstr "Ein Ziel ist nur beim Start einer Wiederherstellung zulässig"
+
+msgid "Duplicate review group not found: {group_key}"
+msgstr "Duplikatprüfgruppe nicht gefunden: {group_key}"
+
+msgid "Duplicate scan not found: {scan_id}"
+msgstr "Duplikatscan nicht gefunden: {scan_id}"
+
+msgid "Entry is not in a cleanup state"
+msgstr "Der Eintrag befindet sich nicht in einem Bereinigungszustand"
+
+msgid "Entry is not in the expected cleanup state"
+msgstr "Der Eintrag befindet sich nicht im erwarteten Bereinigungszustand"
+
+msgid "Entry is not in the restoring state"
+msgstr "Der Eintrag befindet sich nicht im Wiederherstellungszustand"
+
+msgid "Entry is not in the {expected} state"
+msgstr "Der Eintrag befindet sich nicht im Zustand {expected}"
+
+msgid "Error message must not be empty"
+msgstr "Die Fehlermeldung darf nicht leer sein"
+
+msgid "Expected sidecar digest must match the recorded sidecar"
+msgstr "Der erwartete Hashwert der Begleitdatei muss zur erfassten Begleitdatei passen"
+
+msgid "File content changed since the removal was reviewed"
+msgstr "Dateiinhalt seit der Überprüfung der Entfernung geändert"
+
+msgid "File is not in this duplicate group: {path}"
+msgstr "Datei gehört nicht zu dieser Duplikatgruppe: {path}"
+
+msgid "File sizes must not be negative"
+msgstr "Dateigrößen dürfen nicht negativ sein"
+
+msgid "Image is not indexed: {path}"
+msgstr "Bild ist nicht indiziert: {path}"
+
+msgid "Invalid Recycle Bin transition: {expected} -> {target}"
+msgstr "Ungültiger Papierkorb-Übergang: {expected} -> {target}"
+
+msgid "Invalid cached perceptual hash for {path}"
+msgstr "Ungültiger zwischengespeicherter Wahrnehmungs-Hashwert für {path}"
+
+msgid "Invalid completed scan state"
+msgstr "Ungültiger Zustand des abgeschlossenen Scans"
+
+msgid "Invalid duplicate file fingerprint"
+msgstr "Ungültiger Duplikat-Dateifingerabdruck"
+
+msgid "Invalid duplicate match type"
+msgstr "Ungültiger Duplikat-Treffertyp"
+
+msgid "Invalid expected image SHA-256"
+msgstr "Ungültiger erwarteter SHA-256-Hashwert des Bildes"
+
+msgid "Invalid expected sidecar SHA-256"
+msgstr "Ungültiger erwarteter SHA-256-Hashwert der Begleitdatei"
+
+msgid "Invalid image SHA-256"
+msgstr "Ungültiger SHA-256-Hashwert des Bildes"
+
+msgid "Invalid perceptual-hash cache entry"
+msgstr "Ungültiger Cache-Eintrag für den Wahrnehmungs-Hashwert"
+
+msgid "Invalid removal source"
+msgstr "Ungültige Quelle der Entfernung"
+
+msgid "Invalid restored sidecar SHA-256"
+msgstr "Ungültiger SHA-256-Hashwert der wiederhergestellten Begleitdatei"
+
+msgid "Invalid review choice"
+msgstr "Ungültige Prüfentscheidung"
+
+msgid "Invalid sidecar SHA-256"
+msgstr "Ungültiger SHA-256-Hashwert der Begleitdatei"
+
+msgid "Original path must be absolute"
+msgstr "Der ursprüngliche Pfad muss absolut sein"
+
+msgid "Recycle Bin entry not found: {entry_id}"
+msgstr "Papierkorb-Eintrag nicht gefunden: {entry_id}"
+
+msgid "Reference must be a member of the group"
+msgstr "Die Referenz muss zur Gruppe gehören"
+
+msgid "Removal time must include a timezone"
+msgstr "Der Entfernungszeitpunkt muss eine Zeitzone enthalten"
+
+msgid "Restore state changed during finalization"
+msgstr "Wiederherstellungszustand während des Abschlusses geändert"
+
+msgid "Restore state changed while indexing"
+msgstr "Wiederherstellungszustand während der Indizierung geändert"
+
+msgid "Restored file is not indexed: {path}"
+msgstr "Wiederhergestellte Datei ist nicht indiziert: {path}"
+
+msgid "Restored file no longer matches its saved identity: {path}"
+msgstr "Wiederhergestellte Datei stimmt nicht mehr mit ihrer gespeicherten Identität überein: {path}"
+
+msgid "Restored image is not indexed: {path}"
+msgstr "Wiederhergestelltes Bild ist nicht indiziert: {path}"
+
+msgid "Restored sidecar checksum does not match the entry"
+msgstr "Prüfsumme der wiederhergestellten Begleitdatei stimmt nicht mit dem Eintrag überein"
+
+msgid "Retention must be positive"
+msgstr "Die Aufbewahrungsdauer muss positiv sein"
+
+msgid "Saved review group lacks fingerprints: {group_key}"
+msgstr "Der gespeicherten Prüfgruppe fehlen Fingerabdrücke: {group_key}"
+
+msgid "Scan is not running"
+msgstr "Der Scan läuft nicht"
+
+msgid "Scan scope must not be empty"
+msgstr "Der Scanbereich darf nicht leer sein"
+
+msgid "Sidecar digest must match the recorded sidecar"
+msgstr "Der Hashwert der Begleitdatei muss zur erfassten Begleitdatei passen"
+
+msgid "Kept all"
+msgstr "Alle behalten"
+
+msgid "Skipped"
+msgstr "Übersprungen"
+
+msgid "Undecided"
+msgstr "Unentschieden"
+
+msgid "Staging"
+msgstr "Wird vorbereitet"
+
+msgid "Prepared"
+msgstr "Vorbereitet"
+
+msgid "Restoring"
+msgstr "Wird wiederhergestellt"
+
+msgid "Finalizing restore"
+msgstr "Wiederherstellung wird abgeschlossen"
+
+msgid "Purging"
+msgstr "Wird endgültig gelöscht"
+
+msgid "Exact"
+msgstr "Identisch"
+
+msgid "Likely"
+msgstr "Ähnlich"
+
+msgid " (offline)"
+msgstr " (nicht verfügbar)"
+
+msgid "%1 bytes held (logical size)"
+msgstr "%1 Bytes gespeichert (logische Größe)"
+
+msgid "%1 item(s)"
+msgstr "%1 Element(e)"
+
+msgid "30 days"
+msgstr "30 Tage"
+
+msgid "7 days"
+msgstr "7 Tage"
+
+msgid "90 days"
+msgstr "90 Tage"
+
+msgid "AI Full Scan…"
+msgstr "Vollständiger KI-Scan…"
+
+msgid "AI coverage: {covered}/{total}"
+msgstr "KI-Abdeckung: {covered}/{total}"
+
+msgid "All matches"
+msgstr "Alle Treffer"
+
+msgid "All sources"
+msgstr "Alle Quellen"
+
+msgid "Another operation is already running."
+msgstr "Ein anderer Vorgang läuft bereits."
+
+msgid "Apply reviewed…"
+msgstr "Überprüfung anwenden…"
+
+msgid "Applying review"
+msgstr "Überprüfung wird angewendet"
+
+msgid "Broader"
+msgstr "Weiter"
+
+msgid "Cache cleanup failed: {error}"
+msgstr "Cache-Bereinigung fehlgeschlagen: {error}"
+
+msgid "Changed — rescan"
+msgstr "Geändert — erneut scannen"
+
+msgid "Check stored size"
+msgstr "Gespeicherte Größe prüfen"
+
+msgid "Choose restore folder"
+msgstr "Wiederherstellungsordner auswählen"
+
+msgid "Choose restore folder…"
+msgstr "Wiederherstellungsordner auswählen…"
+
+msgid "Compare:"
+msgstr "Vergleichen:"
+
+msgid "Compare: "
+msgstr "Vergleichen: "
+
+msgid "Completed: {count} item(s)."
+msgstr "Abgeschlossen: {count} Element(e)."
+
+msgid "Configure default scope…"
+msgstr "Standardbereich konfigurieren…"
+
+msgid "Confirm move to Recycle Bin"
+msgstr "Verschieben in den Papierkorb bestätigen"
+
+msgid "Could not save duplicate settings: {error}"
+msgstr "Duplikateinstellungen konnten nicht gespeichert werden: {error}"
+
+msgid "Default scope: %1 folders"
+msgstr "Standardbereich: %1 Ordner"
+
+msgid "Default scope: all folders"
+msgstr "Standardbereich: alle Ordner"
+
+msgid "Disk space freed is not measured."
+msgstr "Der freigegebene Speicherplatz wird nicht gemessen."
+
+msgid "Duplicate operation failed: {error}"
+msgstr "Duplikatvorgang fehlgeschlagen: {error}"
+
+msgid "Empty Recycle Bin?"
+msgstr "Papierkorb leeren?"
+
+msgid "Empty Recycle Bin…"
+msgstr "Papierkorb leeren…"
+
+msgid "Exact copies"
+msgstr "Exakte Kopien"
+
+msgid "Expires: %1"
+msgstr "Läuft ab: %1"
+
+msgid ""
+"File: %1\n"
+"Size: %2 bytes\n"
+"Choice: %3\n"
+"Sidecar: %4\n"
+"Description: %5\n"
+"Tags: %6\n"
+"Sets: %7\n"
+"Metadata: %8"
+msgstr ""
+"Datei: %1\n"
+"Größe: %2 Bytes\n"
+"Auswahl: %3\n"
+"Begleitdatei: %4\n"
+"Beschreibung: %5\n"
+"Schlagwörter: %6\n"
+"Sammlungen: %7\n"
+"Metadaten: %8"
+
+msgid "Files changed since review. Rescan before making decisions."
+msgstr "Dateien wurden seit der Überprüfung geändert. Scannen Sie erneut, bevor Sie Entscheidungen treffen."
+
+msgid "Files in the Recycle Bin are not a backup. Media and sidecars are not encrypted by the database password."
+msgstr "Dateien im Papierkorb sind keine Sicherung. Medien- und Begleitdateien werden nicht mit dem Datenbankpasswort verschlüsselt."
+
+msgid "Folder unavailable: {path}"
+msgstr "Ordner nicht verfügbar: {path}"
+
+msgid "For exact copies, the preferred folder suggests a reference; no file is automatically removed."
+msgstr "Bei exakten Kopien schlägt der bevorzugte Ordner eine Referenz vor; es wird keine Datei automatisch entfernt."
+
+msgid "Identical file contents"
+msgstr "Identischer Dateiinhalt"
+
+msgid "Likely versions"
+msgstr "Wahrscheinliche Varianten"
+
+msgid "Linked zoom"
+msgstr "Gekoppelter Zoom"
+
+msgid "Load saved review"
+msgstr "Gespeicherte Überprüfung laden"
+
+msgid "Manual"
+msgstr "Manuell"
+
+msgid "Move %1 files to Recycle Bin"
+msgstr "%1 Dateien in den Papierkorb verschieben"
+
+msgid "Move %1 marked image file(s) and their sidecars to the Recycle Bin?"
+msgstr "%1 markierte Bilddatei(en) und ihre Begleitdateien in den Papierkorb verschieben?"
+
+msgid "Move &Marked Images to Recycle Bin (%1 selected)"
+msgstr "Markierte Bilder in den Papierkorb verschieben (%1 ausgewählt)"
+
+msgid "Move Marked Images to Recycle Bin"
+msgstr "Markierte Bilder in den Papierkorb verschieben"
+
+msgid ""
+"Move: %1\n"
+"Keep: %2\n"
+"Sidecar: %3\n"
+"Bytes: %4"
+msgstr ""
+"Verschieben: %1\n"
+"Behalten: %2\n"
+"Begleitdatei: %3\n"
+"Bytes: %4"
+
+msgid "Moved {count} file(s) to the Recycle Bin."
+msgstr "{count} Datei(en) wurden in den Papierkorb verschoben."
+
+msgid "No marked images to move."
+msgstr "Keine markierten Bilder zum Verschieben."
+
+msgid "No reviewed files are selected for removal."
+msgstr "Es wurden keine überprüften Dateien zum Entfernen ausgewählt."
+
+msgid "Password changed, but the Recycle Bin could not be opened: {error}"
+msgstr "Passwort geändert, aber der Papierkorb konnte nicht geöffnet werden: {error}"
+
+msgid "Permanently delete all %1 entries, including entries outside the current filter? Stored files total %2 bytes (logical size). This cannot be undone."
+msgstr "Alle %1 Einträge dauerhaft löschen, auch Einträge außerhalb des aktuellen Filters? Die gespeicherten Dateien umfassen insgesamt %2 Bytes (logische Größe). Dies kann nicht rückgängig gemacht werden."
+
+msgid "Pin reference"
+msgstr "Referenz fixieren"
+
+msgid "Preferred exact keeper folder:"
+msgstr "Bevorzugter Ordner für exakte Referenzen:"
+
+msgid "Preferred exact keeper:"
+msgstr "Bevorzugte exakte Referenz:"
+
+msgid "Recycle Bin operation"
+msgstr "Papierkorb-Vorgang"
+
+msgid "Recycle Bin operation failed: {error}"
+msgstr "Papierkorb-Vorgang fehlgeschlagen: {error}"
+
+msgid "Reference: "
+msgstr "Referenz: "
+
+msgid "Restore selected (%1)"
+msgstr "Auswahl wiederherstellen (%1)"
+
+msgid "Restore with a new name"
+msgstr "Mit neuem Namen wiederherstellen"
+
+msgid "Restore with a new name…"
+msgstr "Mit neuem Namen wiederherstellen…"
+
+msgid "Restored outside indexed folders: {path}"
+msgstr "Außerhalb indizierter Ordner wiederhergestellt: {path}"
+
+msgid "Retention for future removals:"
+msgstr "Aufbewahrungsdauer für künftige Entfernungen:"
+
+msgid "Retention:"
+msgstr "Aufbewahrung:"
+
+msgid "Retry interrupted removal: %1"
+msgstr "Unterbrochenes Entfernen erneut versuchen: %1"
+
+msgid "Retry interrupted removal?"
+msgstr "Unterbrochenes Entfernen erneut versuchen?"
+
+msgid "Retry moving %1 using the saved review choices? The keepers and file fingerprints will be checked again."
+msgstr "%1 anhand der gespeicherten Überprüfungsentscheidungen erneut verschieben? Die zu behaltenden Dateien und Dateifingerabdrücke werden erneut geprüft."
+
+msgid "Save scope as default"
+msgstr "Bereich als Standard speichern"
+
+msgid "Scan scope and options"
+msgstr "Scanbereich und Optionen"
+
+msgid "Scan selected folders"
+msgstr "Ausgewählte Ordner scannen"
+
+msgid "Search filename or original folder"
+msgstr "Dateinamen oder ursprünglichen Ordner suchen"
+
+msgid "Select %1"
+msgstr "%1 auswählen"
+
+msgid "Select an entry to preview"
+msgstr "Eintrag zur Vorschau auswählen"
+
+msgid "Similar image structure"
+msgstr "Ähnliche Bildstruktur"
+
+msgid "Similar visual content"
+msgstr "Ähnlicher visueller Inhalt"
+
+msgid "Until emptied manually"
+msgstr "Bis zum manuellen Leeren"
+
+msgid "Visual"
+msgstr "Visuell"
+
+msgid "Visual (local AI)"
+msgstr "Visuell (lokale KI)"
+
+msgid "Visual matches (local AI)"
+msgstr "Visuelle Treffer (lokale KI)"
+
+msgid "Visual matching was skipped because local AI indexing is disabled."
+msgstr "Der visuelle Abgleich wurde übersprungen, da die lokale KI-Indizierung deaktiviert ist."
+
+msgid "Visual thresholds are experimental. Suggestions may miss matches or include unrelated images; review every file."
+msgstr "Die visuellen Schwellenwerte sind experimentell. Vorschläge können Treffer übersehen oder nicht zusammengehörige Bilder enthalten; überprüfen Sie jede Datei."
+
+msgid "no"
+msgstr "nein"
+
+msgid "none"
+msgstr "keine"
+
+msgid "yes"
+msgstr "ja"
+
+msgid "{item}: {error}"
+msgstr "Fehler bei {item}: {error}"
+
+msgid "{path}: {error}"
+msgstr "Fehler bei {path}: {error}"
+
 msgid "After upgrading, run AI Full Scan for every indexed folder to rebuild the AI index from your original images."
 msgstr "Führen Sie nach dem Upgrade für jeden indizierten Ordner einen vollständigen KI-Scan aus, um den KI-Index aus den Originalbildern neu aufzubauen."
 

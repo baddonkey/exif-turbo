@@ -15,6 +15,7 @@ from exif_turbo.models.derivative_export_flavour import (
     DerivativeExportFlavour,
     default_derivative_export_flavours,
 )
+from exif_turbo.models.duplicate_settings import DuplicateSettings
 from exif_turbo.utils import ai_device
 from exif_turbo.utils.json_export import JsonExportFormat
 from exif_turbo.utils.preview_render import (
@@ -103,6 +104,8 @@ class SettingsModel(QObject):
     derivativeExportSaveErrorChanged = Signal()
     jsonExportFormatChanged = Signal()
     mcpSettingsChanged = Signal()
+    duplicateSettingsChanged = Signal()
+    duplicateSettingsErrorChanged = Signal()
 
     def __init__(self, settings_path: Path, parent: QObject | None = None) -> None:
         super().__init__(parent)
@@ -133,6 +136,8 @@ class SettingsModel(QObject):
         self._mcp_enabled: bool = _DEFAULT_MCP_ENABLED
         self._mcp_host: str = _DEFAULT_MCP_HOST
         self._mcp_port: int = _DEFAULT_MCP_PORT
+        self._duplicate_settings = DuplicateSettings()
+        self._duplicate_settings_error = ""
         self._load()
         configure_vips_allowed_extensions(self._libvips_extensions)
 
@@ -687,6 +692,44 @@ class SettingsModel(QObject):
 
     # ── Python-only API (used by IndexWorker) ────────────────────────────────
 
+    @Property(str, notify=duplicateSettingsChanged)
+    def duplicateSettingsJson(self) -> str:
+        return json.dumps(self._duplicate_settings.to_dict(), ensure_ascii=False)
+
+    @Property(str, notify=duplicateSettingsErrorChanged)
+    def duplicateSettingsError(self) -> str:
+        return self._duplicate_settings_error
+
+    @property
+    def duplicate_settings(self) -> DuplicateSettings:
+        return self._duplicate_settings
+
+    @Slot(str)
+    def setDuplicateSettings(self, serialized: str) -> None:
+        try:
+            settings = DuplicateSettings.from_dict(
+                json.loads(serialized), require_complete=True
+            )
+        except (json.JSONDecodeError, ValueError) as exc:
+            self._set_duplicate_settings_error(str(exc))
+            return
+        previous = self._duplicate_settings
+        self._duplicate_settings = settings
+        if not self._save():
+            self._duplicate_settings = previous
+            self._set_duplicate_settings_error(
+                _("Could not save duplicate settings: {error}").format(error=self._last_save_error)
+            )
+            return
+        self._set_duplicate_settings_error("")
+        if settings != previous:
+            self.duplicateSettingsChanged.emit()
+
+    def _set_duplicate_settings_error(self, message: str) -> None:
+        if self._duplicate_settings_error != message:
+            self._duplicate_settings_error = message
+            self.duplicateSettingsErrorChanged.emit()
+
     @property
     def blacklist_patterns(self) -> List[str]:
         """Return the raw pattern list for use in the indexing layer."""
@@ -767,6 +810,11 @@ class SettingsModel(QObject):
                     _MIN_MCP_PORT,
                     min(_MAX_MCP_PORT, data["mcpPort"]),
                 )
+            if "duplicateSettings" in data:
+                try:
+                    self._duplicate_settings = DuplicateSettings.from_dict(data["duplicateSettings"])
+                except ValueError as exc:
+                    self._duplicate_settings_error = str(exc)
         except Exception:
             pass  # corrupt/missing file — use defaults
 
@@ -798,6 +846,7 @@ class SettingsModel(QObject):
                     "mcpEnabled": self._mcp_enabled,
                     "mcpHost": self._mcp_host,
                     "mcpPort": self._mcp_port,
+                    "duplicateSettings": self._duplicate_settings.to_dict(),
                 },
                 indent=2,
             )

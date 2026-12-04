@@ -121,11 +121,11 @@ _STEPS = [
     "16_derivative_export_dialog",
 ]
 
-_TAB_SEARCH = 0
-_TAB_BROWSE = 1
-_TAB_SETS = 2
-_TAB_INDEXED_FOLDERS = 3
-_TAB_DERIVATIVE_EXPORT = 4
+_TAB_SEARCH = "searchTab"
+_TAB_BROWSE = "browseTab"
+_TAB_SETS = "setsTab"
+_TAB_INDEXED_FOLDERS = "indexedFoldersTab"
+_TAB_DERIVATIVE_EXPORT = "derivativeExportTab"
 
 
 # -- Database builder ----------------------------------------------------------
@@ -453,12 +453,12 @@ def _run_gui(
     root.setProperty("width", 1920 if demo_only else 1200)
     root.setProperty("height", 1080 if demo_only else 800)
 
-    def switch_tab(index: int) -> None:
+    def switch_tab(tab_property: str) -> None:
         """Switch the main tab bar by objectName."""
         from PySide6.QtCore import QObject
         tab_bar = root.findChild(QObject, "mainTabBar")
         if tab_bar:
-            tab_bar.setProperty("currentIndex", index)
+            tab_bar.setProperty("currentIndex", root.property(tab_property))
         else:
             print("  WARNING: mainTabBar not found -- tab switch skipped")
 

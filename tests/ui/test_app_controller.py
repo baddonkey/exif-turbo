@@ -21,7 +21,7 @@ from PIL import Image
 from PySide6.QtCore import Q_ARG, QCoreApplication, QMetaObject, QObject, QPoint, QPointF, QThread, Qt, QUrl
 from PySide6.QtGui import QWheelEvent
 from PySide6.QtQuick import QQuickItem, QQuickWindow
-from PySide6.QtQml import QQmlApplicationEngine
+from PySide6.QtQml import QQmlApplicationEngine, qmlEngine
 from PySide6.QtTest import QTest
 from pytestqt.qtbot import QtBot
 
@@ -41,6 +41,8 @@ from exif_turbo.ui.view_models.app_controller import AppController
 from exif_turbo.ui.workers.ai_search_worker import AiSearchWorker
 from exif_turbo.ui.workers.bulk_op_worker import BulkOpWorker
 from exif_turbo.ui.workers.image_set_membership_worker import ImageSetMembershipWorker
+from tests.ui.test_feature_translated_layout import _CatalogTranslator, catalog_translator
+from tests.ui.test_duplicates_page import _find_visual_item
 
 # How long to leave the window visible between steps (ms).
 _PAUSE_MS = 700
@@ -241,6 +243,62 @@ def window(
 
 
 # ── Tests ─────────────────────────────────────────────────────────────────────
+
+
+@pytest.mark.parametrize("language", ["de", "fr", "it", "rm"])
+def test_duplicate_settings_translated_and_visible_without_clipping(
+    qtbot: QtBot, catalog_translator: _CatalogTranslator,
+    window: tuple[AppController, SearchListModel, QQuickWindow],
+) -> None:
+    # Arrange
+    controller, _, root = window
+    engine = qmlEngine(root)
+    assert engine is not None
+    engine.retranslate()
+    controller.unlock(_TEST_PASSWORD)
+    qtbot.waitUntil(lambda: not controller.isLocked, timeout=10000)
+    root.showNormal()
+    root.resize(900, 600)
+    tab_bar = root.findChild(QQuickItem, "mainTabBar")
+    assert tab_bar is not None
+
+    # Act
+    tab_bar.setProperty("currentIndex", 7)
+    settings = root.findChild(QQuickItem, "duplicateDetectionSettings")
+    assert settings is not None
+    qtbot.waitUntil(lambda: settings.isVisible() and settings.width() > 0)
+
+    # Assert
+    for name in (
+        "duplicateScopeSettings", "duplicateDetectionSettings",
+        "duplicateRetentionSettings", "recycleBinSettings",
+    ):
+        flow = root.findChild(QQuickItem, name)
+        assert flow is not None and flow.isVisible()
+        assert QMetaObject.invokeMethod(flow, "forceLayout")
+        for item in flow.childItems():
+            if item.isVisible() and item.width() > 0:
+                assert item.x() + item.width() <= flow.width() + 1
+                assert item.width() + 1 >= item.implicitWidth()
+    for index in range(8):
+        tab = _find_visual_item(root.contentItem(), f"mainTab-{index}")
+        assert tab is not None
+        assert tab.width() + 1 >= float(tab.property("implicitContentWidth"))
+    last_tab = _find_visual_item(root.contentItem(), "mainTab-7")
+    assert last_tab is not None
+    position = last_tab.mapToItem(tab_bar, QPointF(0, 0))
+    assert position.x() >= -1
+    assert position.x() + last_tab.width() <= tab_bar.width() + 1
+    assert catalog_translator.translate("", "Exact copies") in [
+        item.property("text") for item in settings.childItems()
+    ]
+    exact = root.findChild(QQuickItem, "duplicateExactSetting")
+    assert exact is not None
+    before = bool(exact.property("checked"))
+    assert QMetaObject.invokeMethod(exact, "click")
+    qtbot.waitUntil(lambda: bool(exact.property("checked")) != before)
+    assert QMetaObject.invokeMethod(exact, "click")
+    qtbot.waitUntil(lambda: bool(exact.property("checked")) == before)
 
 
 def test_maintenance_completion_keeps_worker_alive_until_native_join(
@@ -1373,7 +1431,7 @@ def test_derivative_export_tab_shows_seeded_flavours(
     assert flavour_list is not None
 
     # Act
-    tab_bar.setProperty("currentIndex", 4)
+    tab_bar.setProperty("currentIndex", root.property("derivativeExportTab"))
 
     # Assert
     qtbot.waitUntil(lambda: bool(export_page.property("visible")))
