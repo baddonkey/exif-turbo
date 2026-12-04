@@ -13,7 +13,7 @@ Item {
     // Guarded: appSettings becomes null while the app shuts down.
     readonly property var duplicateSettings: appSettings
         ? JSON.parse(appSettings.duplicateSettingsJson)
-        : ({ scopeMode: "folders", scopePaths: [], scopeSets: [], exact: true, likely: true, likelyPrecision: "balanced", visual: false, visualPrecision: "close", preferredFolder: "", retentionDays: 30, nearestNeighbors: 5 })
+        : ({ scopeMode: "folders", scopePaths: [], scopeSets: [], exact: true, likely: true, likelyPrecision: "balanced", visual: false, visualPrecision: "close", preferredFolder: "", nearestNeighbors: 5 })
     readonly property string duplicateSettingsError: appSettings ? appSettings.duplicateSettingsError : ""
     readonly property var likelyPrecisionKeys: ["strict", "balanced", "broad"]
     readonly property var likelyPrecisionLabels: [qsTr("Strict"), qsTr("Balanced"), qsTr("Broad")]
@@ -104,7 +104,6 @@ Item {
         options.visual = visualCheck.checked
         options.visualPrecision = visualPrecisionKeys[precision.currentIndex]
         options.nearestNeighbors = neighborSpinBox.value
-        options.retentionDays = [7, 30, 90, 0][retention.currentIndex]
         options.preferredFolder = preferred.currentIndex > 0 ? folders[preferred.currentIndex - 1].path : ""
         appSettings.setDuplicateSettings(JSON.stringify(options))
         return appSettings.duplicateSettingsError === ""
@@ -454,18 +453,9 @@ Item {
                         text: qsTr("Distinct candidate images per query image considered before applying the similarity threshold.")
                     }
                     Flow {
-                        objectName: "duplicateRetentionOptions"
+                        objectName: "duplicateReviewOptions"
                         Layout.fillWidth: true
                         spacing: 16
-                        RowLayout {
-                            spacing: 6
-                            Label { text: qsTr("Retention:") }
-                            CompactComboBox {
-                                id: retention
-                                model: [qsTr("7 days"), qsTr("30 days"), qsTr("90 days"), qsTr("Manual")]
-                                currentIndex: Math.max(0, [7, 30, 90, 0].indexOf(root.duplicateSettings.retentionDays))
-                            }
-                        }
                         RowLayout {
                             spacing: 6
                             Label { text: qsTr("Preferred exact keeper:") }

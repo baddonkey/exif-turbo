@@ -723,7 +723,7 @@ class DuplicateController(QObject):
                 raise ValueError(_("Duplicate choices or files changed; review the summary again"))
             if not groups:
                 raise ValueError(_("No reviewed files are selected for removal"))
-            days = self._settings.duplicate_settings.retention_days if self._settings else 30
+            days = self._settings.recycle_bin_retention_days if self._settings else 30
             self._start_worker(DuplicateApplyWorker(
                 self._db_path, self._key, groups,
                 retention=timedelta(days=days) if days else None,

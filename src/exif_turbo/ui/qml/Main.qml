@@ -46,7 +46,7 @@ ApplicationWindow {
     // Guarded: settingsModel becomes null while the app shuts down.
     readonly property var duplicateSettings: settingsModel
         ? JSON.parse(settingsModel.duplicateSettingsJson)
-        : ({ scopeMode: "folders", scopePaths: [], scopeSets: [], exact: true, likely: true, likelyPrecision: "balanced", visual: false, visualPrecision: "close", preferredFolder: "", retentionDays: 30, nearestNeighbors: 5 })
+        : ({ scopeMode: "folders", scopePaths: [], scopeSets: [], exact: true, likely: true, likelyPrecision: "balanced", visual: false, visualPrecision: "close", preferredFolder: "", nearestNeighbors: 5 })
     readonly property string duplicateSettingsError: settingsModel ? settingsModel.duplicateSettingsError : ""
     readonly property var likelyPrecisionKeys: ["strict", "balanced", "broad"]
     readonly property var likelyPrecisionLabels: [qsTr("Strict"), qsTr("Balanced"), qsTr("Broad")]
@@ -4370,7 +4370,7 @@ ApplicationWindow {
                         }
                     }
                     Flow {
-                        objectName: "duplicateRetentionSettings"
+                        objectName: "duplicateKeeperSettings"
                         Layout.fillWidth: true
                         Layout.bottomMargin: 12
                         spacing: 6
@@ -4385,12 +4385,6 @@ ApplicationWindow {
                             }
                             onActivated: root._setDuplicateSetting(
                                 "preferredFolder", currentIndex ? root._searchFolderList[currentIndex - 1].path : "")
-                        }
-                        Label { text: qsTr("Retention for future removals:") }
-                        ComboBox {
-                            model: [qsTr("7 days"), qsTr("30 days"), qsTr("90 days"), qsTr("Until emptied manually")]
-                            currentIndex: Math.max(0, [7, 30, 90, 0].indexOf(root.duplicateSettings.retentionDays))
-                            onActivated: root._setDuplicateSetting("retentionDays", [7, 30, 90, 0][currentIndex])
                         }
                     }
                     Label {
@@ -4411,6 +4405,18 @@ ApplicationWindow {
                         Layout.fillWidth: true
                         Layout.bottomMargin: 18
                         spacing: 6
+                        Label { text: qsTr("Retention for future removals:") }
+                        ComboBox {
+                            objectName: "settingsRecycleBinRetention"
+                            model: [qsTr("7 days"), qsTr("30 days"), qsTr("90 days"), qsTr("Until emptied manually")]
+                            currentIndex: Math.max(0, [7, 30, 90, 0].indexOf(settingsModel ? settingsModel.recycleBinRetentionDays : 30))
+                            onActivated: {
+                                settingsModel.setRecycleBinRetentionDays([7, 30, 90, 0][currentIndex])
+                                currentIndex = Qt.binding(function() {
+                                    return Math.max(0, [7, 30, 90, 0].indexOf(settingsModel ? settingsModel.recycleBinRetentionDays : 30))
+                                })
+                            }
+                        }
                         Label {
                             text: qsTr("%1 item(s)").arg(controller.recycleBin.model.totalCount)
                         }
@@ -4426,6 +4432,19 @@ ApplicationWindow {
                             }
                         }
                         Label { id: storedSizeLabel }
+                    }
+                    Label {
+                        Layout.fillWidth: true
+                        Layout.bottomMargin: 12
+                        wrapMode: Text.Wrap
+                        text: qsTr("Applies to future removals in this database, including duplicates and marked images. Existing bin entries keep their expiry dates.")
+                    }
+                    Label {
+                        Layout.fillWidth: true
+                        visible: text.length > 0
+                        text: settingsModel ? settingsModel.recycleBinRetentionError : ""
+                        color: Material.color(Material.Red)
+                        wrapMode: Text.Wrap
                     }
 
                     // ── Worker threads ───────────────────────────────────

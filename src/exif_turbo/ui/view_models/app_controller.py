@@ -1659,7 +1659,7 @@ class AppController(QObject):
         ):
             self._set_status(_("Another operation is already running."), error=True)
             return
-        days = self._settings.duplicate_settings.retention_days if self._settings else 30
+        days = self._settings.recycle_bin_retention_days if self._settings else 30
         try:
             self._recycle_bin.start(
                 "move_marked", marked_set_id=self._action_image_set_id,

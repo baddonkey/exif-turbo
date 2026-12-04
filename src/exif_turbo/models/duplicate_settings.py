@@ -47,7 +47,6 @@ class DuplicateSettings:
     visual: bool = False
     visual_precision: VisualPrecision = "close"
     preferred_folder: str = ""
-    retention_days: Literal[0, 7, 30, 90] = 30
     scope_set_ids: tuple[int, ...] = ()
     scope_mode: Literal["folders", "sets"] = "folders"
     nearest_neighbors: int = 5
@@ -72,7 +71,6 @@ class DuplicateSettings:
             "visual": self.visual,
             "visualPrecision": self.visual_precision,
             "preferredFolder": self.preferred_folder,
-            "retentionDays": self.retention_days,
             "nearestNeighbors": self.nearest_neighbors,
         }
 
@@ -124,9 +122,6 @@ class DuplicateSettings:
         preferred = value.get("preferredFolder", "")
         if not isinstance(preferred, str) or (preferred and not os.path.isabs(preferred)):
             raise ValueError("Preferred folder must be an absolute path")
-        retention = value.get("retentionDays", 30)
-        if type(retention) is not int or retention not in (0, 7, 30, 90):
-            raise ValueError("Retention must be 7, 30, 90 days or manual")
         nearest_neighbors = value.get("nearestNeighbors", 5)
         if type(nearest_neighbors) is not int or not 1 <= nearest_neighbors <= 1000:
             raise ValueError("Nearest-neighbor candidates must be an integer from 1 to 1000")
@@ -137,7 +132,6 @@ class DuplicateSettings:
             visual=visual,
             visual_precision=precision,
             preferred_folder=preferred,
-            retention_days=retention,
             scope_set_ids=tuple(set_ids),
             scope_mode=scope_mode,
             nearest_neighbors=nearest_neighbors,

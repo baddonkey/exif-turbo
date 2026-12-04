@@ -249,7 +249,8 @@ Item {
                         objectName: "recycleBinList"
                         anchors.fill: parent
                         clip: true
-                        model: root.binModel
+                        // Hidden views must not fetch rows while the database is unlocking.
+                        model: root.visible ? root.binModel : null
                         currentIndex: -1
                         highlightMoveDuration: 0
                         ScrollBar.vertical: ScrollBar {}

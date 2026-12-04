@@ -25,6 +25,7 @@ from exif_turbo.ui.view_models.duplicate_controller import DuplicateController
 from exif_turbo.ui.view_models.recycle_bin_controller import RecycleBinController
 from tests.ui.test_duplicates_page import _Folders, _find_visual_item
 from tests.ui.test_recycle_bin_page import _PreviewProvider
+from tests.conftest import seed_content_hashes
 
 _ROOT = Path(__file__).resolve().parents[2]
 _SOURCE = _ROOT / "src" / "exif_turbo"
@@ -131,6 +132,7 @@ def test_feature_actions_translated_at_minimum_width_do_not_overlap(
         image = tmp_path / name
         image.write_bytes(b"identical")
         images.upsert_image(str(image), name, 0, 9, {}, "", folder_id=folder.id)
+        seed_content_hashes(images, [image])
     settings = SettingsModel(tmp_path / "settings.json")
     options = json.loads(settings.duplicateSettingsJson)
     options["likely"] = False
@@ -203,7 +205,7 @@ def test_feature_actions_translated_at_minimum_width_do_not_overlap(
     names = [actions_name]
     if page_name == "DuplicatesPage.qml":
         names.extend([
-            "duplicateDetectionOptions", "duplicateRetentionOptions", "duplicateGroupFilters",
+            "duplicateDetectionOptions", "duplicateReviewOptions", "duplicateGroupFilters",
             "duplicateComparisonActions-0", "duplicateComparisonActions-1",
         ])
     for name in names:

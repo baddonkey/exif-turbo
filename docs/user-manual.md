@@ -1162,7 +1162,7 @@ The toolbar at the top holds the scope selection (**Folders** or **Sets**),
 **Reset review**, **Apply reviewed** and **Open Recycle Bin**. Below it, the
 scan options are always shown: the detection methods, the visual precision,
 **Nearest-neighbor candidates**,
-**Retention**, the preferred exact keeper and **Save scope as default**. The
+the preferred exact keeper and **Save scope as default**. The
 result list is on the left; the selected match's images are compared side by
 side on the right.
 
@@ -1299,10 +1299,11 @@ moving them and requires a keeper to remain available. Overlapping groups with
 conflicting choices are rejected. Completed removals are stored as entries in
 the Recycle Bin.
 
-The duplicate screen and Settings offer a **Retention** choice of 7, 30, or
-90 days, or **Manual** for no automatic expiry. The choice is saved in the
-per-database settings and applies to subsequently moved duplicate and
-marked-image entries.
+Set **Retention for future removals** under **Settings > Recycle Bin**:
+7, 30, or 90 days, or **Until emptied manually** for no automatic expiry.
+This shared setting applies to all subsequently removed duplicates and marked
+images in the current database, not to other databases. Existing bin entries
+keep their expiry dates. An existing retention choice is preserved when upgrading.
 
 The scan suggests a reference for each group without selecting any file for
 removal. A file in the preferred keeper folder wins for exact copies;

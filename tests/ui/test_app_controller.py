@@ -250,6 +250,37 @@ def window(
 # ── Tests ─────────────────────────────────────────────────────────────────────
 
 
+def test_recycle_bin_retention_control_saves_database_setting(
+    qtbot: QtBot,
+    window: tuple[AppController, SearchListModel, QQuickWindow],
+) -> None:
+    # Arrange
+    controller, _, root = window
+    engine = qmlEngine(root)
+    assert engine is not None
+    settings = engine.rootContext().contextProperty("settingsModel")
+    assert isinstance(settings, SettingsModel)
+    previous = settings.recycle_bin_retention_days
+    settings.setRecycleBinRetentionDays(90)
+    controller.unlock(_TEST_PASSWORD)
+    qtbot.waitUntil(lambda: not controller.isLocked, timeout=10000)
+    tab_bar = root.findChild(QQuickItem, "mainTabBar")
+    retention = root.findChild(QObject, "settingsRecycleBinRetention")
+    assert tab_bar is not None and retention is not None
+    tab_bar.setProperty("currentIndex", 7)
+    qtbot.waitUntil(lambda: retention.property("currentIndex") == 2)
+
+    # Act
+    retention.setProperty("currentIndex", 3)
+    assert QMetaObject.invokeMethod(retention, "activated", Q_ARG(int, 3))
+
+    # Assert
+    assert settings.recycle_bin_retention_days == 0
+    assert not settings.recycleBinRetentionError
+    assert "retentionDays" not in json.loads(settings.duplicateSettingsJson)
+    settings.setRecycleBinRetentionDays(previous)
+
+
 @pytest.mark.parametrize("language", ["de", "fr", "it", "rm"])
 def test_duplicate_settings_translated_and_visible_without_clipping(
     qtbot: QtBot, catalog_translator: _CatalogTranslator,
@@ -276,7 +307,7 @@ def test_duplicate_settings_translated_and_visible_without_clipping(
     # Assert
     for name in (
         "duplicateScopeSettings", "duplicateDetectionSettings",
-        "duplicateRetentionSettings", "recycleBinSettings",
+        "duplicateKeeperSettings", "recycleBinSettings",
     ):
         flow = root.findChild(QQuickItem, name)
         assert flow is not None and flow.isVisible()

@@ -16,6 +16,7 @@ from exif_turbo.indexing.recycle_bin_storage import RecycleBinStorage
 from exif_turbo.ui.models.exif_list_model import ExifListModel
 from exif_turbo.ui.models.folder_list_model import FolderListModel
 from exif_turbo.ui.models.search_list_model import SearchListModel
+from exif_turbo.ui.models.settings_model import SettingsModel
 from exif_turbo.ui.view_models.app_controller import AppController
 from exif_turbo.ui.view_models.recycle_bin_controller import RecycleBinController
 from exif_turbo.ui.workers.recycle_bin_worker import RecycleBinBatchResult
@@ -167,8 +168,9 @@ def test_app_reopens_recycle_bin_with_new_password_after_rekey(
     controller.close()
 
 
+@pytest.mark.parametrize("retention_days", [0, 90])
 def test_app_moves_only_marked_members_of_selected_set_and_selects_batch(
-    tmp_path: Path, qtbot: QtBot,
+    tmp_path: Path, qtbot: QtBot, retention_days: int,
 ) -> None:
     # Arrange
     db_path = tmp_path / "index.db"
@@ -196,9 +198,12 @@ def test_app_moves_only_marked_members_of_selected_set_and_selects_batch(
             item.write_bytes(b"cache")
         cached.append(files)
     images.close()
+    settings = SettingsModel(tmp_path / "settings.json")
+    settings.setRecycleBinRetentionDays(retention_days)
     controller = AppController(
         db_path, SearchListModel(cache_dir=tmp_path / "thumbs"),
         ExifListModel(), FolderListModel(), cache_dir=cache_dir, allow_plaintext_db=True,
+        settings=settings,
     )
     controller._do_unlock("")
     qtbot.waitUntil(
@@ -218,6 +223,16 @@ def test_app_moves_only_marked_members_of_selected_set_and_selects_batch(
     assert not paths[0].exists() and paths[1].exists()
     assert len(controller._recycle_bin.model.selected_ids()) == 1
     assert controller._recycle_bin.model.totalCount == 1
+    reopened = ImageIndexRepository(db_path, key="")
+    entry = RecycleBinRepository(reopened).list_entries()[0]
+    reopened.close()
+    if retention_days:
+        assert entry.expires_at is not None
+        assert (
+            datetime.fromisoformat(entry.expires_at) - datetime.fromisoformat(entry.removed_at)
+        ) == timedelta(days=retention_days)
+    else:
+        assert entry.expires_at is None
     assert all(not item.exists() for item in cached[0])
     assert all(item.exists() for item in cached[1])
     controller.close()

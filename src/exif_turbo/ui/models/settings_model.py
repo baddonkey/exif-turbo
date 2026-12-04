@@ -106,6 +106,8 @@ class SettingsModel(QObject):
     mcpSettingsChanged = Signal()
     duplicateSettingsChanged = Signal()
     duplicateSettingsErrorChanged = Signal()
+    recycleBinRetentionDaysChanged = Signal()
+    recycleBinRetentionErrorChanged = Signal()
 
     def __init__(self, settings_path: Path, parent: QObject | None = None) -> None:
         super().__init__(parent)
@@ -138,6 +140,8 @@ class SettingsModel(QObject):
         self._mcp_port: int = _DEFAULT_MCP_PORT
         self._duplicate_settings = DuplicateSettings()
         self._duplicate_settings_error = ""
+        self._recycle_bin_retention_days = 30
+        self._recycle_bin_retention_error = ""
         self._load()
         configure_vips_allowed_extensions(self._libvips_extensions)
 
@@ -730,6 +734,48 @@ class SettingsModel(QObject):
             self._duplicate_settings_error = message
             self.duplicateSettingsErrorChanged.emit()
 
+    @Property(int, notify=recycleBinRetentionDaysChanged)
+    def recycleBinRetentionDays(self) -> int:
+        return self._recycle_bin_retention_days
+
+    @property
+    def recycle_bin_retention_days(self) -> int:
+        return self._recycle_bin_retention_days
+
+    @Property(str, notify=recycleBinRetentionErrorChanged)
+    def recycleBinRetentionError(self) -> str:
+        return self._recycle_bin_retention_error
+
+    @staticmethod
+    def _validate_recycle_bin_retention(value: object) -> int:
+        if type(value) is not int or value not in (0, 7, 30, 90):
+            raise ValueError(_("Retention must be 7, 30, 90 days or manual"))
+        return value
+
+    @Slot(int)
+    def setRecycleBinRetentionDays(self, days: int) -> None:
+        try:
+            days = self._validate_recycle_bin_retention(days)
+        except ValueError as exc:
+            self._set_recycle_bin_retention_error(str(exc))
+            return
+        previous = self._recycle_bin_retention_days
+        self._recycle_bin_retention_days = days
+        if not self._save():
+            self._recycle_bin_retention_days = previous
+            self._set_recycle_bin_retention_error(
+                _("Could not save Recycle Bin retention: {error}").format(error=self._last_save_error)
+            )
+            return
+        self._set_recycle_bin_retention_error("")
+        if days != previous:
+            self.recycleBinRetentionDaysChanged.emit()
+
+    def _set_recycle_bin_retention_error(self, message: str) -> None:
+        if message != self._recycle_bin_retention_error:
+            self._recycle_bin_retention_error = message
+            self.recycleBinRetentionErrorChanged.emit()
+
     @property
     def blacklist_patterns(self) -> List[str]:
         """Return the raw pattern list for use in the indexing layer."""
@@ -815,6 +861,17 @@ class SettingsModel(QObject):
                     self._duplicate_settings = DuplicateSettings.from_dict(data["duplicateSettings"])
                 except ValueError as exc:
                     self._duplicate_settings_error = str(exc)
+            legacy_duplicates = data.get("duplicateSettings", {})
+            legacy_retention = (
+                legacy_duplicates.get("retentionDays", 30)
+                if isinstance(legacy_duplicates, dict) else 30
+            )
+            try:
+                self._recycle_bin_retention_days = self._validate_recycle_bin_retention(
+                    data.get("recycleBinRetentionDays", legacy_retention)
+                )
+            except ValueError as exc:
+                self._recycle_bin_retention_error = str(exc)
         except Exception:
             pass  # corrupt/missing file — use defaults
 
@@ -847,6 +904,7 @@ class SettingsModel(QObject):
                     "mcpHost": self._mcp_host,
                     "mcpPort": self._mcp_port,
                     "duplicateSettings": self._duplicate_settings.to_dict(),
+                    "recycleBinRetentionDays": self._recycle_bin_retention_days,
                 },
                 indent=2,
             )

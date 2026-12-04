@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+from dataclasses import replace
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -18,6 +19,7 @@ from exif_turbo.data.recycle_bin_repository import RecycleBinRepository, Removal
 from exif_turbo.ui.models.settings_model import SettingsModel
 from exif_turbo.ui.view_models.duplicate_controller import DuplicateController
 from exif_turbo.ui.view_models.recycle_bin_controller import RecycleBinController
+from tests.conftest import seed_content_hashes
 
 
 def _visual_item(parent: QQuickItem, name: str) -> QQuickItem | None:
@@ -49,6 +51,57 @@ class _PreviewProvider(QQuickImageProvider):
         size.setWidth(1)
         size.setHeight(1)
         return QImage(1, 1, QImage.Format.Format_RGB32)
+
+
+@pytest.mark.timeout(15)
+def test_bin_page_hidden_refresh_keeps_large_bin_paged(tmp_path: Path, qtbot: QtBot) -> None:
+    # Arrange
+    db_path = tmp_path / "index.db"
+    images = ImageIndexRepository(db_path, key="")
+    repository = RecycleBinRepository(images)
+    images.upsert_image(str(tmp_path / "image.jpg"), "image.jpg", 0, 1, {}, "")
+    template = repository.create_entry(
+        tmp_path / "image.jpg", batch_id="batch", source="marked",
+        image_size=1, sidecar_size=None, removed_at=datetime.now(timezone.utc), retention=None,
+    )
+    controller = RecycleBinController(db_path)
+    controller.attach(images, "")
+    engine = QQmlEngine()
+    engine.addImageProvider("preview", _PreviewProvider())
+    engine.addImageProvider("recyclebin", _PreviewProvider())
+    component = QQmlComponent(engine, QUrl.fromLocalFile(str(
+        Path(__file__).resolve().parents[2]
+        / "src" / "exif_turbo" / "ui" / "qml" / "RecycleBinPage.qml"
+    )))
+    page = component.createWithInitialProperties({"binController": controller, "visible": False})
+    assert isinstance(page, QQuickItem), [error.toString() for error in component.errors()]
+    page.setWidth(1000)
+    page.setHeight(700)
+    window = QQuickWindow()
+    window.resize(1000, 700)
+    page.setParentItem(window.contentItem())
+    window.show()
+    qtbot.waitExposed(window)
+    entries = [
+        replace(template, id=str(number), original_path=str(tmp_path / f"{number}.jpg"))
+        for number in range(250)
+    ]
+
+    # Act
+    controller.model.set_entries(entries)
+    QCoreApplication.processEvents()
+
+    # Assert
+    assert controller.model.rowCount() == controller.model.PAGE_SIZE
+    entry_list = page.findChild(QObject, "recycleBinList")
+    assert entry_list is not None and entry_list.property("count") == 0
+    page.setVisible(True)
+    qtbot.waitUntil(lambda: int(entry_list.property("count")) >= controller.model.PAGE_SIZE)
+    assert controller.model.entryIdAt(0) == entries[0].id
+    window.close()
+    page.deleteLater()
+    controller.detach()
+    images.close()
 
 
 def test_bin_page_filters_by_filename_and_source(tmp_path: Path, qtbot: QtBot) -> None:
@@ -121,6 +174,7 @@ def test_bin_page_duplicate_moved_while_hidden_appears_when_opened(
     for image in (keeper, path):
         image.write_bytes(b"image")
         images.upsert_image(str(image), image.name, 0, 5, {}, "", folder_id=folder.id)
+        seed_content_hashes(images, [image])
     controller = RecycleBinController(db_path)
     controller.attach(images, "")
     settings = SettingsModel(tmp_path / "settings.json")

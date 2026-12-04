@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import hashlib
 import json
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
@@ -338,8 +338,9 @@ def test_duplicate_controller_regrouping_does_not_restore_superseded_pair_remova
     images.close()
 
 
+@pytest.mark.parametrize("retention_days", [0, 7])
 def test_duplicate_controller_scans_scope_and_applies_confirmed_review(
-    tmp_path: Path, qtbot: QtBot,
+    tmp_path: Path, qtbot: QtBot, retention_days: int,
 ) -> None:
     # Arrange
     db_path = tmp_path / "index.db"
@@ -361,6 +362,7 @@ def test_duplicate_controller_scans_scope_and_applies_confirmed_review(
     options = json.loads(settings.duplicateSettingsJson)
     options["likely"] = False
     settings.setDuplicateSettings(json.dumps(options))
+    settings.setRecycleBinRetentionDays(retention_days)
     cache_dir = tmp_path / "thumbs"
     cache_dir.mkdir()
     cached_target = cache_dir / thumb_cache_name_from_stamp(str(paths[1]), 0.0, 9)
@@ -401,7 +403,15 @@ def test_duplicate_controller_scans_scope_and_applies_confirmed_review(
     assert ("Applying review", 1, 1) in progress
     assert paths[0].exists() and not paths[1].exists() and paths[2].exists()
     assert not cached_target.exists()
-    assert len(RecycleBinRepository(images).list_entries()) == 1
+    entries = RecycleBinRepository(images).list_entries()
+    assert len(entries) == 1
+    if retention_days:
+        assert entries[0].expires_at is not None
+        assert (
+            datetime.fromisoformat(entries[0].expires_at) - datetime.fromisoformat(entries[0].removed_at)
+        ) == timedelta(days=retention_days)
+    else:
+        assert entries[0].expires_at is None
     assert controller.model.data(controller.model.index(0), controller.model.StaleRole)
     controller.detach()
     folders.close()

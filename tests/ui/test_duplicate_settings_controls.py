@@ -33,8 +33,8 @@ def test_duplicate_settings_qml_fallbacks_default_neighbor_count_to_five() -> No
     main_qml = (_QML_DIR / "Main.qml").read_text(encoding="utf-8")
 
     # Act / Assert
-    assert "retentionDays: 30, nearestNeighbors: 5" in duplicates_page
-    assert "retentionDays: 30, nearestNeighbors: 5" in main_qml
+    assert "nearestNeighbors: 5" in duplicates_page
+    assert "nearestNeighbors: 5" in main_qml
 
 
 def test_duplicate_settings_qml_shows_numeric_visual_thresholds() -> None:
