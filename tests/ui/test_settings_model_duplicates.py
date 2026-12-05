@@ -35,6 +35,29 @@ def test_duplicate_settings_save_and_reload_per_database(tmp_path: Path) -> None
     assert reloaded.duplicate_settings.likely_precision == "strict"
 
 
+@pytest.mark.parametrize(
+    ("precision", "threshold"),
+    [("maximum_strict", 0.9999), ("extreme_strict", 0.999), ("ultra_strict", 0.99)],
+)
+def test_duplicate_settings_stricter_visual_precision_persists_threshold(
+    tmp_path: Path, precision: str, threshold: float,
+) -> None:
+    # Arrange
+    settings_path = tmp_path / "settings.json"
+    model = SettingsModel(settings_path)
+    values = json.loads(model.duplicateSettingsJson)
+    values["visualPrecision"] = precision
+
+    # Act
+    model.setDuplicateSettings(json.dumps(values))
+    restored = SettingsModel(settings_path)
+
+    # Assert
+    assert not model.duplicateSettingsError
+    assert restored.duplicate_settings.visual_precision == precision
+    assert restored.duplicate_settings.minimum_similarity == pytest.approx(threshold)
+
+
 def test_duplicate_settings_visual_precision_levels_map_to_similarity(tmp_path: Path) -> None:
     # Arrange
     settings_path = tmp_path / "settings.json"

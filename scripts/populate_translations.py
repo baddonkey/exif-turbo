@@ -3063,6 +3063,18 @@ _DUPLICATE_REVIEW_TRANSLATIONS = {
         "Ampio",
         "Vast",
     ),
+    "Nearly identical (0.9999)": (
+        "Fast identisch (0,9999)",
+        "Quasi identique (0,9999)",
+        "Quasi identico (0,9999)",
+        "Quasi identic (0,9999)",
+    ),
+    "Nearly identical (0.999)": (
+        "Fast identisch (0,999)",
+        "Quasi identique (0,999)",
+        "Quasi identico (0,999)",
+        "Quasi identic (0,999)",
+    ),
     "Nearly identical (0.99)": (
         "Fast identisch (0,99)",
         "Quasi identique (0,99)",

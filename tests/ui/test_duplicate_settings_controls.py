@@ -41,7 +41,10 @@ def test_duplicate_settings_qml_shows_numeric_visual_thresholds() -> None:
     # Arrange
     duplicates_page = (_QML_DIR / "DuplicatesPage.qml").read_text(encoding="utf-8")
     main_qml = (_QML_DIR / "Main.qml").read_text(encoding="utf-8")
-    scores = ("0.99", "0.98", "0.97", "0.96", "0.94", "0.92", "0.90", "0.85", "0.80", "0.70")
+    scores = (
+        "0.9999", "0.999", "0.99", "0.98", "0.97", "0.96",
+        "0.94", "0.92", "0.90", "0.85", "0.80", "0.70",
+    )
 
     # Act / Assert
     assert all(f"({score})" in duplicates_page for score in scores)

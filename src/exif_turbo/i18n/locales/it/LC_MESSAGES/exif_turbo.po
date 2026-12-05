@@ -5387,3 +5387,11 @@ msgid ""
 msgstr ""
 "{count} file ignorati: manca un’impronta aggiornata. Indicizza nuovamente"
 " queste cartelle per includerli."
+
+#: QML
+msgid "Nearly identical (0.9999)"
+msgstr "Quasi identico (0,9999)"
+
+#: QML
+msgid "Nearly identical (0.999)"
+msgstr "Quasi identico (0,999)"

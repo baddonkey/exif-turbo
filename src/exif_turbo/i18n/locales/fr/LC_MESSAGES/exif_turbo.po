@@ -5388,3 +5388,11 @@ msgid ""
 msgstr ""
 "{count} fichier(s) ignoré(s) faute d’empreinte à jour. Réindexez ces "
 "dossiers pour les inclure."
+
+#: QML
+msgid "Nearly identical (0.9999)"
+msgstr "Quasi identique (0,9999)"
+
+#: QML
+msgid "Nearly identical (0.999)"
+msgstr "Quasi identique (0,999)"

@@ -19,10 +19,12 @@ Item {
     readonly property var likelyPrecisionLabels: [qsTr("Super Strict"), qsTr("Strict"), qsTr("Balanced"), qsTr("Broad")]
     // Strictest first; keys must match VISUAL_PRECISION_SIMILARITY in duplicate_settings.py.
     readonly property var visualPrecisionKeys: [
+        "maximum_strict", "extreme_strict",
         "ultra_strict", "extra_strict", "identical", "very_strict", "strict",
         "moderately_strict", "close", "moderately_broad", "broad", "loose"
     ]
     readonly property var visualPrecisionLabels: [
+        qsTr("Nearly identical (0.9999)"), qsTr("Nearly identical (0.999)"),
         qsTr("Nearly identical (0.99)"), qsTr("Extremely close match (0.98)"),
         qsTr("Nearly identical (0.97)"), qsTr("Very close match (0.96)"),
         qsTr("Very close match (0.94)"), qsTr("Close match (0.92)"),

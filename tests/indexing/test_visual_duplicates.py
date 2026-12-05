@@ -10,6 +10,7 @@ from exif_turbo.indexing.visual_duplicates import find_visual_duplicates
 from exif_turbo.models.duplicate_candidates import (
     DuplicateCandidates, DuplicateNeighbor, DuplicateSearchCanceled, DuplicateSearchInfo,
 )
+from exif_turbo.models.duplicate_settings import DuplicateSettings
 
 
 class _VectorBackend(AiVectorBackend):
@@ -98,6 +99,35 @@ def test_find_visual_duplicates_invalid_threshold_is_rejected() -> None:
     # Act / Assert
     with pytest.raises(ValueError, match="Minimum similarity"):
         find_visual_duplicates(backend, ["a.jpg"], minimum_similarity=float("nan"))
+
+
+@pytest.mark.parametrize(
+    ("precision", "expected_paths"),
+    [
+        ("extreme_strict", {"b.jpg", "c.jpg"}),
+        ("maximum_strict", {"c.jpg"}),
+    ],
+)
+def test_find_visual_duplicates_stricter_presets_filter_near_matches(
+    precision: str, expected_paths: set[str],
+) -> None:
+    # Arrange
+    backend = _VectorBackend()
+    scores = {"a.jpg": 1.0, "b.jpg": 0.9995, "c.jpg": 0.99995, "d.jpg": 0.99895}
+    backend.views = {
+        path: {"full": np.array([score, np.sqrt(1.0 - score * score)], dtype=np.float32)}
+        for path, score in scores.items()
+    }
+    backend.discoveries = {"a.jpg": ["b.jpg", "c.jpg", "d.jpg"]}
+    settings = DuplicateSettings.from_dict({"visualPrecision": precision})
+
+    # Act
+    result = find_visual_duplicates(
+        backend, backend.views, minimum_similarity=settings.minimum_similarity,
+    )
+
+    # Assert
+    assert {pair.second for pair in result.pairs} == expected_paths
 
 
 def test_find_visual_duplicates_reverse_only_discovery_retains_original_edge() -> None:

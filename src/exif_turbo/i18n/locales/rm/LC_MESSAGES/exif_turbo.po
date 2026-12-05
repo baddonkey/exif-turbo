@@ -5390,3 +5390,11 @@ msgid ""
 msgstr ""
 "{count} datoteca(s) sursiglida(s): nagina impronta actuala. Indexescha "
 "danovamain quests ordinaturs per resguardar las datotecas."
+
+#: QML
+msgid "Nearly identical (0.9999)"
+msgstr "Quasi identic (0,9999)"
+
+#: QML
+msgid "Nearly identical (0.999)"
+msgstr "Quasi identic (0,999)"

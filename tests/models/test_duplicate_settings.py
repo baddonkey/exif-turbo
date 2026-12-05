@@ -93,7 +93,9 @@ def test_duplicate_settings_visual_precision_thresholds_are_strictly_descending(
     thresholds = list(VISUAL_PRECISION_SIMILARITY.values())
 
     # Assert
-    assert thresholds == [0.99, 0.98, 0.97, 0.96, 0.94, 0.92, 0.90, 0.85, 0.80, 0.70]
+    assert thresholds == [
+        0.9999, 0.999, 0.99, 0.98, 0.97, 0.96, 0.94, 0.92, 0.90, 0.85, 0.80, 0.70,
+    ]
     assert VISUAL_PRECISION_SIMILARITY["identical"] == 0.97
     assert VISUAL_PRECISION_SIMILARITY["strict"] == 0.94
     assert VISUAL_PRECISION_SIMILARITY["close"] == 0.90

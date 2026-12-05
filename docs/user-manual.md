@@ -1124,6 +1124,8 @@ Choose which detection methods to use:
 
   | Precision level | Minimum similarity |
   |----------|----:|
+  | Nearly identical | 0.9999 |
+  | Nearly identical | 0.999 |
   | Nearly identical | 0.99 |
   | Extremely close match | 0.98 |
   | Nearly identical | 0.97 |
@@ -1139,6 +1141,9 @@ Choose which detection methods to use:
   stricter; lower cutoffs may include more edits or crops but also unrelated
   images. These levels are experimental and not calibrated against a
   representative photo library.
+  The strictest options, **0.999** and **0.9999**, can reduce false matches
+  but may miss genuine duplicates. They still compare AI vectors, not page
+  text or pixels; different manuscript pages can appear similar to the AI.
 
   **Nearest-neighbor candidates** sets how many distinct candidate images to
   consider per image before applying the cutoff. Choose a whole number from
@@ -1728,7 +1733,7 @@ These settings are saved for the current database and shared with the
   **Strict** **4**, **Balanced** **8** (the default), and **Broad** **12**.
   Lower values are stricter. This is separate from the Visual similarity cutoff.
 - The Visual precision dropdown sets the minimum AI similarity, from
-  **Nearly identical (0.99)** to **Loose match (0.70)**. The default is
+  **Nearly identical (0.9999)** to **Loose match (0.70)**. The default is
   **Close match (0.90)**. A higher number is stricter; it is not a probability.
 - **Nearest-neighbor candidates** — the number of distinct candidate images
   considered per image before applying the Visual cutoff: **1–1,000**,

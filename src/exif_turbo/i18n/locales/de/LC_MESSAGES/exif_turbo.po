@@ -5388,3 +5388,11 @@ msgid ""
 msgstr ""
 "{count} Datei(en) übersprungen: kein aktueller Fingerabdruck. Indexieren "
 "Sie die Ordner erneut, um diese Dateien einzubeziehen."
+
+#: QML
+msgid "Nearly identical (0.9999)"
+msgstr "Fast identisch (0,9999)"
+
+#: QML
+msgid "Nearly identical (0.999)"
+msgstr "Fast identisch (0,999)"

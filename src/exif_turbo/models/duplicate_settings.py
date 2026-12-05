@@ -13,6 +13,8 @@ LIKELY_PRECISION_DISTANCE: dict[str, int] = {
 }
 
 VisualPrecision = Literal[
+    "maximum_strict",
+    "extreme_strict",
     "ultra_strict",
     "extra_strict",
     "identical",
@@ -27,6 +29,8 @@ VisualPrecision = Literal[
 
 # Minimum cosine similarity of the stored AI image vectors, strictest first.
 VISUAL_PRECISION_SIMILARITY: dict[str, float] = {
+    "maximum_strict": 0.9999,
+    "extreme_strict": 0.999,
     "ultra_strict": 0.99,
     "extra_strict": 0.98,
     "identical": 0.97,
