@@ -46,7 +46,7 @@ jobs:
           python-version: '3.13'
       - uses: astral-sh/setup-uv@v6
         with:
-          version: '0.13.0'
+          version: '0.13.10'
           enable-cache: true
       - name: Install Windows packaging tools
         if: runner.os == 'Windows'

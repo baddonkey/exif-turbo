@@ -41,7 +41,7 @@ jobs:
           python-version: ${{ matrix.python }}
       - uses: astral-sh/setup-uv@v6
         with:
-          version: '0.13.0'
+          version: '0.13.10'
           enable-cache: true
       - name: Install Linux runtime libraries
         if: runner.os == 'Linux'
@@ -130,7 +130,7 @@ jobs:
           python-version: '3.13'
       - uses: astral-sh/setup-uv@v6
         with:
-          version: '0.13.0'
+          version: '0.13.10'
           enable-cache: true
       - name: Install locked development environment
         run: uv sync --locked --no-default-groups --extra dev --python 3.13 --no-managed-python

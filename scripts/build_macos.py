@@ -5,7 +5,7 @@ Produces:
     dist/exif-turbo-<version>-macos.dmg       — distributable disk image
 
 Requirements:
-    pip install uv==0.13.0
+    pip install uv==0.13.10
     Xcode Command Line Tools (for iconutil and hdiutil)
 
 Vec1 is signed before its digest is embedded. PyInstaller collects it as a

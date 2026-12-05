@@ -5,7 +5,7 @@ Produces:
     dist/exif-turbo-<version>-windows.msi    — distributable MSI installer
 
 Requirements:
-    pip install uv==0.13.0
+    pip install uv==0.13.10
     dotnet tool install --global wix          (WiX Toolset v6)
     wix extension add WixToolset.UI.wixext    (run once to install the UI ext)
     7-Zip command-line tool (7z.exe), https://www.7-zip.org/
