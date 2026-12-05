@@ -122,7 +122,7 @@ def test_feature_error_catalogs_translate_templates(language: str) -> None:
 )
 def test_feature_actions_translated_at_minimum_width_do_not_overlap(
     tmp_path: Path, qtbot: QtBot, catalog_translator: _CatalogTranslator,
-    page_name: str, actions_name: str,
+    page_name: str, actions_name: str, language: str,
 ) -> None:
     # Arrange
     images = ImageIndexRepository(tmp_path / "index.db", key="")
@@ -164,6 +164,11 @@ def test_feature_actions_translated_at_minimum_width_do_not_overlap(
         group_key = duplicate.model.data(duplicate.model.index(0), duplicate.model.GroupKeyRole)
         assert isinstance(group_key, str)
         duplicate.selectGroup(group_key)
+        if language == "fr":
+            type_filter = _find_visual_item(page, "duplicateTypeFilter")
+            assert type_filter is not None
+            # Exercise the wider implicit size reported by Qt with Linux fonts in CI.
+            assert type_filter.setProperty("implicitWidth", max(277, type_filter.implicitWidth()))
     actions = page.findChild(QQuickItem, actions_name)
     assert actions is not None
     qtbot.waitUntil(lambda: actions.width() > 0 and actions.height() > 0)

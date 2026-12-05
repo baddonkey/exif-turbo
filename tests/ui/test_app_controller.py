@@ -75,16 +75,20 @@ _COLORS = [
 ]
 
 
-def test_hybrid_mode_button_opens_browse_all_and_relevance_sort(
-    qtbot: QtBot, window: tuple[AppController, SearchListModel, QQuickWindow]
-) -> None:
-    controller, model, root = window
+def _unlock_demo(qtbot: QtBot, controller: AppController) -> None:
     controller.unlock(_TEST_PASSWORD)
     qtbot.waitUntil(
         lambda: not controller.isLocked and not controller.isSearching
         and controller.totalResults == 5,
         timeout=10000,
     )
+
+
+def test_hybrid_mode_button_opens_browse_all_and_relevance_sort(
+    qtbot: QtBot, window: tuple[AppController, SearchListModel, QQuickWindow]
+) -> None:
+    controller, model, root = window
+    _unlock_demo(qtbot, controller)
     controller.setAiEnabled(True)
     button = root.findChild(QQuickItem, "hybridSearchModeButton")
     assert button is not None
@@ -546,9 +550,7 @@ def test_unlock_shows_all_images(
     controller, search_model, _ = window
 
     # Act
-    with qtbot.waitSignal(controller.totalResultsChanged, timeout=3000):
-        controller.unlock(_TEST_PASSWORD)
-    qtbot.wait(_PAUSE_MS)
+    _unlock_demo(qtbot, controller)
 
     # Assert
     assert not controller.isLocked
@@ -1179,8 +1181,7 @@ def test_sets_list_hover_does_not_show_selection(
 ) -> None:
     # Arrange
     controller, _, root = window
-    with qtbot.waitSignal(controller.totalResultsChanged, timeout=3000):
-        controller.unlock(_TEST_PASSWORD)
+    _unlock_demo(qtbot, controller)
     first_set_id = controller.createImageSet("Selected set")
     hovered_set_id = controller.createImageSet("Hovered set")
     tab_bar = root.findChild(QObject, "mainTabBar")
@@ -1227,8 +1228,7 @@ def test_set_member_list_hover_does_not_highlight_unselected_member(
 ) -> None:
     # Arrange
     controller, _, root = window
-    with qtbot.waitSignal(controller.totalResultsChanged, timeout=3000):
-        controller.unlock(_TEST_PASSWORD)
+    _unlock_demo(qtbot, controller)
     set_id = controller.createImageSet("Member hover set")
     member_paths = [
         str(demo_db[1] / "images" / filename)
@@ -1431,8 +1431,7 @@ def test_sets_reapply_group_filter_changes_update_enabled_state(
 ) -> None:
     # Arrange
     controller, _, root = window
-    with qtbot.waitSignal(controller.totalResultsChanged, timeout=3000):
-        controller.unlock(_TEST_PASSWORD)
+    _unlock_demo(qtbot, controller)
     set_id = controller.createImageSet("Filter actions")
     sets_page = root.findChild(QObject, "setsPage")
     assert sets_page is not None
@@ -1472,8 +1471,7 @@ def test_sets_action_separators_wrapping_hides_row_end_diamonds(
 ) -> None:
     # Arrange
     controller, _, root = window
-    with qtbot.waitSignal(controller.totalResultsChanged, timeout=3000):
-        controller.unlock(_TEST_PASSWORD)
+    _unlock_demo(qtbot, controller)
     tab_bar = root.findChild(QObject, "mainTabBar")
     add_group = root.findChild(QQuickItem, "addSetActionGroup")
     filter_group = root.findChild(QQuickItem, "filterSetActionGroup")

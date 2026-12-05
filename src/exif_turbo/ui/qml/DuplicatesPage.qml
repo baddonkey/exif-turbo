@@ -402,12 +402,14 @@ Item {
                     anchors.fill: parent
                     spacing: 0
                     Flow {
+                        id: detectionFlow
                         objectName: "duplicateDetectionOptions"
                         Layout.fillWidth: true
                         Layout.minimumWidth: 0
                         spacing: 6
                         RowLayout {
                             id: detectionMethods
+                            width: Math.min(implicitWidth, detectionFlow.width)
                             height: Math.max(implicitHeight, neighborOptions.implicitHeight)
                             spacing: 6
                             CheckBox { id: exactCheck; text: qsTr("Exact"); checked: root.duplicateSettings.exact }
@@ -419,6 +421,8 @@ Item {
                             }
                             CompactComboBox {
                                 id: likelyPrecision
+                                Layout.fillWidth: true
+                                Layout.minimumWidth: 0
                                 objectName: "duplicateLikelyPrecision"
                                 model: root.likelyPrecisionLabels
                                 currentIndex: Math.max(0, root.likelyPrecisionKeys.indexOf(root.duplicateSettings.likelyPrecision))
@@ -426,11 +430,14 @@ Item {
                             }
                         }
                         RowLayout {
+                            width: Math.min(implicitWidth, detectionFlow.width)
                             height: Math.max(implicitHeight, neighborOptions.implicitHeight)
                             spacing: 6
                             CheckBox { id: visualCheck; text: qsTr("Visual (local AI)"); checked: root.duplicateSettings.visual }
                             CompactComboBox {
                                 id: precision
+                                Layout.fillWidth: true
+                                Layout.minimumWidth: 0
                                 objectName: "duplicateVisualPrecision"
                                 model: root.visualPrecisionLabels
                                 currentIndex: Math.max(0, root.visualPrecisionKeys.indexOf(root.duplicateSettings.visualPrecision))
@@ -439,10 +446,13 @@ Item {
                         }
                         RowLayout {
                             id: neighborOptions
+                            width: Math.min(implicitWidth, detectionFlow.width)
                             height: Math.max(implicitHeight, detectionMethods.implicitHeight)
                             spacing: 6
                             Label {
                                 objectName: "duplicateNearestNeighborsLabel"
+                                Layout.fillWidth: true
+                                wrapMode: Text.Wrap
                                 text: qsTr("Nearest-neighbor candidates")
                             }
                             SpinBox {
@@ -502,7 +512,9 @@ Item {
                 Layout.minimumHeight: 380
                 spacing: 12
                 ColumnLayout {
-                    readonly property real listWidth: Math.max(260, Math.min(380, root.width * 0.27))
+                    readonly property real listWidth: Math.max(260, Math.min(380, root.width * 0.27),
+                                                               typeFilter.implicitWidth, pendingCheck.implicitWidth)
+                    Layout.minimumWidth: listWidth
                     Layout.preferredWidth: listWidth
                     Layout.maximumWidth: listWidth
                     Layout.fillHeight: true
@@ -513,6 +525,7 @@ Item {
                         spacing: 6
                         CompactComboBox {
                             id: typeFilter
+                            objectName: "duplicateTypeFilter"
                             model: [qsTr("All matches"), qsTr("Exact"), qsTr("Likely"), qsTr("Visual")]
                             onCurrentIndexChanged: root.updateFilter()
                         }

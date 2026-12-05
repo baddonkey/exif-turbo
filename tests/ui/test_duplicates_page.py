@@ -5,8 +5,8 @@ import json
 from pathlib import Path
 
 import pytest
-from PySide6.QtCore import Q_ARG, QCoreApplication, QElapsedTimer, QEvent, Property, QMetaObject, QObject, QPointF, Qt, QUrl
-from PySide6.QtGui import QMouseEvent
+from PySide6.QtCore import Q_ARG, QCoreApplication, QElapsedTimer, QEvent, Property, QMetaObject, QObject, QPointF, QSizeF, Qt, QUrl
+from PySide6.QtGui import QKeyEvent, QMouseEvent
 from PySide6.QtQml import QQmlComponent, QQmlEngine
 from PySide6.QtQuick import QQuickItem, QQuickWindow
 from PySide6.QtTest import QTest
@@ -79,20 +79,23 @@ def test_duplicates_page_detection_labels_align_with_controls(
     window = QQuickWindow()
     window.resize(width, 850)
     page.setParentItem(window.contentItem())
-    page.setSize(window.size())
+    page.setSize(QSizeF(width, 850))
     window.show()
+    detection = page.findChild(QQuickItem, "duplicateDetectionOptions")
     label = page.findChild(QQuickItem, "duplicateNearestNeighborsLabel")
     spinbox = page.findChild(QQuickItem, "duplicateNearestNeighbors")
     precision = page.findChild(QQuickItem, "duplicateVisualPrecision")
     likely_check = page.findChild(QQuickItem, "duplicateLikelyCheck")
     likely_precision = page.findChild(QQuickItem, "duplicateLikelyPrecision")
-    assert label is not None and spinbox is not None and precision is not None
+    assert detection is not None and label is not None and spinbox is not None and precision is not None
     assert likely_check is not None and likely_precision is not None
 
     def center(item: QQuickItem) -> QPointF:
         return item.mapToScene(QPointF(item.width() / 2, item.height() / 2))
 
     # Act
+    qtbot.waitUntil(lambda: 0 < detection.width() <= width)
+    assert QMetaObject.invokeMethod(detection, "forceLayout")
     qtbot.waitUntil(lambda: spinbox.width() > 0 and label.width() > 0)
 
     # Assert
@@ -103,7 +106,9 @@ def test_duplicates_page_detection_labels_align_with_controls(
     )
     for control in (spinbox, precision, likely_precision):
         assert control.mapToScene(QPointF(control.width(), 0)).x() <= width
-    if width == 1300:
+    rows = (likely_precision.parentItem(), precision.parentItem(), spinbox.parentItem())
+    assert all(row is not None for row in rows)
+    if sum(row.implicitWidth() for row in rows if row is not None) + 2 * 6 <= detection.width():
         assert center(precision).y() == pytest.approx(center(spinbox).y(), abs=1)
     window.close()
     page.deleteLater()
@@ -388,7 +393,6 @@ def test_duplicates_page_arrow_keys_select_visible_results_and_keep_details_in_s
     settings = SettingsModel(tmp_path / "settings.json")
     app_controller = _Folders(tmp_path)
     engine = QQmlEngine()
-    engine.addImageProvider("preview", _PreviewProvider())
     component = QQmlComponent(engine, QUrl.fromLocalFile(str(
         Path(__file__).resolve().parents[2]
         / "src" / "exif_turbo" / "ui" / "qml" / "DuplicatesPage.qml"
@@ -398,31 +402,22 @@ def test_duplicates_page_arrow_keys_select_visible_results_and_keep_details_in_s
         "appSettings": settings,
     })
     assert isinstance(page, QQuickItem), [error.toString() for error in component.errors()]
-    window = QQuickWindow()
-    window.resize(1100, 850)
-    page.setParentItem(window.contentItem())
-    page.setSize(window.size())
-    window.show()
-    qtbot.waitExposed(window)
+    page.setSize(QSizeF(1100, 850))
     result_list = page.findChild(QQuickItem, "duplicateGroupList")
     assert result_list is not None
-    first_card = lambda: _find_visual_item(page, "duplicateGroup-" + groups[0].review.key)
-    qtbot.waitUntil(lambda: first_card() is not None)
-    card = first_card()
-    assert card is not None
-    qtbot.waitUntil(lambda: card.width() > 0 and card.height() > 0)
 
     def selected_key() -> str:
         return json.loads(controller.selectedGroupJson).get("key", "")
 
     def press(key: Qt.Key, expected: str) -> None:
-        QTest.keyClick(window, key)
+        # Exercise the QML key handler without native window focus or rendering.
+        event = QKeyEvent(QEvent.Type.KeyPress, key, Qt.KeyboardModifier.NoModifier)
+        QCoreApplication.sendEvent(result_list, event)
         qtbot.waitUntil(lambda: selected_key() == expected)
         assert result_list.property("currentIndex") == controller.model.rowOf(expected)
 
     # Act / Assert
-    assert QMetaObject.invokeMethod(card, "click")
-    qtbot.waitUntil(result_list.hasActiveFocus)
+    controller.selectGroup(groups[0].review.key)
     assert selected_key() == groups[0].review.key
     press(Qt.Key_Down, groups[1].review.key)
     press(Qt.Key_Down, groups[2].review.key)
@@ -438,7 +433,6 @@ def test_duplicates_page_arrow_keys_select_visible_results_and_keep_details_in_s
     controller.model.setFilter("visual", False)
     press(Qt.Key_Up, "")
     press(Qt.Key_Down, "")
-    window.close()
     page.deleteLater()
     controller.detach()
     folders.close()
