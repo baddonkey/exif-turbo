@@ -168,7 +168,11 @@ def test_feature_actions_translated_at_minimum_width_do_not_overlap(
             type_filter = _find_visual_item(page, "duplicateTypeFilter")
             assert type_filter is not None
             # Exercise the wider implicit size reported by Qt with Linux fonts in CI.
-            assert type_filter.setProperty("implicitWidth", max(277, type_filter.implicitWidth()))
+            filter_width = max(277, type_filter.implicitWidth())
+            assert type_filter.setProperty("implicitWidth", filter_width)
+            filter_flow = type_filter.parentItem()
+            assert filter_flow is not None
+            qtbot.waitUntil(lambda: filter_flow.width() + 1 >= filter_width)
     actions = page.findChild(QQuickItem, actions_name)
     assert actions is not None
     qtbot.waitUntil(lambda: actions.width() > 0 and actions.height() > 0)

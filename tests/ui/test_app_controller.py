@@ -646,8 +646,7 @@ def test_selection_and_action_menu_entries_disabled_outside_search_browse(
 ) -> None:
     # Arrange
     controller, _, root = window
-    with qtbot.waitSignal(controller.totalResultsChanged, timeout=3000):
-        controller.unlock(_TEST_PASSWORD)
+    _unlock_demo(qtbot, controller)
     tab_bar = root.findChild(QObject, "mainTabBar")
     action_names = [
         "selectAllAction",
@@ -687,8 +686,7 @@ def test_sets_actions_follow_selected_set_and_preserve_search_scope(
 ) -> None:
     # Arrange
     controller, _, root = window
-    with qtbot.waitSignal(controller.totalResultsChanged, timeout=3000):
-        controller.unlock(_TEST_PASSWORD)
+    _unlock_demo(qtbot, controller)
     assert controller._repo is not None
     image_paths = [str(demo_db[1] / "images" / camera[0]) for camera in _CAMERAS]
     first_id = controller.createImageSet("First action scope")
@@ -745,8 +743,7 @@ def ai_search_window(
 ) -> tuple[AppController, SearchListModel, QQuickWindow, list[str]]:
     """Main window showing a completed AI search for "forest"."""
     controller, model, root = window
-    with qtbot.waitSignal(controller.totalResultsChanged, timeout=3000):
-        controller.unlock(_TEST_PASSWORD)
+    _unlock_demo(qtbot, controller)
     assert controller._repo is not None
     rows = list(reversed(controller._repo.search_images("", 2, 0)))
 
@@ -845,8 +842,7 @@ def test_sets_tab_displays_and_manages_database_sets(
 ) -> None:
     # Arrange
     controller, _, root = window
-    with qtbot.waitSignal(controller.totalResultsChanged, timeout=3000):
-        controller.unlock(_TEST_PASSWORD)
+    _unlock_demo(qtbot, controller)
     set_id = controller.createImageSet("Family")
     tab_bar = root.findChild(QObject, "mainTabBar")
     sets_page = root.findChild(QObject, "setsPage")
@@ -972,8 +968,7 @@ def test_sets_plus_button_creates_set_through_name_dialog(
 ) -> None:
     # Arrange
     controller, _, root = window
-    with qtbot.waitSignal(controller.totalResultsChanged, timeout=3000):
-        controller.unlock(_TEST_PASSWORD)
+    _unlock_demo(qtbot, controller)
     tab_bar = root.findChild(QObject, "mainTabBar")
     create_button = root.findChild(QObject, "createImageSetButton")
     create_dialog = root.findChild(QObject, "createSetDialog")
@@ -1004,8 +999,7 @@ def test_sets_member_double_click_toggles_shared_tagging_drawer(
 ) -> None:
     # Arrange
     controller, _, root = window
-    with qtbot.waitSignal(controller.totalResultsChanged, timeout=3000):
-        controller.unlock(_TEST_PASSWORD)
+    _unlock_demo(qtbot, controller)
     set_id = controller.createImageSet("Tagging drawer set")
     target_set_id = controller.createImageSet("Other tagging target")
     image_path = str(demo_db[1] / "images" / _CAMERAS[0][0])
@@ -1105,8 +1099,7 @@ def test_sets_member_list_scrolls_and_navigates_across_pages(
 ) -> None:
     # Arrange
     controller, _, root = window
-    with qtbot.waitSignal(controller.totalResultsChanged, timeout=3000):
-        controller.unlock(_TEST_PASSWORD)
+    _unlock_demo(qtbot, controller)
     set_id = controller.createImageSet("Keyboard navigation set")
     assert controller._repo is not None
     member_paths = [
@@ -1287,8 +1280,7 @@ def test_sets_operation_running_shows_progress_and_cancel_controls(
 ) -> None:
     # Arrange
     controller, _, root = window
-    with qtbot.waitSignal(controller.totalResultsChanged, timeout=3000):
-        controller.unlock(_TEST_PASSWORD)
+    _unlock_demo(qtbot, controller)
     tab_bar = root.findChild(QObject, "mainTabBar")
     progress_row = root.findChild(QObject, "imageSetOperationProgressRow")
     progress_bar = root.findChild(QObject, "imageSetOperationProgressBar")
@@ -1330,8 +1322,7 @@ def test_set_member_search_button_preserves_selection_and_scrolls_into_view(
 ) -> None:
     # Arrange
     controller, search_model, root = window
-    with qtbot.waitSignal(controller.totalResultsChanged, timeout=3000):
-        controller.unlock(_TEST_PASSWORD)
+    _unlock_demo(qtbot, controller)
     root.showNormal()
     root.resize(1200, 900)
     image_paths = [str(demo_db[1] / "images" / camera[0]) for camera in _CAMERAS]
@@ -1541,8 +1532,7 @@ def test_sets_splitter_width_stays_when_selection_changes(
 ) -> None:
     # Arrange
     controller, _, root = window
-    with qtbot.waitSignal(controller.totalResultsChanged, timeout=3000):
-        controller.unlock(_TEST_PASSWORD)
+    _unlock_demo(qtbot, controller)
     first_id = controller.createImageSet("First")
     second_id = controller.createImageSet("Second")
     tab_bar = root.findChild(QObject, "mainTabBar")
@@ -1576,8 +1566,7 @@ def test_derivative_export_tab_shows_seeded_flavours(
 ) -> None:
     # Arrange
     controller, _, root = window
-    with qtbot.waitSignal(controller.totalResultsChanged, timeout=3000):
-        controller.unlock(_TEST_PASSWORD)
+    _unlock_demo(qtbot, controller)
     tab_bar = root.findChild(QObject, "mainTabBar")
     export_page = root.findChild(QObject, "derivativeExportPage")
     flavour_list = root.findChild(QObject, "derivativeFlavourList")
@@ -1599,8 +1588,7 @@ def test_derivative_export_duplicate_uses_unique_name_suffix_and_id(
 ) -> None:
     # Arrange
     controller, _, root = window
-    with qtbot.waitSignal(controller.totalResultsChanged, timeout=3000):
-        controller.unlock(_TEST_PASSWORD)
+    _unlock_demo(qtbot, controller)
     page = root.findChild(QObject, "derivativeExportPage")
     duplicate_button = root.findChild(QObject, "duplicateDerivativeFlavourButton")
     assert page is not None
@@ -1628,8 +1616,7 @@ def test_derivative_export_dialog_metadata_overrides_reset_on_reopen(
 ) -> None:
     # Arrange
     controller, _, root = window
-    with qtbot.waitSignal(controller.totalResultsChanged, timeout=3000):
-        controller.unlock(_TEST_PASSWORD)
+    _unlock_demo(qtbot, controller)
     dialog = root.findChild(QObject, "derivativeExportDialog")
     assert dialog is not None
     dialog.setProperty("sampleSourcePath", "D:/Pictures/DSC_1234.MOV")
@@ -1663,8 +1650,7 @@ def test_derivative_export_folder_picker_converts_local_file_url(
 ) -> None:
     # Arrange
     controller, _, root = window
-    with qtbot.waitSignal(controller.totalResultsChanged, timeout=3000):
-        controller.unlock(_TEST_PASSWORD)
+    _unlock_demo(qtbot, controller)
     dialog = root.findChild(QObject, "derivativeExportDialog")
     assert dialog is not None
     output_directory = tmp_path / "Derivative Output"
@@ -1686,8 +1672,7 @@ def test_derivative_export_disables_export_for_duplicate_preview_names(
 ) -> None:
     # Arrange
     controller, _, root = window
-    with qtbot.waitSignal(controller.totalResultsChanged, timeout=3000):
-        controller.unlock(_TEST_PASSWORD)
+    _unlock_demo(qtbot, controller)
     dialog = root.findChild(QObject, "derivativeExportDialog")
     assert dialog is not None
     settings = dialog.property("appSettings")
@@ -1716,8 +1701,7 @@ def test_search_image_set_filter_limits_results_and_can_be_cleared(
 ) -> None:
     # Arrange
     controller, search_model, root = window
-    with qtbot.waitSignal(controller.totalResultsChanged, timeout=3000):
-        controller.unlock(_TEST_PASSWORD)
+    _unlock_demo(qtbot, controller)
     assert controller._repo is not None
     member_path = tmp_path / "member.jpg"
     other_path = tmp_path / "other.jpg"
@@ -1780,8 +1764,7 @@ def test_search_set_filter_loads_persisted_sets_after_unlock(
     assert set_combo is not None
 
     # Act
-    with qtbot.waitSignal(controller.totalResultsChanged, timeout=3000):
-        controller.unlock(_TEST_PASSWORD)
+    _unlock_demo(qtbot, controller)
     assert "Previously saved" in controller.imageSetsJson
     qtbot.waitUntil(lambda: int(set_combo.property("count")) == 3, timeout=3000)
 
@@ -1925,8 +1908,7 @@ def test_search_exact_model_name_returns_one_result(
 ) -> None:
     # Arrange
     controller, search_model, _ = window
-    with qtbot.waitSignal(controller.totalResultsChanged, timeout=3000):
-        controller.unlock(_TEST_PASSWORD)
+    _unlock_demo(qtbot, controller)
 
     # Act
     with qtbot.waitSignal(controller.totalResultsChanged, timeout=3000):
@@ -1944,8 +1926,7 @@ def test_clear_search_restores_all_results(
 ) -> None:
     # Arrange — unlock and narrow the results first
     controller, search_model, _ = window
-    with qtbot.waitSignal(controller.totalResultsChanged, timeout=3000):
-        controller.unlock(_TEST_PASSWORD)
+    _unlock_demo(qtbot, controller)
     controller.search("Fujifilm")
     qtbot.wait(_PAUSE_MS)
 
@@ -1965,8 +1946,7 @@ def test_search_no_match_returns_empty_results(
 ) -> None:
     # Arrange
     controller, search_model, _ = window
-    with qtbot.waitSignal(controller.totalResultsChanged, timeout=3000):
-        controller.unlock(_TEST_PASSWORD)
+    _unlock_demo(qtbot, controller)
 
     # Act
     with qtbot.waitSignal(controller.totalResultsChanged, timeout=3000):

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+from contextlib import closing
 from pathlib import Path
 from typing import ClassVar
 
@@ -406,10 +407,17 @@ def test_ai_search_worker_filters_before_candidate_cap(
     disabled_dir = tmp_path / "disabled"
     disabled_dir.mkdir()
     disabled_folder_id = _seed_folder(db_path, disabled_dir, enabled=False)
-    for idx in range(800):
-        path = make_jpeg(disabled_dir / f"disabled_{idx}.jpg")
-        disabled_paths.append(str(path))
-        _seed_image(db_path, path, disabled_folder_id, "Canon")
+    with closing(ImageIndexRepository(db_path, key="")) as repo:
+        batch: list[tuple[str, str, float, int, dict[str, str], str, int, None]] = []
+        for idx in range(800):
+            path = make_jpeg(disabled_dir / f"disabled_{idx}.jpg")
+            disabled_paths.append(str(path))
+            stat = path.stat()
+            batch.append((
+                str(path), path.name, stat.st_mtime, stat.st_size,
+                {"Make": "Canon"}, f"Canon {path.name}", disabled_folder_id, None,
+            ))
+        repo.upsert_images_batch(batch)
 
     _FakeAiVectorRepository.hits = [
         *[(path, 0.99 - (idx * 0.0001)) for idx, path in enumerate(disabled_paths)],
