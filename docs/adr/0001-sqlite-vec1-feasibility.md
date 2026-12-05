@@ -1,9 +1,28 @@
 # ADR 0001: SQLite Vec1 feasibility for encrypted vector storage
 
-- Status: **Windows x64 validated; Linux/macOS release-matrix validation pending**
+- Status: **Accepted and implemented**
 - Date: 2026-11-26
+- Implementation completed: 2026-12-05
 - Scope: Phase A feasibility and initial Phase B repository for the proposed
   FAISS-to-Vec1 migration and initial Phase C exact-search evaluation
+
+## Implementation outcome
+
+The Vec1 migration is complete. The application now uses the bundled Vec1
+native library as its sole AI vector backend and stores vectors, mappings,
+model metadata and the trained index in the SQLCipher database.
+
+FAISS migration and activation code were not retained. Upgrading databases
+requires an AI full scan to rebuild the local index from the original images.
+Vec1 is packaged and smoke-tested on Windows x64, Linux x86_64/aarch64 and
+macOS arm64. The complete behavior, configuration and limitations are
+documented in [`ai-performance.md`](../ai-performance.md) and
+[`user-manual.md`](../user-manual.md).
+
+The feasibility experiments and migration experiments in the sections below
+are retained as historical evidence. Statements in those sections that refer
+to future migration work or an active FAISS backend describe the state at the
+time they were written and are superseded by this implementation outcome.
 
 The feasibility and experiment sections below are historical records. The
 current decision is Vec1-only AI search with a full re-index, as described in

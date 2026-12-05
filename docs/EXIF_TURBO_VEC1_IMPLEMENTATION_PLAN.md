@@ -1,5 +1,16 @@
 # exif-turbo: use SQLite Vec1 and implement hybrid search
 
+**Status: Superseded / implemented**
+
+This document is the original implementation handoff for the Vec1 migration.
+It is retained as planning history, not as a current specification or checklist.
+The migration is implemented in the current application. The ADR and live
+documentation are the maintained references:
+
+- [`ADR 0001: SQLite Vec1 feasibility`](adr/0001-sqlite-vec1-feasibility.md)
+- [`AI runtime benchmark`](ai-performance.md)
+- [`User manual`](user-manual.md)
+
 **Developer handoff / VS Code GitHub Copilot Agent Mode**  
 Repository: https://github.com/baddonkey/exif-turbo  
 Decision: use SQLite Vec1 as the vector engine; keep CLIP and the existing SQLCipher metadata database.  
