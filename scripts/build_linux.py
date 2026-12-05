@@ -7,7 +7,7 @@ Produces:
     dist/exif-turbo-<version>-linux-x86_64.rpm    — RPM package (Fedora/RHEL/openSUSE)
 
 Requirements:
-    pip install uv==0.13.0
+    pip install uv==0.13.10
     cc                 — C compiler for the pinned Vec1 extension
     dpkg-deb   (apt install dpkg)      — for DEB
     rpmbuild   (apt install rpm)       — for RPM

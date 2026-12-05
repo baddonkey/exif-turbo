@@ -5,7 +5,7 @@ Produces:
     dist/exif-turbo-<version>-windows.msi    — distributable MSI installer
 
 Requirements:
-    pip install uv==0.13.0
+    pip install uv==0.13.10
     dotnet tool install --global wix          (WiX Toolset v6)
     wix extension add WixToolset.UI.wixext    (run once to install the UI ext)
     7-Zip command-line tool (7z.exe), https://www.7-zip.org/
@@ -65,23 +65,26 @@ _IMAGEMAGICK_SBOM_SHA256 = (
     "fddfaa608e57215897e83d7e9933f5e692ce07883510a00310605a540382390f"
 )
 _FFMPEG_BUILDS_REPO = "FFmpeg-Builds/FFmpeg-Builds"
-_FFMPEG_RELEASE_TAG = "autobuild-2026-11-20-12-40"
-_FFMPEG_ARCHIVE = "ffmpeg-n9.0.2-61-gd59078794d-win64-lgpl-shared-9.0.zip"
+# Upstream keeps month-end builds for two years, but only the last 14 daily builds.
+_FFMPEG_RELEASE_TAG = "autobuild-2026-11-30-12-45"
+_FFMPEG_BRANCH = "9.1"
+_FFMPEG_ARCHIVE = "ffmpeg-n9.1-7-gb19b76de55-win64-lgpl-shared-9.1.zip"
 _FFMPEG_ARCHIVE_URL = (
     f"https://github.com/{_FFMPEG_BUILDS_REPO}/releases/download/"
     f"{_FFMPEG_RELEASE_TAG}/{_FFMPEG_ARCHIVE}"
 )
 _FFMPEG_ARCHIVE_SHA256 = (
-    "4bb5e4c160463533d2e020bdc9b8429e9d1b8cdff1cddafa264db09a25f56069"
+    "6a8af335105d39a89a4314b03d913e5e2d37a54301ba3c88e9d4a02b04fdced7"
 )
 _FFMPEG_CHECKSUMS_URL = (
     f"https://github.com/{_FFMPEG_BUILDS_REPO}/releases/download/"
     f"{_FFMPEG_RELEASE_TAG}/checksums.sha256"
 )
 _FFMPEG_CHECKSUMS_SHA256 = (
-    "30b7dd5f11733bd89db9a4babb7735c2f3f4b1032804b011a0eee97339db3dd2"
+    "12562bc1a450a00acd788df0968a0c7178925c2c55f96148fef061206a7a391b"
 )
-_FFMPEG_BUILDS_COMMIT = "7f2a6b1050d302144de8366afa37a75e46f326aa"
+_FFMPEG_BUILDS_COMMIT = "c749f2e6531ef8ff4b83c5babe7af739d5243aa6"
+_FFMPEG_VERSION_PATTERN = rf"^ffmpeg version n{re.escape(_FFMPEG_BRANCH)}(?:\.\d+)?(?:-\d+)?-g([0-9a-f]{{7,40}})\b"
 _FFMPEG_BUILDS_SOURCE_URL = (
     f"https://github.com/{_FFMPEG_BUILDS_REPO}/archive/"
     f"{_FFMPEG_BUILDS_COMMIT}.zip"
@@ -508,7 +511,7 @@ def validate_media_tools(staged: Path) -> None:
     ffmpeg_version = (staged / "licenses" / "FFmpeg-VERSION.txt").read_text(
         encoding="utf-8"
     )
-    if "ffmpeg version n9.0" not in ffmpeg_version or "configuration:" not in ffmpeg_version:
+    if not re.search(_FFMPEG_VERSION_PATTERN, ffmpeg_version, re.MULTILINE) or "configuration:" not in ffmpeg_version:
         fail("Staged FFmpeg version/configuration notice is incomplete")
     ffmpeg_configuration = ffmpeg_version.split("configuration:", 1)[-1]
     if "--enable-gpl" in ffmpeg_configuration or "--enable-nonfree" in ffmpeg_configuration:
@@ -607,9 +610,9 @@ def stage_media_tools() -> Path:
         if version_result.returncode != 0:
             fail("Staged FFmpeg executable failed its version check")
         version_output = version_result.stdout
-        version_match = re.search(r"^ffmpeg version n9\.0[^\r\n]*-g([0-9a-f]{7,40})", version_output, re.MULTILINE)
+        version_match = re.search(_FFMPEG_VERSION_PATTERN, version_output, re.MULTILINE)
         if version_match is None:
-            fail("Staged FFmpeg does not identify an n9.0 source revision")
+            fail(f"Staged FFmpeg does not identify an n{_FFMPEG_BRANCH} source revision")
         assert version_match is not None
         ffmpeg_revision = version_match.group(1)
         build_configuration = version_output.split("configuration:", 1)[-1]

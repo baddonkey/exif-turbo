@@ -16,7 +16,7 @@ protection. Ruleset changes require repository-administrator approval.
 
 ## Test Execution
 
-CI synchronizes the committed dependency lock with uv 0.13.0 into the repository
+CI synchronizes the committed dependency lock with uv 0.13.10 into the repository
 `.venv`, using the `dev` extra. Linux installs Qt runtime libraries and uses Xvfb;
 the other systems use their native desktop sessions. ExifTool is installed and
 verified on every platform, preventing its missing-tool modal from intercepting

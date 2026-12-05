@@ -8,7 +8,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-UV_VERSION = "0.13.0"
+UV_VERSION = "0.13.10"
 REPO_ROOT = Path(__file__).resolve().parent.parent
 _BUILD_MARKER = "EXIF_TURBO_LOCKED_BUILD"
 
