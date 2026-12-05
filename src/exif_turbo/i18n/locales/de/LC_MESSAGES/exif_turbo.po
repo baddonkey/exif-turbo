@@ -1815,7 +1815,7 @@ msgstr "Einfach"
 
 #: QML
 msgid "Broad"
-msgstr ""
+msgstr "Weit gefasst"
 
 #: QML
 msgid "Broad — score ≥ 0.18 (most results)"
@@ -5115,3 +5115,276 @@ msgstr "%1 von %2 Gruppen"
 
 msgid "Cannot decode image: {error}"
 msgstr "Bild kann nicht dekodiert werden: {error}"
+
+#: QML
+msgid "%1 of %2 items"
+msgstr "%1 von %2 Elementen"
+
+#: QML
+msgid "%1 of %2 review items"
+msgstr "%1 von %2 Prüfeinträgen"
+
+#: data/duplicate_review_repository.py:228
+msgid "A duplicate family requires non-exact match groups"
+msgstr "Eine Duplikatfamilie erfordert Gruppen ähnlicher, nicht identischer Bilder"
+
+#: indexing/duplicate_scan.py:382
+msgid "AI duplicate search was not prepared"
+msgstr "Die KI-Duplikatsuche wurde nicht vorbereitet"
+
+#: QML
+msgid ""
+"AI similarity: %1; distance: %2\n"
+"%3: %4 / %5: %6\n"
+"Profile: %7; revision: %8"
+msgstr ""
+"KI-Ähnlichkeit: %1; Distanz: %2\n"
+"%3: %4 / %5: %6\n"
+"Profil: %7; Revision: %8"
+
+#: QML
+msgid "Apply reviewed"
+msgstr "Überprüfung anwenden"
+
+#: QML
+msgid "Balanced"
+msgstr "Ausgewogen"
+
+#: QML
+msgid "Broader match (0.80)"
+msgstr "Breitere Treffer (0,80)"
+
+#: QML
+msgid "Broader match (0.85)"
+msgstr "Breitere Treffer (0,85)"
+
+#: QML
+msgid "Checking similar images…"
+msgstr "Ähnliche Bilder werden geprüft…"
+
+#: QML
+msgid "Close match (0.90)"
+msgstr "Ähnlich (0,90)"
+
+#: QML
+msgid "Close match (0.92)"
+msgstr "Ähnlich (0,92)"
+
+#: data/duplicate_review_repository.py:232
+msgid "Conflicting fingerprints for duplicate family member"
+msgstr "Widersprüchliche Fingerabdrücke für ein Mitglied der Duplikatfamilie"
+
+#: ui/view_models/duplicate_controller.py:188
+#, python-brace-format
+msgid "Created: {time}"
+msgstr "Erstellt: {time}"
+
+#: ui/view_models/duplicate_controller.py:189
+#, python-brace-format
+msgid "Database: {path}"
+msgstr "Datenbank: {path}"
+
+#: QML
+msgid ""
+"Distinct candidate images per query image considered before applying the "
+"similarity threshold."
+msgstr ""
+"Anzahl unterschiedlicher Bildkandidaten pro Suchbild vor Anwendung der "
+"Ähnlichkeitsschwelle."
+
+#: data/duplicate_review_repository.py:434
+msgid "Duplicate cluster member not found"
+msgstr "Element im Duplikatcluster nicht gefunden"
+
+#: data/duplicate_review_repository.py:445
+msgid "Duplicate cluster not found"
+msgstr "Duplikatcluster nicht gefunden"
+
+#: ui/view_models/duplicate_controller.py:187
+msgid "Duplicate error report"
+msgstr "Fehlerbericht zur Duplikatprüfung"
+
+#: QML
+msgid "Exact groups: %1 · Similar groups: %2"
+msgstr "Gruppen identischer Bilder: %1 · Gruppen ähnlicher Bilder: %2"
+
+#: QML
+msgid "Extremely close match (0.98)"
+msgstr "Äußerst ähnlich (0,98)"
+
+#: QML
+msgid "Files:"
+msgstr "Dateien:"
+
+#: QML
+msgid "Group: %1 files"
+msgstr "Gruppe: %1 Dateien"
+
+#: QML
+msgid "Image %1"
+msgstr "Bild %1"
+
+#: data/duplicate_review_repository.py:383
+msgid "Invalid AI pair evidence"
+msgstr "Ungültige KI-Vergleichsdaten für das Bildpaar"
+
+#: data/duplicate_review_repository.py:401
+msgid "Invalid duplicate cluster"
+msgstr "Ungültiger Duplikatcluster"
+
+#: data/duplicate_review_repository.py:67
+msgid "Invalid duplicate review scope"
+msgstr "Ungültiger Bereich für die Duplikatprüfung"
+
+#: data/duplicate_review_repository.py:426
+msgid "Invalid representative audit"
+msgstr "Ungültige Prüfung des repräsentativen Bildes"
+
+#: QML
+msgid "Items: %1"
+msgstr "Elemente: %1"
+
+#: data/duplicate_review_repository.py:332
+msgid "Keeper action requires a duplicate family"
+msgstr ""
+"Zum Festlegen des zu behaltenden Bildes ist eine Duplikatfamilie "
+"erforderlich"
+
+#: QML
+msgid "Loose match (0.70)"
+msgstr "Geringe Ähnlichkeit (0,70)"
+
+#: QML
+msgid "More files"
+msgstr "Weitere Dateien"
+
+#: QML
+msgid "Nearest-neighbor candidates"
+msgstr "Kandidaten aus den nächsten Nachbarn"
+
+#: indexing/duplicate_scan.py:233
+msgid "Nearest-neighbor candidates must be an integer between 1 and 1000"
+msgstr ""
+"Die Anzahl der Kandidaten aus den nächsten Nachbarn muss eine ganze Zahl "
+"zwischen 1 und 1000 sein"
+
+#: QML
+msgid "Nearly identical (0.97)"
+msgstr "Fast identisch (0,97)"
+
+#: QML
+msgid "Nearly identical (0.99)"
+msgstr "Fast identisch (0,99)"
+
+#: indexing/duplicate_scan.py:125
+#, python-brace-format
+msgid "No current fingerprint: {path}. Index the folder again."
+msgstr "Kein aktueller Fingerabdruck: {path}. Indexieren Sie den Ordner erneut."
+
+#: ui/view_models/duplicate_controller.py:406
+msgid "No matches pass the current filters"
+msgstr "Keine Treffer entsprechen den aktuellen Filtern"
+
+#: QML
+msgid "No saved AI score for this comparison."
+msgstr "Für diesen Vergleich ist kein KI-Ähnlichkeitswert gespeichert."
+
+#: QML
+msgid "Open error report"
+msgstr "Fehlerbericht öffnen"
+
+#: indexing/duplicate_scan.py:153
+msgid "Previous duplicate scan failed; scan again before deciding"
+msgstr ""
+"Die letzte Duplikatsuche ist fehlgeschlagen; suchen Sie erneut, bevor Sie"
+" entscheiden"
+
+#: data/duplicate_review_repository.py:642
+msgid "Reference must be kept"
+msgstr "Das Referenzbild muss erhalten bleiben"
+
+#: QML
+msgid "Reference · kept"
+msgstr "Referenz · bleibt erhalten"
+
+#: ui/view_models/duplicate_controller.py:705
+msgid "Review this group again: the reference must be kept"
+msgstr "Überprüfen Sie diese Gruppe erneut: Das Referenzbild muss erhalten bleiben"
+
+#: QML
+msgid "Scan settings: %1 neighbors; minimum similarity %2; probe fraction %3."
+msgstr ""
+"Sucheinstellungen: %1 Nachbarn; Mindestähnlichkeit %2; Anteil der "
+"untersuchten Partitionen %3."
+
+#: ui/view_models/duplicate_controller.py:596
+msgid "Select a similar-image group"
+msgstr "Wählen Sie eine Gruppe ähnlicher Bilder aus"
+
+#: ui/view_models/duplicate_controller.py:419
+msgid "Select an image in this group"
+msgstr "Wählen Sie ein Bild in dieser Gruppe aus"
+
+#: QML
+msgid "Strict"
+msgstr "Streng"
+
+#: QML
+msgid "Super Strict"
+msgstr "Äußerst streng"
+
+#: ui/view_models/duplicate_controller.py:218
+msgid "The default text editor could not open the error report"
+msgstr "Der Standard-Texteditor konnte den Fehlerbericht nicht öffnen"
+
+#: ui/view_models/duplicate_controller.py:216
+msgid "The error report is no longer available"
+msgstr "Der Fehlerbericht ist nicht mehr verfügbar"
+
+#: QML
+msgid ""
+"The reference is kept. For each other image, choose Keep or Move to bin. "
+"Nothing moves until Apply reviewed."
+msgstr ""
+"Das Referenzbild bleibt erhalten. Wählen Sie für jedes andere Bild "
+"«Behalten» oder «In den Papierkorb verschieben». Erst mit «Überprüfung "
+"anwenden» werden Bilder verschoben."
+
+#: indexing/duplicate_apply.py:97 indexing/duplicate_apply.py:180
+msgid "This review was superseded by a family review"
+msgstr "Diese Überprüfung wurde durch die Überprüfung der Duplikatfamilie ersetzt"
+
+#: ui/view_models/duplicate_controller.py:221
+#, python-brace-format
+msgid "Unable to open error report: {error}"
+msgstr "Fehlerbericht konnte nicht geöffnet werden: {error}"
+
+#: ui/view_models/duplicate_controller.py:199
+#, python-brace-format
+msgid ""
+"Unable to write error report: {error}. See the application log for "
+"details."
+msgstr ""
+"Fehlerbericht konnte nicht geschrieben werden: {error}. Details stehen im"
+" Anwendungsprotokoll."
+
+#: QML
+msgid "Use as reference"
+msgstr "Als Referenz verwenden"
+
+#: QML
+msgid "Very close match (0.94)"
+msgstr "Sehr ähnlich (0,94)"
+
+#: QML
+msgid "Very close match (0.96)"
+msgstr "Sehr ähnlich (0,96)"
+
+#: indexing/duplicate_scan.py:302
+#, python-brace-format
+msgid ""
+"{count} file(s) skipped: no current fingerprint. Index these folders "
+"again to include them."
+msgstr ""
+"{count} Datei(en) übersprungen: kein aktueller Fingerabdruck. Indexieren "
+"Sie die Ordner erneut, um diese Dateien einzubeziehen."

@@ -239,7 +239,7 @@ def render_preview_bytes(data: bytes, suffix: str, target_long_edge: int) -> Ima
         probe.draft("RGB", target)
         probe.load()
         img = ImageOps.exif_transpose(probe)
-    img.thumbnail(target, Image.LANCZOS)
+    img.thumbnail(target, Image.Resampling.LANCZOS)
     return img
 
 
@@ -316,7 +316,7 @@ def _load_standard(
             if _ensure_pyvips():
                 return _load_vips(path, target)
     img = ImageOps.exif_transpose(img)
-    img.thumbnail(target, Image.LANCZOS)
+    img.thumbnail(target, Image.Resampling.LANCZOS)
     return img
 
 
@@ -380,8 +380,8 @@ def _load_raw(path: str | bytes, target: tuple[int, int]) -> Image.Image:
         except rawpy.LibRawError:
             rgb = raw.postprocess(use_camera_wb=True, half_size=True)
             img = Image.fromarray(rgb)
-            img.thumbnail(target, Image.LANCZOS)
+            img.thumbnail(target, Image.Resampling.LANCZOS)
             return img
     img = orient_raw_thumb(img, raw_flip)
-    img.thumbnail(target, Image.LANCZOS)
+    img.thumbnail(target, Image.Resampling.LANCZOS)
     return img

@@ -3,30 +3,15 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-from PySide6.QtCore import QSize, Qt, QUrl
-from PySide6.QtGui import QImage
+from PySide6.QtCore import QUrl
 from PySide6.QtQml import QQmlComponent, QQmlEngine, QQmlExpression, qmlContext
-from PySide6.QtQuick import QQuickImageProvider, QQuickItem, QQuickWindow
+from PySide6.QtQuick import QQuickItem
 from pytestqt.qtbot import QtBot
 
+from tests.conftest import make_png
 from tests.ui.test_duplicates_page import _find_visual_item
 
 _QML_DIR = Path(__file__).resolve().parents[2] / "src" / "exif_turbo" / "ui" / "qml"
-
-
-class _ShapedPreviewProvider(QQuickImageProvider):
-    """Serves a wide image for id "wide" and a tall image for anything else."""
-
-    def __init__(self) -> None:
-        super().__init__(QQuickImageProvider.ImageType.Image)
-
-    def requestImage(self, id: str, size: QSize, requestedSize: QSize) -> QImage:
-        width, height = (400, 100) if id == "wide" else (100, 400)
-        size.setWidth(width)
-        size.setHeight(height)
-        image = QImage(width, height, QImage.Format.Format_RGB32)
-        image.fill(Qt.GlobalColor.gray)
-        return image
 
 
 def _evaluate(item: QQuickItem, expression: str) -> object:
@@ -50,32 +35,27 @@ def _image_point_at_view_center(view: QQuickItem) -> tuple[float, float]:
 
 
 def test_zoomable_image_linked_pan_different_aspect_ratios_centers_same_image_point(
-    qtbot: QtBot,
+    qtbot: QtBot, tmp_path: Path,
 ) -> None:
     # Arrange
     engine = QQmlEngine()
-    engine.addImageProvider("shape", _ShapedPreviewProvider())
     engine.addImportPath(str(_QML_DIR))
     component = QQmlComponent(engine)
     component.setData(b"""
 import QtQuick
 Item {
     width: 400; height: 200
-    ZoomableImage { objectName: "wide"; x: 0; width: 200; height: 200; zoom: 4
-                    source: "image://shape/wide" }
-    ZoomableImage { objectName: "tall"; x: 200; width: 200; height: 200; zoom: 4
-                    source: "image://shape/tall" }
+    ZoomableImage { objectName: "wide"; x: 0; width: 200; height: 200; zoom: 4 }
+    ZoomableImage { objectName: "tall"; x: 200; width: 200; height: 200; zoom: 4 }
 }
 """, QUrl.fromLocalFile(str(_QML_DIR / "scene.qml")))
     root = component.create()
     assert isinstance(root, QQuickItem), [error.toString() for error in component.errors()]
-    window = QQuickWindow()
-    window.resize(400, 200)
-    root.setParentItem(window.contentItem())
-    window.show()
     wide = _find_visual_item(root, "wide")
     tall = _find_visual_item(root, "tall")
     assert wide is not None and tall is not None
+    wide.setProperty("source", QUrl.fromLocalFile(str(make_png(tmp_path / "wide.png", 400, 100))))
+    tall.setProperty("source", QUrl.fromLocalFile(str(make_png(tmp_path / "tall.png", 100, 400))))
     for view in (wide, tall):
         image = _find_visual_item(view, "zoomImage")
         assert image is not None
@@ -90,5 +70,4 @@ Item {
     # Assert
     assert _image_point_at_view_center(wide) == pytest.approx((0.3, 0.6), abs=0.002)
     assert _image_point_at_view_center(tall) == pytest.approx((0.3, 0.6), abs=0.002)
-    window.close()
     root.deleteLater()

@@ -2,6 +2,7 @@
   "include": ["../../src", "../../scripts"],
   "exclude": ["../../build", "../../dist", "../../.venv"],
   "extraPaths": ["../../src", "../..", "../../scripts"],
+  "stubPath": "stubs",
   "pythonVersion": "3.11",
   "pythonPlatform": "Windows",
   "typeCheckingMode": "basic"

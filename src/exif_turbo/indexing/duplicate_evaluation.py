@@ -56,6 +56,7 @@ class DuplicateEvaluationBackend(Protocol):
     def duplicate_candidates(
         self,
         path: str,
+        /,
         *,
         nearest_neighbors: int = 5,
         nprobe: float = 0.08,

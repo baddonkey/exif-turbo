@@ -1,3 +1,5 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Controls.Material
@@ -372,18 +374,19 @@ Item {
                                             { label: qsTr("File size"), value: root.sizeText(card.imageBytes) },
                                         ]
                                         delegate: RowLayout {
+                                            id: metadataRow
                                             required property var modelData
                                             visible: modelData.value !== ""
                                             Layout.fillWidth: true
                                             spacing: 8
                                             Label {
-                                                text: modelData.label
+                                                text: metadataRow.modelData.label
                                                 font.pixelSize: 10
                                                 opacity: 0.45
                                                 Layout.preferredWidth: 68
                                             }
                                             Label {
-                                                text: modelData.value
+                                                text: metadataRow.modelData.value
                                                 font.pixelSize: 11
                                                 Layout.fillWidth: true
                                                 elide: Text.ElideRight

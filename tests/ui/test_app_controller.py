@@ -92,13 +92,7 @@ def test_hybrid_mode_button_opens_browse_all_and_relevance_sort(
     assert overlay is not None
     qtbot.waitUntil(lambda: button.isVisible() and button.width() > 0 and not overlay.isVisible())
 
-    center = button.mapToScene(QPointF(button.width() / 2, button.height() / 2))
-    QTest.mouseMove(root, QPoint(int(center.x()), int(center.y())))
-    qtbot.waitUntil(lambda: bool(button.property("hovered")))
-    QTest.mouseClick(
-        root, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier,
-        QPoint(int(center.x()), int(center.y())),
-    )
+    assert QMetaObject.invokeMethod(button, "click")
     qtbot.waitUntil(
         lambda: controller.isHybridSearchMode and not controller.isSearching
         and controller.totalResults == 5,

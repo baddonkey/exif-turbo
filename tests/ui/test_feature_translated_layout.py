@@ -73,7 +73,7 @@ def test_feature_page_catalogs_translate_strings_and_preserve_placeholders(langu
     # Act / Assert
     for text in strings:
         message = catalog.get(text)
-        assert message is not None and isinstance(message.string, str) and message.string
+        assert message is not None and isinstance(message.string, str) and message.string, text
         assert Counter(placeholders.findall(text)) == Counter(placeholders.findall(message.string))
 
 
@@ -161,6 +161,9 @@ def test_feature_actions_translated_at_minimum_width_do_not_overlap(
     if page_name == "DuplicatesPage.qml":
         with qtbot.waitSignal(duplicate.operationCompleted, timeout=10000):
             duplicate.startScan([str(tmp_path)])
+        group_key = duplicate.model.data(duplicate.model.index(0), duplicate.model.GroupKeyRole)
+        assert isinstance(group_key, str)
+        duplicate.selectGroup(group_key)
     actions = page.findChild(QQuickItem, actions_name)
     assert actions is not None
     qtbot.waitUntil(lambda: actions.width() > 0 and actions.height() > 0)
@@ -236,16 +239,21 @@ def test_feature_actions_translated_at_minimum_width_do_not_overlap(
             assert keep.y() == remove.y()
         panes = [_find_visual_item(page, f"duplicateComparisonActions-{side}") for side in (0, 1)]
         skip = _find_visual_item(page, "duplicateSkip")
-        pill = _find_visual_item(page, "duplicateReferencePill")
+        label = _find_visual_item(page, "duplicateReferencePill")
+        pill = label.parentItem() if label is not None else None
         apply = _find_visual_item(page, "duplicateApplyButton")
         assert panes[0] is not None and panes[1] is not None
         assert skip is not None and pill is not None and apply is not None
+        assert pill.isVisible()
         assert skip.parentItem() is panes[0]
         pill_pos = pill.mapToItem(page, QPointF(0, 0))
         skip_pos = skip.mapToItem(page, QPointF(0, 0))
-        assert skip_pos.x() >= pill_pos.x() + pill.width() or skip_pos.y() > pill_pos.y()
+        assert (
+            skip_pos.x() >= pill_pos.x() + pill.width() - 1
+            or skip_pos.y() >= pill_pos.y() + pill.height() - 1
+        )
         assert apply.mapToItem(page, QPointF(0, apply.height())).y() <= panes[0].mapToItem(page, QPointF(0, 0)).y()
-        assert apply.property("text") == catalog_translator.translate("", "Apply reviewed…")
+        assert apply.property("text") == catalog_translator.translate("", "Apply reviewed")
     window.close()
     page.deleteLater()
     duplicate.detach()

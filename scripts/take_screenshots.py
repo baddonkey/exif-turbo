@@ -90,6 +90,7 @@ THUMB_CACHE = SCREENSHOTS_DIR / "thumbs"
 from PySide6.QtCore import QTimer, QUrl  # noqa: E402
 from PySide6.QtGui import QFont, QFontDatabase, QGuiApplication, QIcon, QImageReader  # noqa: E402
 from PySide6.QtQml import QQmlApplicationEngine  # noqa: E402
+from PySide6.QtQuick import QQuickWindow  # noqa: E402
 from PySide6.QtQuickControls2 import QQuickStyle  # noqa: E402
 
 from exif_turbo.data.image_index_repository import ImageIndexRepository  # noqa: E402
@@ -467,6 +468,9 @@ def _run_gui(
         sys.exit(1)
 
     root = engine.rootObjects()[0]
+    if not isinstance(root, QQuickWindow):
+        raise RuntimeError("Screenshot application root is not a Qt Quick window")
+    duplicates = ctrl.duplicate_controller
     root.showNormal()
     root.setProperty("_demoMode", demo_only)
     root.setProperty("width", 1920 if demo_only else 1200)
@@ -922,18 +926,20 @@ def _run_gui(
                 raise RuntimeError(settings.duplicateSettingsError)
             switch_tab("duplicatesTab")
             # Only bundled samples and demo copies were indexed.
-            ctrl.duplicates.startScan([], [])
-            duplicate_wait(lambda: not ctrl.duplicates.busy, step_duplicates_select)
+            duplicates.startScan([], [])
+            duplicate_wait(lambda: not duplicates.is_busy, step_duplicates_select)
         except Exception as exc:
             duplicate_failure(str(exc))
 
     def step_duplicates_select() -> None:
         try:
-            model = ctrl.duplicates.model
+            model = duplicates.review_model
             for row in range(model.rowCount()):
                 index = model.index(row, 0)
-                if model.data(index, model.FileCountRole) >= 3:
-                    ctrl.duplicates.selectGroup(model.data(index, model.GroupKeyRole))
+                count = model.data(index, model.FileCountRole)
+                key = model.data(index, model.GroupKeyRole)
+                if isinstance(count, int) and count >= 3 and isinstance(key, str):
+                    duplicates.selectGroup(key)
                     break
             else:
                 raise RuntimeError("No three-image duplicate group was found")
@@ -949,7 +955,10 @@ def _run_gui(
                     image = preview.findChild(QObject, "zoomImage")
                     if image is None:
                         return False
-                    expression = QQmlExpression(qmlContext(image), image, "Number(status)")
+                    context = qmlContext(image)
+                    if context is None:
+                        raise RuntimeError("Unable to find the preview image's QML context")
+                    expression = QQmlExpression(context, image, "Number(status)")
                     status, undefined = expression.evaluate()
                     if expression.hasError() or undefined:
                         raise RuntimeError(f"Unable to read preview status: {expression.error().toString()}")
@@ -991,14 +1000,14 @@ def _run_gui(
                 "recycleBinRetentionDescription",
             ], bottom_control="recycleBinRetentionDescription")
             switch_tab("duplicatesTab")
-            details = json.loads(ctrl.duplicates.selectedGroupJson)
+            details = json.loads(duplicates.selected_group_json)
             key = details["key"]
             for member in details["members"]:
                 if member["path"] != details["reference"]:
-                    ctrl.duplicates.setChoice(member["path"], "bin")
+                    duplicates.setChoice(member["path"], "bin")
             # Completing review may auto-select another group.
-            ctrl.duplicates.selectGroup(key)
-            duplicate_wait(lambda: not ctrl.duplicates.busy, step_duplicates_confirm)
+            duplicates.selectGroup(key)
+            duplicate_wait(lambda: not duplicates.is_busy, step_duplicates_confirm)
         except Exception as exc:
             duplicate_failure(str(exc))
 
@@ -1006,7 +1015,7 @@ def _run_gui(
         from PySide6.QtCore import QMetaObject, Qt
 
         try:
-            preview = ctrl.duplicates.applyPreview()
+            preview = duplicates.applyPreview()
             if not json.loads(preview):
                 raise RuntimeError("Apply reviewed summary is empty")
             dialog = duplicate_object("duplicateApplyDialog")

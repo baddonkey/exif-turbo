@@ -85,7 +85,7 @@ class SearchListModel(QAbstractListModel):
     DimsRole = Qt.UserRole + 9
     LensRole = Qt.UserRole + 10
     ImageIdRole = Qt.UserRole + 11
-    Sha256Role = Qt.UserRole + 12
+    Sha256Role = Qt.ItemDataRole.UserRole + 12
 
     def __init__(self, cache_dir: Path) -> None:
         super().__init__()

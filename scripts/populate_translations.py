@@ -3038,6 +3038,379 @@ for _language, _translations in _DERIVATIVE_EXPORT_TRANSLATIONS.items():
     TRANSLATIONS[_language].update(_translations)
 
 
+_DUPLICATE_REVIEW_TRANSLATIONS = {
+    "Super Strict": (
+        "Äußerst streng",
+        "Très strict",
+        "Molto rigoroso",
+        "Fitg sever",
+    ),
+    "Strict": (
+        "Streng",
+        "Strict",
+        "Rigoroso",
+        "Sever",
+    ),
+    "Balanced": (
+        "Ausgewogen",
+        "Équilibré",
+        "Bilanciato",
+        "Equilibrà",
+    ),
+    "Broad": (
+        "Weit gefasst",
+        "Large",
+        "Ampio",
+        "Vast",
+    ),
+    "Nearly identical (0.99)": (
+        "Fast identisch (0,99)",
+        "Quasi identique (0,99)",
+        "Quasi identico (0,99)",
+        "Quasi identic (0,99)",
+    ),
+    "Extremely close match (0.98)": (
+        "Äußerst ähnlich (0,98)",
+        "Similarité extrême (0,98)",
+        "Somiglianza estrema (0,98)",
+        "Sumeglientscha extrema (0,98)",
+    ),
+    "Nearly identical (0.97)": (
+        "Fast identisch (0,97)",
+        "Quasi identique (0,97)",
+        "Quasi identico (0,97)",
+        "Quasi identic (0,97)",
+    ),
+    "Very close match (0.96)": (
+        "Sehr ähnlich (0,96)",
+        "Très similaire (0,96)",
+        "Molto simile (0,96)",
+        "Fitg sumegliant (0,96)",
+    ),
+    "Very close match (0.94)": (
+        "Sehr ähnlich (0,94)",
+        "Très similaire (0,94)",
+        "Molto simile (0,94)",
+        "Fitg sumegliant (0,94)",
+    ),
+    "Close match (0.92)": (
+        "Ähnlich (0,92)",
+        "Similaire (0,92)",
+        "Simile (0,92)",
+        "Sumegliant (0,92)",
+    ),
+    "Close match (0.90)": (
+        "Ähnlich (0,90)",
+        "Similaire (0,90)",
+        "Simile (0,90)",
+        "Sumegliant (0,90)",
+    ),
+    "Broader match (0.85)": (
+        "Breitere Treffer (0,85)",
+        "Correspondance large (0,85)",
+        "Corrispondenza ampia (0,85)",
+        "Concordanza pli vasta (0,85)",
+    ),
+    "Broader match (0.80)": (
+        "Breitere Treffer (0,80)",
+        "Correspondance large (0,80)",
+        "Corrispondenza ampia (0,80)",
+        "Concordanza pli vasta (0,80)",
+    ),
+    "Loose match (0.70)": (
+        "Geringe Ähnlichkeit (0,70)",
+        "Faible similarité (0,70)",
+        "Somiglianza debole (0,70)",
+        "Pauca sumeglientscha (0,70)",
+    ),
+    "Image %1": (
+        "Bild %1",
+        "Image %1",
+        "Immagine %1",
+        "Maletg %1",
+    ),
+    "Apply reviewed": (
+        "Überprüfung anwenden",
+        "Appliquer les choix",
+        "Applica le scelte",
+        "Applitgar las decisiuns",
+    ),
+    "Nearest-neighbor candidates": (
+        "Kandidaten aus den nächsten Nachbarn",
+        "Candidats parmi les plus proches voisins",
+        "Candidati tra i vicini più prossimi",
+        "Candidats dals vischins ils pli datiers",
+    ),
+    "Distinct candidate images per query image considered before applying the similarity threshold.": (
+        "Anzahl unterschiedlicher Bildkandidaten pro Suchbild vor Anwendung der Ähnlichkeitsschwelle.",
+        "Nombre d’images candidates distinctes par image recherchée avant application du seuil de similarité.",
+        "Numero di immagini candidate distinte per ogni immagine di ricerca prima di applicare la soglia di somiglianza.",
+        "Dumber da maletgs candidats differents per maletg da tschertga avant che applitgar il cunfin da sumeglientscha.",
+    ),
+    "Exact groups: %1 · Similar groups: %2": (
+        "Gruppen identischer Bilder: %1 · Gruppen ähnlicher Bilder: %2",
+        "Groupes d’images identiques : %1 · Groupes d’images similaires : %2",
+        "Gruppi di immagini identiche: %1 · Gruppi di immagini simili: %2",
+        "Gruppas da maletgs identics: %1 · Gruppas da maletgs sumegliants: %2",
+    ),
+    "%1 of %2 review items": (
+        "%1 von %2 Prüfeinträgen",
+        "%1 sur %2 éléments à vérifier",
+        "%1 di %2 elementi da esaminare",
+        "%1 da %2 elements da controllar",
+    ),
+    "Group: %1 files": (
+        "Gruppe: %1 Dateien",
+        "Groupe : %1 fichiers",
+        "Gruppo: %1 file",
+        "Gruppa: %1 datotecas",
+    ),
+    "AI similarity: %1; distance: %2\n%3: %4 / %5: %6\nProfile: %7; revision: %8": (
+        "KI-Ähnlichkeit: %1; Distanz: %2\n%3: %4 / %5: %6\nProfil: %7; Revision: %8",
+        "Similarité IA : %1 ; distance : %2\n%3 : %4 / %5 : %6\nProfil : %7 ; révision : %8",
+        "Somiglianza IA: %1; distanza: %2\n%3: %4 / %5: %6\nProfilo: %7; revisione: %8",
+        "Sumeglientscha IA: %1; distanza: %2\n%3: %4 / %5: %6\nProfil: %7; revisiun: %8",
+    ),
+    "No saved AI score for this comparison.": (
+        "Für diesen Vergleich ist kein KI-Ähnlichkeitswert gespeichert.",
+        "Aucun score de similarité IA n’a été enregistré pour cette comparaison.",
+        "Nessun punteggio di somiglianza IA salvato per questo confronto.",
+        "Per questa cumparegliaziun n’è memorisada nagina valur da sumeglientscha IA.",
+    ),
+    "Scan settings: %1 neighbors; minimum similarity %2; probe fraction %3.": (
+        "Sucheinstellungen: %1 Nachbarn; Mindestähnlichkeit %2; Anteil der untersuchten Partitionen %3.",
+        "Paramètres d’analyse : %1 voisins ; similarité minimale %2 ; proportion de partitions explorées %3.",
+        "Impostazioni di scansione: %1 vicini; somiglianza minima %2; frazione di partizioni esaminate %3.",
+        "Parameters da tschertga: %1 vischins; sumeglientscha minimala %2; part da las partiziuns examinadas %3.",
+    ),
+    "The reference is kept. For each other image, choose Keep or Move to bin. Nothing moves until Apply reviewed.": (
+        "Das Referenzbild bleibt erhalten. Wählen Sie für jedes andere Bild «Behalten» oder "
+        "«In den Papierkorb verschieben». Erst mit «Überprüfung anwenden» werden Bilder verschoben.",
+        "L’image de référence est conservée. Pour chaque autre image, choisissez « Conserver » ou "
+        "« Déplacer vers la corbeille ». Rien n’est déplacé avant de cliquer sur « Appliquer les choix ».",
+        "L’immagine di riferimento viene conservata. Per ogni altra immagine, scegli «Conserva» o "
+        "«Sposta nel cestino». Nulla viene spostato prima di selezionare «Applica le scelte».",
+        "Il maletg da referenza vegn mantegnì. Tscherna per mintga auter maletg «Mantgnair» u "
+        "«Mover en la chista da rument». Nagut na vegn spustà avant che tscherner «Applitgar las decisiuns».",
+    ),
+    "Files:": (
+        "Dateien:",
+        "Fichiers :",
+        "File:",
+        "Datotecas:",
+    ),
+    "Reference · kept": (
+        "Referenz · bleibt erhalten",
+        "Référence · conservée",
+        "Riferimento · conservato",
+        "Referenza · mantegnida",
+    ),
+    "More files": (
+        "Weitere Dateien",
+        "Autres fichiers",
+        "Altri file",
+        "Ulteriuras datotecas",
+    ),
+    "Open error report": (
+        "Fehlerbericht öffnen",
+        "Ouvrir le rapport d’erreur",
+        "Apri il rapporto di errore",
+        "Avrir il rapport d’errur",
+    ),
+    "Use as reference": (
+        "Als Referenz verwenden",
+        "Utiliser comme référence",
+        "Usa come riferimento",
+        "Duvrar sco referenza",
+    ),
+    "Items: %1": (
+        "Elemente: %1",
+        "Éléments : %1",
+        "Elementi: %1",
+        "Elements: %1",
+    ),
+    "%1 of %2 items": (
+        "%1 von %2 Elementen",
+        "%1 sur %2 éléments",
+        "%1 di %2 elementi",
+        "%1 da %2 elements",
+    ),
+    "Invalid duplicate review scope": (
+        "Ungültiger Bereich für die Duplikatprüfung",
+        "Périmètre de vérification des doublons non valide",
+        "Ambito di revisione dei duplicati non valido",
+        "Extensiun da la controlla da duplicats nunvalaivla",
+    ),
+    "Invalid AI pair evidence": (
+        "Ungültige KI-Vergleichsdaten für das Bildpaar",
+        "Données de comparaison IA non valides pour cette paire d’images",
+        "Dati di confronto IA non validi per la coppia di immagini",
+        "Datas da cumparegliaziun IA nunvalaivlas per la pèr da maletgs",
+    ),
+    "Invalid duplicate cluster": (
+        "Ungültiger Duplikatcluster",
+        "Cluster de doublons non valide",
+        "Cluster di duplicati non valido",
+        "Cluster da duplicats nunvalaivel",
+    ),
+    "Invalid representative audit": (
+        "Ungültige Prüfung des repräsentativen Bildes",
+        "Contrôle de l’image représentative non valide",
+        "Controllo dell’immagine rappresentativa non valido",
+        "Controlla dal maletg represchentativ nunvalaivla",
+    ),
+    "Duplicate cluster not found": (
+        "Duplikatcluster nicht gefunden",
+        "Cluster de doublons introuvable",
+        "Cluster di duplicati non trovato",
+        "Cluster da duplicats betg chattà",
+    ),
+    "A duplicate family requires non-exact match groups": (
+        "Eine Duplikatfamilie erfordert Gruppen ähnlicher, nicht identischer Bilder",
+        "Une famille de doublons nécessite des groupes d’images similaires mais non identiques",
+        "Una famiglia di duplicati richiede gruppi di immagini simili ma non identiche",
+        "Ina famiglia da duplicats pretenda gruppas da maletgs sumegliants, betg identics",
+    ),
+    "Keeper action requires a duplicate family": (
+        "Zum Festlegen des zu behaltenden Bildes ist eine Duplikatfamilie erforderlich",
+        "La sélection de l’image à conserver nécessite une famille de doublons",
+        "La scelta dell’immagine da conservare richiede una famiglia di duplicati",
+        "Per tscherner il maletg da mantegnair dovri ina famiglia da duplicats",
+    ),
+    "Duplicate cluster member not found": (
+        "Element im Duplikatcluster nicht gefunden",
+        "Élément du cluster de doublons introuvable",
+        "Elemento del cluster di duplicati non trovato",
+        "Element dal cluster da duplicats betg chattà",
+    ),
+    "Reference must be kept": (
+        "Das Referenzbild muss erhalten bleiben",
+        "L’image de référence doit être conservée",
+        "L’immagine di riferimento deve essere conservata",
+        "Il maletg da referenza sto vegnir mantegnì",
+    ),
+    "Conflicting fingerprints for duplicate family member": (
+        "Widersprüchliche Fingerabdrücke für ein Mitglied der Duplikatfamilie",
+        "Empreintes contradictoires pour un élément de la famille de doublons",
+        "Impronte in conflitto per un elemento della famiglia di duplicati",
+        "Improntas cuntradictoricas per in element da la famiglia da duplicats",
+    ),
+    "This review was superseded by a family review": (
+        "Diese Überprüfung wurde durch die Überprüfung der Duplikatfamilie ersetzt",
+        "Cette vérification a été remplacée par celle de la famille de doublons",
+        "Questa revisione è stata sostituita da quella della famiglia di duplicati",
+        "Questa controlla è vegnida remplazzada da la controlla da la famiglia da duplicats",
+    ),
+    "Nearest-neighbor candidates must be an integer between 1 and 1000": (
+        "Die Anzahl der Kandidaten aus den nächsten Nachbarn muss eine ganze Zahl zwischen 1 und 1000 sein",
+        "Le nombre de candidats parmi les plus proches voisins doit être un entier compris entre 1 et 1000",
+        "Il numero di candidati tra i vicini più prossimi deve essere un intero tra 1 e 1000",
+        "Il dumber da candidats dals vischins ils pli datiers sto esser in dumber entir tranter 1 e 1000",
+    ),
+    "AI duplicate search was not prepared": (
+        "Die KI-Duplikatsuche wurde nicht vorbereitet",
+        "La recherche de doublons par IA n’a pas été préparée",
+        "La ricerca di duplicati tramite IA non è stata preparata",
+        "La tschertga da duplicats cun IA n’è betg vegnida preparada",
+    ),
+    "No current fingerprint: {path}. Index the folder again.": (
+        "Kein aktueller Fingerabdruck: {path}. Indexieren Sie den Ordner erneut.",
+        "Aucune empreinte à jour : {path}. Réindexez le dossier.",
+        "Nessuna impronta aggiornata: {path}. Indicizza nuovamente la cartella.",
+        "Nagina impronta actuala: {path}. Indexescha danovamain l’ordinatur.",
+    ),
+    "Previous duplicate scan failed; scan again before deciding": (
+        "Die letzte Duplikatsuche ist fehlgeschlagen; suchen Sie erneut, bevor Sie entscheiden",
+        "La précédente recherche de doublons a échoué ; relancez-la avant de prendre une décision",
+        "La precedente ricerca di duplicati non è riuscita; ripetila prima di decidere",
+        "L’ultima tschertga da duplicats n’è betg reussida; repeta la tschertga avant che decider",
+    ),
+    "{count} file(s) skipped: no current fingerprint. Index these folders again to include them.": (
+        "{count} Datei(en) übersprungen: kein aktueller Fingerabdruck. Indexieren Sie die Ordner erneut, "
+        "um diese Dateien einzubeziehen.",
+        "{count} fichier(s) ignoré(s) faute d’empreinte à jour. Réindexez ces dossiers pour les inclure.",
+        "{count} file ignorati: manca un’impronta aggiornata. Indicizza nuovamente queste cartelle per includerli.",
+        "{count} datoteca(s) sursiglida(s): nagina impronta actuala. Indexescha danovamain quests ordinaturs "
+        "per resguardar las datotecas.",
+    ),
+    "Select a similar-image group": (
+        "Wählen Sie eine Gruppe ähnlicher Bilder aus",
+        "Sélectionnez un groupe d’images similaires",
+        "Seleziona un gruppo di immagini simili",
+        "Selecziunescha ina gruppa da maletgs sumegliants",
+    ),
+    "The error report is no longer available": (
+        "Der Fehlerbericht ist nicht mehr verfügbar",
+        "Le rapport d’erreur n’est plus disponible",
+        "Il rapporto di errore non è più disponibile",
+        "Il rapport d’errur n’è betg pli disponibel",
+    ),
+    "The default text editor could not open the error report": (
+        "Der Standard-Texteditor konnte den Fehlerbericht nicht öffnen",
+        "L’éditeur de texte par défaut n’a pas pu ouvrir le rapport d’erreur",
+        "L’editor di testo predefinito non ha potuto aprire il rapporto di errore",
+        "L’editur da text standard n’ha betg pudì avrir il rapport d’errur",
+    ),
+    "No matches pass the current filters": (
+        "Keine Treffer entsprechen den aktuellen Filtern",
+        "Aucun résultat ne correspond aux filtres actuels",
+        "Nessuna corrispondenza soddisfa i filtri attuali",
+        "Naginas concordanzas na correspundan als filters actuals",
+    ),
+    "Select an image in this group": (
+        "Wählen Sie ein Bild in dieser Gruppe aus",
+        "Sélectionnez une image dans ce groupe",
+        "Seleziona un’immagine in questo gruppo",
+        "Selecziunescha in maletg en questa gruppa",
+    ),
+    "Review this group again: the reference must be kept": (
+        "Überprüfen Sie diese Gruppe erneut: Das Referenzbild muss erhalten bleiben",
+        "Vérifiez à nouveau ce groupe : l’image de référence doit être conservée",
+        "Riesamina questo gruppo: l’immagine di riferimento deve essere conservata",
+        "Controllescha danovamain questa gruppa: il maletg da referenza sto vegnir mantegnì",
+    ),
+    "Unable to write error report: {error}. See the application log for details.": (
+        "Fehlerbericht konnte nicht geschrieben werden: {error}. Details stehen im Anwendungsprotokoll.",
+        "Impossible d’écrire le rapport d’erreur : {error}. Consultez le journal de l’application pour en savoir plus.",
+        "Impossibile scrivere il rapporto di errore: {error}. Consulta il registro dell’applicazione per i dettagli.",
+        "Impussibel da scriver il rapport d’errur: {error}. Consultescha il protocol da l’applicaziun per ils detagls.",
+    ),
+    "Unable to open error report: {error}": (
+        "Fehlerbericht konnte nicht geöffnet werden: {error}",
+        "Impossible d’ouvrir le rapport d’erreur : {error}",
+        "Impossibile aprire il rapporto di errore: {error}",
+        "Impussibel d’avrir il rapport d’errur: {error}",
+    ),
+    "Database: {path}": (
+        "Datenbank: {path}",
+        "Base de données : {path}",
+        "Database: {path}",
+        "Banca da datas: {path}",
+    ),
+    "Duplicate error report": (
+        "Fehlerbericht zur Duplikatprüfung",
+        "Rapport d’erreur de la vérification des doublons",
+        "Rapporto degli errori della revisione dei duplicati",
+        "Rapport d’errur da la controlla da duplicats",
+    ),
+    "Created: {time}": (
+        "Erstellt: {time}",
+        "Créé le : {time}",
+        "Creato il: {time}",
+        "Creà: {time}",
+    ),
+    "Checking similar images…": (
+        "Ähnliche Bilder werden geprüft…",
+        "Vérification des images similaires…",
+        "Verifica delle immagini simili…",
+        "Ils maletgs sumegliants vegnan controllads…",
+    ),
+}
+for _msgid, _variants in _DUPLICATE_REVIEW_TRANSLATIONS.items():
+    for _language, _translation in zip(("de", "fr", "it", "rm"), _variants, strict=True):
+        TRANSLATIONS[_language][_msgid] = _translation
+
+
 def populate(lang: str, translations: dict[str, str]) -> None:
     po_path = LOCALES_DIR / lang / "LC_MESSAGES" / "exif_turbo.po"
     if not po_path.exists():

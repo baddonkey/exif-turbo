@@ -74,6 +74,10 @@ class RecycleBinController(QObject):
 
     @Property(bool, notify=busyChanged)
     def busy(self) -> bool:
+        return self.is_busy
+
+    @property
+    def is_busy(self) -> bool:
         return self._worker is not None
 
     @Property(int, notify=progressChanged)
@@ -86,6 +90,10 @@ class RecycleBinController(QObject):
 
     @Property(str, notify=reportChanged)
     def report(self) -> str:
+        return self.report_text
+
+    @property
+    def report_text(self) -> str:
         return self._report
 
     def attach(self, images: ImageIndexRepository, key: str) -> None:

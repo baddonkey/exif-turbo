@@ -253,8 +253,19 @@ class RecycleBinRepository:
 
     @staticmethod
     def _row_to_entry(row: tuple) -> RecycleBinEntry:
-        indexed = None if row[-3] is None else bool(row[-3])
-        return RecycleBinEntry(*row[:-3], indexed, bool(row[-2]), bool(row[-1]))
+        (
+            entry_id, batch_id, original_path, source, removed_at, expires_at, state,
+            image_size, sidecar_size, image_sha256, sidecar_sha256, restored_sidecar_sha256,
+            destination_path, error, expected_image_sha256, expected_sidecar_sha256,
+            restored_indexed, image_restore_rename, sidecar_restore_rename,
+        ) = row
+        return RecycleBinEntry(
+            entry_id, batch_id, original_path, source, removed_at, expires_at, state,
+            image_size, sidecar_size, image_sha256, sidecar_sha256, restored_sidecar_sha256,
+            destination_path, error, expected_image_sha256, expected_sidecar_sha256,
+            None if restored_indexed is None else bool(restored_indexed),
+            bool(image_restore_rename), bool(sidecar_restore_rename),
+        )
 
     def get_entry(self, entry_id: str) -> RecycleBinEntry:
         row = self._conn.execute(

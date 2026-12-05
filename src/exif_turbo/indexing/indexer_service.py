@@ -343,10 +343,10 @@ class IndexerService:
                 try:
                     identity, digest = fingerprint_file(path, cancel_check=cancel_check)
                     content_hash = (digest, identity.size, identity.mtime_ns)
-                except (OSError, ValueError) as exc:
-                    _log.warning("Could not hash %s: %s", path, exc)
                 except InterruptedError:
                     pass
+                except (OSError, ValueError) as exc:
+                    _log.warning("Could not hash %s: %s", path, exc)
                 return IndexedImage(
                     path=str(path),
                     filename=path.name,
@@ -365,7 +365,7 @@ class IndexerService:
             return bool(cancel_check and cancel_check())
 
         _BATCH_SIZE = 100
-        _write_batch: list[tuple[str, str, float, int, dict, str, int | None]] = []
+        _write_batch: list[tuple[str, str, float, int, dict, str, int | None, float | None]] = []
         _hash_batch: list[tuple[str, str, int, int]] = []
 
         def flush_batch() -> None:

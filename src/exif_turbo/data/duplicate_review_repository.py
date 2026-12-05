@@ -600,7 +600,8 @@ class DuplicateReviewRepository:
                 (group_key,),
             )
         }
-        return ReviewGroup(*row[:4], choices, row[4], row[5])
+        key, match_type, reference, status, scope, superseded_by = row
+        return ReviewGroup(key, match_type, reference, status, choices, scope, superseded_by)
 
     def set_choice(self, group_key: str, path: str, choice: ReviewChoice) -> ReviewGroup:
         if choice not in ("undecided", "keep", "bin"):

@@ -234,7 +234,7 @@ class AppController(QObject):
             is_other_busy=lambda: (
                 self._is_busy or self._is_indexing or self._is_building_thumbs
                 or self._is_building_previews or self._is_ai_scanning
-                or self._duplicates.busy
+                or self._duplicates.is_busy
             ),
         )
         self._recycle_bin.operationCompleted.connect(self._on_recycle_bin_completed)
@@ -244,7 +244,7 @@ class AppController(QObject):
             is_other_busy=lambda: (
                 self._is_busy or self._is_indexing or self._is_building_thumbs
                 or self._is_building_previews or self._is_ai_scanning
-                or self._recycle_bin.busy
+                or self._recycle_bin.is_busy
             ),
             parent=self, cache_dir=cache_dir,
         )
@@ -940,9 +940,13 @@ class AppController(QObject):
     def recycleBin(self) -> QObject:
         return self._recycle_bin
 
+    @property
+    def duplicate_controller(self) -> DuplicateController:
+        return self._duplicates
+
     @Property(QObject, constant=True)
     def duplicates(self) -> QObject:
-        return self._duplicates
+        return self.duplicate_controller
 
     @Property(bool, notify=recycleBatchChanged)
     def hasRecycleBatch(self) -> bool:
@@ -1387,7 +1391,7 @@ class AppController(QObject):
             self.search(self._query_text)
             self.imageSetsChanged.emit()
             self.imageSetMembersChanged.emit()
-        self._set_status(self._recycle_bin.report, error=bool(result.failures or result.warnings))
+        self._set_status(self._recycle_bin.report_text, error=bool(result.failures or result.warnings))
 
     @Slot(str)
     def _on_recycle_bin_failed(self, message: str) -> None:
@@ -1417,7 +1421,7 @@ class AppController(QObject):
         if refresh_error:
             self._on_recycle_bin_failed(refresh_error)
         else:
-            self._set_status(self._duplicates.report, error=bool(result.failures or result.warnings))
+            self._set_status(self._duplicates.report_text, error=bool(result.failures or result.warnings))
 
     @Slot(str)
     def _on_duplicates_failed(self, message: str) -> None:
@@ -3577,7 +3581,7 @@ class AppController(QObject):
                 return pr
         return -1
 
-    def _stored_sha256_label(self, path: str) -> str | None:
+    def _stored_sha256_label(self, path: str | None) -> str | None:
         """Stored content digest for the Metadata panel, or None when absent.
 
         Appends a warning when the file's live stat no longer matches the

@@ -191,7 +191,7 @@ def _cleanup_owned_media(
 
 
 def _scan_profile_summary(profiler: cProfile.Profile) -> dict[str, Any]:
-    stats = pstats.Stats(profiler).stats
+    stats = pstats.Stats(profiler).stats  # pyright: ignore[reportAttributeAccessIssue]  # CPython profiling data
     fingerprint_calls = 0
     fingerprint_seconds = 0.0
     repository_calls: dict[str, dict[str, float | int]] = defaultdict(

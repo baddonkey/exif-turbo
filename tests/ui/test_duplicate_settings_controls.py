@@ -54,4 +54,4 @@ def test_duplicate_settings_progress_labels_cover_visual_training_and_audit() ->
 
     # Act / Assert
     assert 'case "visual_training": return qsTr("Training the visual index…")' in main_qml
-    assert 'case "visual_audit": return qsTr("Checking family representative…")' in main_qml
+    assert 'case "visual_audit": return qsTr("Checking similar images…")' in main_qml

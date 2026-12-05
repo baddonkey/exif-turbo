@@ -45,8 +45,8 @@ Item {
     property string comparedPath: ""
     property real referenceZoom: 1
     property real comparedZoom: 1
-    property Item referencePreview: null
-    property Item comparedPreview: null
+    property ZoomableImage referencePreview: null
+    property ZoomableImage comparedPreview: null
     readonly property var members: details.members || []
     readonly property var retryableEntries: duplicateController ? JSON.parse(duplicateController.retryableEntriesJson) : []
     readonly property var reference: memberForPath(details.reference || "")
@@ -240,10 +240,12 @@ Item {
             spacing: 6
             RowLayout {
                 Layout.fillWidth: true
+                Layout.minimumWidth: 0
                 spacing: 6
                 Flow {
                     objectName: "duplicateActions"
                     Layout.fillWidth: true
+                    Layout.minimumWidth: 0
                     spacing: 6
                     CompactComboBox {
                         id: scopeModeCombo
@@ -395,12 +397,14 @@ Item {
             Frame {
                 objectName: "duplicateOptionsPanel"
                 Layout.fillWidth: true
+                Layout.minimumWidth: 0
                 ColumnLayout {
                     anchors.fill: parent
                     spacing: 0
                     Flow {
                         objectName: "duplicateDetectionOptions"
                         Layout.fillWidth: true
+                        Layout.minimumWidth: 0
                         spacing: 6
                         RowLayout {
                             id: detectionMethods
@@ -460,6 +464,7 @@ Item {
                     Flow {
                         objectName: "duplicateReviewOptions"
                         Layout.fillWidth: true
+                        Layout.minimumWidth: 0
                         spacing: 16
                         RowLayout {
                             spacing: 6
@@ -492,6 +497,7 @@ Item {
             Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: Material.dividerColor }
             RowLayout {
                 Layout.fillWidth: true
+                Layout.minimumWidth: 0
                 Layout.fillHeight: true
                 Layout.minimumHeight: 380
                 spacing: 12
@@ -613,7 +619,7 @@ Item {
                                         ToolTip.visible: groupPathHover.hovered && truncated
                                         HoverHandler { id: groupPathHover }
                                     }
-                                    Rectangle { Layout.fillWidth: true; height: 1; color: Material.dividerColor }
+                                    Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: Material.dividerColor }
                                     Label {
                                         objectName: "duplicateGroupText"
                                         Layout.fillWidth: true
@@ -660,6 +666,7 @@ Item {
                 ColumnLayout {
                     objectName: "duplicateDetailPane"
                     Layout.fillWidth: true
+                    Layout.minimumWidth: 0
                     Layout.fillHeight: true
                     spacing: 6
                     RowLayout {

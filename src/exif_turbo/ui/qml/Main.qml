@@ -34,6 +34,8 @@ ApplicationWindow {
     readonly property int settingsTab: 7
     property bool _demoMode: false
     property bool _duplicatesInitialized: false
+    readonly property var _featureController: controller
+    readonly property var _featureSettings: settingsModel
     // Colours for the third-party licenses WebEngineView HTML template.
     // Use rgb() to avoid Qt's #AARRGGBB string format being misread by CSS as #RRGGBBAA.
     readonly property string _licenseLinkColor: settingsModel?.theme === "dark" ? "#64B5F6" : "#1565C0"
@@ -44,10 +46,10 @@ ApplicationWindow {
         return "file:///" + nativePath.replace(/\\/g, '/')
     }
     // Guarded: settingsModel becomes null while the app shuts down.
-    readonly property var duplicateSettings: settingsModel
-        ? JSON.parse(settingsModel.duplicateSettingsJson)
+    readonly property var duplicateSettings: root._featureSettings
+        ? JSON.parse(root._featureSettings.duplicateSettingsJson)
         : ({ scopeMode: "folders", scopePaths: [], scopeSets: [], exact: true, likely: true, likelyPrecision: "balanced", visual: false, visualPrecision: "close", preferredFolder: "", nearestNeighbors: 5 })
-    readonly property string duplicateSettingsError: settingsModel ? settingsModel.duplicateSettingsError : ""
+    readonly property string duplicateSettingsError: root._featureSettings ? root._featureSettings.duplicateSettingsError : ""
     readonly property var likelyPrecisionKeys: ["super_strict", "strict", "balanced", "broad"]
     readonly property var likelyPrecisionLabels: [qsTr("Super Strict"), qsTr("Strict"), qsTr("Balanced"), qsTr("Broad")]
     // Strictest first; keys must match VISUAL_PRECISION_SIMILARITY in duplicate_settings.py.
@@ -63,9 +65,9 @@ ApplicationWindow {
         qsTr("Broader match (0.80)"), qsTr("Loose match (0.70)")
     ]
     function _setDuplicateSetting(name, value) {
-        var options = JSON.parse(settingsModel.duplicateSettingsJson)
+        var options = JSON.parse(root._featureSettings.duplicateSettingsJson)
         options[name] = value
-        settingsModel.setDuplicateSettings(JSON.stringify(options))
+        root._featureSettings.setDuplicateSettings(JSON.stringify(options))
     }
     function _suggestedPreviewUrl() {
         var p = controller ? controller.pendingPreviewPath : ""
@@ -125,13 +127,14 @@ ApplicationWindow {
     Timer {
         interval: 500
         repeat: true
-        running: !_isLocked && mainTabBar.currentIndex === root.duplicatesTab && !root._duplicatesInitialized
+        running: !root._isLocked && mainTabBar.currentIndex === root.duplicatesTab && !root._duplicatesInitialized
         onTriggered: {
-            if (!controller.isBusy && !controller.isIndexing && !controller.isBuildingThumbs
-                    && !controller.isBuildingPreviews && !controller.isAiScanning
-                    && !controller.recycleBin.busy && !controller.duplicates.busy) {
+            const app = root._featureController
+            if (app && !app.isBusy && !app.isIndexing && !app.isBuildingThumbs
+                    && !app.isBuildingPreviews && !app.isAiScanning
+                    && !app.recycleBin.busy && !app.duplicates.busy) {
                 root._duplicatesInitialized = true
-                controller.duplicates.loadLatest()
+                app.duplicates.loadLatest()
             }
         }
     }
@@ -141,7 +144,7 @@ ApplicationWindow {
     // Reopening the database (unlock, password change, reset) clears the
     // review, so load it again on the next visit to the Duplicates tab.
     Connections {
-        target: controller ? controller.duplicates : null
+        target: root._featureController?.duplicates ?? null
         function onAttached() { root._duplicatesInitialized = false }
     }
 
@@ -1363,7 +1366,7 @@ ApplicationWindow {
     // ── Duplicate scan/apply overlay ──────────────────────────────────────
     // Blocks mouse and keyboard input while a duplicate worker runs. Short
     // runs only show the busy cursor; after 3 s a real progress pane appears.
-    readonly property var _duplicates: controller ? controller.duplicates : null
+    readonly property var _duplicates: root._featureController?.duplicates ?? null
     readonly property bool _duplicatesBusy: _duplicates ? _duplicates.busy : false
     Popup {
         id: duplicateBusyPopup
@@ -1561,6 +1564,9 @@ ApplicationWindow {
         Repeater {
             model: [ qsTr("Search"), qsTr("Browse"), qsTr("Sets"), qsTr("Duplicates"), qsTr("Recycle Bin"), qsTr("Indexed Folders"), qsTr("Derivative Export"), qsTr("Settings") ]
             TabButton {
+                id: tabButton
+                required property int index
+                required property string modelData
                 objectName: "mainTab-" + index
                 text: modelData
                 implicitWidth: Math.max(100, implicitContentWidth + leftPadding + rightPadding)
@@ -1569,29 +1575,30 @@ ApplicationWindow {
                 enabled: true
 
                 background: Rectangle {
-                    color: TabBar.tabBar && TabBar.tabBar.currentIndex === index
+                    color: tabButton.TabBar.tabBar && tabButton.TabBar.tabBar.currentIndex === tabButton.index
                            ? Qt.rgba(root._accentColor.r, root._accentColor.g, root._accentColor.b, 0.14)
                            : "transparent"
                     radius: 0
                 }
 
                 contentItem: Label {
-                    text: modelData
+                    text: tabButton.text
                     horizontalAlignment: Text.AlignHCenter
                     verticalAlignment: Text.AlignVCenter
                     font.pixelSize: 13
-                    font.weight: TabBar.tabBar && TabBar.tabBar.currentIndex === index
+                    font.weight: tabButton.TabBar.tabBar && tabButton.TabBar.tabBar.currentIndex === tabButton.index
                                  ? Font.DemiBold : Font.Normal
                     color: TabBar.tabBar && TabBar.tabBar.currentIndex === index
                            ? root._accentColor : Material.foreground
-                    opacity: TabBar.tabBar && TabBar.tabBar.currentIndex === index ? 1.0 : 0.6
+                    opacity: tabButton.TabBar.tabBar && tabButton.TabBar.tabBar.currentIndex === tabButton.index ? 1.0 : 0.6
                 }
             }
         }
 
         function ensureCurrentTabVisible() {
-            if (contentItem && currentIndex >= 0)
-                contentItem.positionViewAtIndex(currentIndex, ListView.Contain)
+            const view = contentItem as ListView
+            if (view && currentIndex >= 0)
+                view.positionViewAtIndex(currentIndex, ListView.Contain)
         }
         onWidthChanged: Qt.callLater(ensureCurrentTabVisible)
 
@@ -4219,23 +4226,23 @@ ApplicationWindow {
     DuplicatesPage {
         id: duplicatesPage
         anchors { top: mainTabBar.bottom; left: parent.left; right: parent.right; bottom: parent.bottom }
-        visible: !_isLocked && mainTabBar.currentIndex === root.duplicatesTab
-        duplicateController: controller.duplicates
-        appController: controller
-        appSettings: settingsModel
+        visible: !root._isLocked && mainTabBar.currentIndex === root.duplicatesTab
+        duplicateController: root._duplicates
+        appController: root._featureController
+        appSettings: root._featureSettings
         onOpenRecycleBinRequested: mainTabBar.currentIndex = root.recycleBinTab
     }
 
     RecycleBinPage {
         id: recycleBinPage
         anchors { top: mainTabBar.bottom; left: parent.left; right: parent.right; bottom: parent.bottom }
-        visible: !_isLocked && mainTabBar.currentIndex === root.recycleBinTab
-        binController: controller.recycleBin
+        visible: !root._isLocked && mainTabBar.currentIndex === root.recycleBinTab
+        binController: root._featureController?.recycleBin ?? null
     }
 
     DerivativeExportPage {
         anchors { top: mainTabBar.bottom; left: parent.left; right: parent.right; bottom: parent.bottom }
-        visible: !_isLocked && mainTabBar.currentIndex === root.derivativeExportTab
+        visible: !root._isLocked && mainTabBar.currentIndex === root.derivativeExportTab
         appSettings: settingsModel
     }
 
@@ -4410,18 +4417,19 @@ ApplicationWindow {
                         spacing: 6
                         Label { text: qsTr("Retention for future removals:") }
                         ComboBox {
+                            id: retentionCombo
                             objectName: "settingsRecycleBinRetention"
                             model: [qsTr("7 days"), qsTr("30 days"), qsTr("90 days"), qsTr("Until emptied manually")]
-                            currentIndex: Math.max(0, [7, 30, 90, 0].indexOf(settingsModel ? settingsModel.recycleBinRetentionDays : 30))
+                            readonly property var retentionDays: [7, 30, 90, 0]
+                            readonly property int savedIndex: Math.max(0, retentionDays.indexOf(root._featureSettings?.recycleBinRetentionDays ?? 30))
+                            currentIndex: savedIndex
                             onActivated: {
-                                settingsModel.setRecycleBinRetentionDays([7, 30, 90, 0][currentIndex])
-                                currentIndex = Qt.binding(function() {
-                                    return Math.max(0, [7, 30, 90, 0].indexOf(settingsModel ? settingsModel.recycleBinRetentionDays : 30))
-                                })
+                                root._featureSettings.setRecycleBinRetentionDays(retentionDays[currentIndex])
+                                currentIndex = Qt.binding(() => retentionCombo.savedIndex)
                             }
                         }
                         Label {
-                            text: qsTr("%1 item(s)").arg(controller.recycleBin.model.totalCount)
+                            text: qsTr("%1 item(s)").arg(root._featureController?.recycleBin.model.totalCount ?? 0)
                         }
                         Button {
                             text: qsTr("Open Recycle Bin")
@@ -4430,7 +4438,7 @@ ApplicationWindow {
                         Button {
                             text: qsTr("Check stored size")
                             onClicked: {
-                                var size = controller.recycleBin.heldBytes()
+                                var size = root._featureController.recycleBin.heldBytes()
                                 if (size !== "") storedSizeLabel.text = qsTr("%1 bytes held (logical size)").arg(size)
                             }
                         }
@@ -4446,7 +4454,7 @@ ApplicationWindow {
                     Label {
                         Layout.fillWidth: true
                         visible: text.length > 0
-                        text: settingsModel ? settingsModel.recycleBinRetentionError : ""
+                        text: root._featureSettings?.recycleBinRetentionError ?? ""
                         color: Material.color(Material.Red)
                         wrapMode: Text.Wrap
                     }
@@ -5536,39 +5544,40 @@ ApplicationWindow {
         Row {
             id: recycleProgress
             anchors { right: recycleBatchActions.visible ? recycleBatchActions.left : (clearStatusButton.visible ? clearStatusButton.left : parent.right); verticalCenter: parent.verticalCenter }
-            visible: controller && controller.recycleBin.busy
+            readonly property var binController: root._featureController?.recycleBin ?? null
+            visible: binController?.busy ?? false
             spacing: 4
             ProgressBar {
                 width: 100
                 height: 26
-                indeterminate: controller.recycleBin.progressTotal === 0
-                to: Math.max(1, controller.recycleBin.progressTotal)
-                value: controller.recycleBin.progress
+                indeterminate: (recycleProgress.binController?.progressTotal ?? 0) === 0
+                to: Math.max(1, recycleProgress.binController?.progressTotal ?? 0)
+                value: recycleProgress.binController?.progress ?? 0
             }
             ToolButton {
                 text: qsTr("Cancel")
                 height: 26
-                onClicked: controller.recycleBin.cancel()
+                onClicked: recycleProgress.binController.cancel()
             }
         }
 
         Row {
             id: recycleBatchActions
             anchors { right: clearStatusButton.visible ? clearStatusButton.left : parent.right; verticalCenter: parent.verticalCenter }
-            visible: controller && controller.hasRecycleBatch
+            visible: root._featureController?.hasRecycleBatch ?? false
             ToolButton {
                 text: qsTr("Undo")
                 height: 26
-                enabled: controller && !controller.recycleBin.busy
-                onClicked: controller.undoRecycleBatch()
+                enabled: recycleBatchActions.visible && !recycleProgress.binController.busy
+                onClicked: root._featureController.undoRecycleBatch()
             }
             ToolButton {
                 text: qsTr("View in Recycle Bin")
                 height: 26
-                enabled: controller && !controller.recycleBin.busy
+                enabled: recycleBatchActions.visible && !recycleProgress.binController.busy
                 onClicked: {
                     recycleBinPage.clearFilter()
-                    if (controller.selectRecycleBatch()) mainTabBar.currentIndex = root.recycleBinTab
+                    if (root._featureController.selectRecycleBatch()) mainTabBar.currentIndex = root.recycleBinTab
                 }
             }
         }

@@ -1816,7 +1816,7 @@ msgstr "Simpel"
 
 #: QML
 msgid "Broad"
-msgstr ""
+msgstr "Vast"
 
 #: QML
 msgid "Broad — score ≥ 0.18 (most results)"
@@ -5111,3 +5111,282 @@ msgstr "%1 da %2 gruppas"
 
 msgid "Cannot decode image: {error}"
 msgstr "Impussibel da decodar il maletg: {error}"
+
+#: QML
+msgid "%1 of %2 items"
+msgstr "%1 da %2 elements"
+
+#: QML
+msgid "%1 of %2 review items"
+msgstr "%1 da %2 elements da controllar"
+
+#: data/duplicate_review_repository.py:228
+msgid "A duplicate family requires non-exact match groups"
+msgstr ""
+"Ina famiglia da duplicats pretenda gruppas da maletgs sumegliants, betg "
+"identics"
+
+#: indexing/duplicate_scan.py:382
+msgid "AI duplicate search was not prepared"
+msgstr "La tschertga da duplicats cun IA n’è betg vegnida preparada"
+
+#: QML
+msgid ""
+"AI similarity: %1; distance: %2\n"
+"%3: %4 / %5: %6\n"
+"Profile: %7; revision: %8"
+msgstr ""
+"Sumeglientscha IA: %1; distanza: %2\n"
+"%3: %4 / %5: %6\n"
+"Profil: %7; revisiun: %8"
+
+#: QML
+msgid "Apply reviewed"
+msgstr "Applitgar las decisiuns"
+
+#: QML
+msgid "Balanced"
+msgstr "Equilibrà"
+
+#: QML
+msgid "Broader match (0.80)"
+msgstr "Concordanza pli vasta (0,80)"
+
+#: QML
+msgid "Broader match (0.85)"
+msgstr "Concordanza pli vasta (0,85)"
+
+#: QML
+msgid "Checking similar images…"
+msgstr "Ils maletgs sumegliants vegnan controllads…"
+
+#: QML
+msgid "Close match (0.90)"
+msgstr "Sumegliant (0,90)"
+
+#: QML
+msgid "Close match (0.92)"
+msgstr "Sumegliant (0,92)"
+
+#: data/duplicate_review_repository.py:232
+msgid "Conflicting fingerprints for duplicate family member"
+msgstr "Improntas cuntradictoricas per in element da la famiglia da duplicats"
+
+#: ui/view_models/duplicate_controller.py:188
+#, python-brace-format
+msgid "Created: {time}"
+msgstr "Creà: {time}"
+
+#: ui/view_models/duplicate_controller.py:189
+#, python-brace-format
+msgid "Database: {path}"
+msgstr "Banca da datas: {path}"
+
+#: QML
+msgid ""
+"Distinct candidate images per query image considered before applying the "
+"similarity threshold."
+msgstr ""
+"Dumber da maletgs candidats differents per maletg da tschertga avant che "
+"applitgar il cunfin da sumeglientscha."
+
+#: data/duplicate_review_repository.py:434
+msgid "Duplicate cluster member not found"
+msgstr "Element dal cluster da duplicats betg chattà"
+
+#: data/duplicate_review_repository.py:445
+msgid "Duplicate cluster not found"
+msgstr "Cluster da duplicats betg chattà"
+
+#: ui/view_models/duplicate_controller.py:187
+msgid "Duplicate error report"
+msgstr "Rapport d’errur da la controlla da duplicats"
+
+#: QML
+msgid "Exact groups: %1 · Similar groups: %2"
+msgstr "Gruppas da maletgs identics: %1 · Gruppas da maletgs sumegliants: %2"
+
+#: QML
+msgid "Extremely close match (0.98)"
+msgstr "Sumeglientscha extrema (0,98)"
+
+#: QML
+msgid "Files:"
+msgstr "Datotecas:"
+
+#: QML
+msgid "Group: %1 files"
+msgstr "Gruppa: %1 datotecas"
+
+#: QML
+msgid "Image %1"
+msgstr "Maletg %1"
+
+#: data/duplicate_review_repository.py:383
+msgid "Invalid AI pair evidence"
+msgstr "Datas da cumparegliaziun IA nunvalaivlas per la pèr da maletgs"
+
+#: data/duplicate_review_repository.py:401
+msgid "Invalid duplicate cluster"
+msgstr "Cluster da duplicats nunvalaivel"
+
+#: data/duplicate_review_repository.py:67
+msgid "Invalid duplicate review scope"
+msgstr "Extensiun da la controlla da duplicats nunvalaivla"
+
+#: data/duplicate_review_repository.py:426
+msgid "Invalid representative audit"
+msgstr "Controlla dal maletg represchentativ nunvalaivla"
+
+#: QML
+msgid "Items: %1"
+msgstr "Elements: %1"
+
+#: data/duplicate_review_repository.py:332
+msgid "Keeper action requires a duplicate family"
+msgstr "Per tscherner il maletg da mantegnair dovri ina famiglia da duplicats"
+
+#: QML
+msgid "Loose match (0.70)"
+msgstr "Pauca sumeglientscha (0,70)"
+
+#: QML
+msgid "More files"
+msgstr "Ulteriuras datotecas"
+
+#: QML
+msgid "Nearest-neighbor candidates"
+msgstr "Candidats dals vischins ils pli datiers"
+
+#: indexing/duplicate_scan.py:233
+msgid "Nearest-neighbor candidates must be an integer between 1 and 1000"
+msgstr ""
+"Il dumber da candidats dals vischins ils pli datiers sto esser in dumber "
+"entir tranter 1 e 1000"
+
+#: QML
+msgid "Nearly identical (0.97)"
+msgstr "Quasi identic (0,97)"
+
+#: QML
+msgid "Nearly identical (0.99)"
+msgstr "Quasi identic (0,99)"
+
+#: indexing/duplicate_scan.py:125
+#, python-brace-format
+msgid "No current fingerprint: {path}. Index the folder again."
+msgstr "Nagina impronta actuala: {path}. Indexescha danovamain l’ordinatur."
+
+#: ui/view_models/duplicate_controller.py:406
+msgid "No matches pass the current filters"
+msgstr "Naginas concordanzas na correspundan als filters actuals"
+
+#: QML
+msgid "No saved AI score for this comparison."
+msgstr ""
+"Per questa cumparegliaziun n’è memorisada nagina valur da sumeglientscha "
+"IA."
+
+#: QML
+msgid "Open error report"
+msgstr "Avrir il rapport d’errur"
+
+#: indexing/duplicate_scan.py:153
+msgid "Previous duplicate scan failed; scan again before deciding"
+msgstr ""
+"L’ultima tschertga da duplicats n’è betg reussida; repeta la tschertga "
+"avant che decider"
+
+#: data/duplicate_review_repository.py:642
+msgid "Reference must be kept"
+msgstr "Il maletg da referenza sto vegnir mantegnì"
+
+#: QML
+msgid "Reference · kept"
+msgstr "Referenza · mantegnida"
+
+#: ui/view_models/duplicate_controller.py:705
+msgid "Review this group again: the reference must be kept"
+msgstr ""
+"Controllescha danovamain questa gruppa: il maletg da referenza sto vegnir"
+" mantegnì"
+
+#: QML
+msgid "Scan settings: %1 neighbors; minimum similarity %2; probe fraction %3."
+msgstr ""
+"Parameters da tschertga: %1 vischins; sumeglientscha minimala %2; part da"
+" las partiziuns examinadas %3."
+
+#: ui/view_models/duplicate_controller.py:596
+msgid "Select a similar-image group"
+msgstr "Selecziunescha ina gruppa da maletgs sumegliants"
+
+#: ui/view_models/duplicate_controller.py:419
+msgid "Select an image in this group"
+msgstr "Selecziunescha in maletg en questa gruppa"
+
+#: QML
+msgid "Strict"
+msgstr "Sever"
+
+#: QML
+msgid "Super Strict"
+msgstr "Fitg sever"
+
+#: ui/view_models/duplicate_controller.py:218
+msgid "The default text editor could not open the error report"
+msgstr "L’editur da text standard n’ha betg pudì avrir il rapport d’errur"
+
+#: ui/view_models/duplicate_controller.py:216
+msgid "The error report is no longer available"
+msgstr "Il rapport d’errur n’è betg pli disponibel"
+
+#: QML
+msgid ""
+"The reference is kept. For each other image, choose Keep or Move to bin. "
+"Nothing moves until Apply reviewed."
+msgstr ""
+"Il maletg da referenza vegn mantegnì. Tscherna per mintga auter maletg "
+"«Mantgnair» u «Mover en la chista da rument». Nagut na vegn spustà avant "
+"che tscherner «Applitgar las decisiuns»."
+
+#: indexing/duplicate_apply.py:97 indexing/duplicate_apply.py:180
+msgid "This review was superseded by a family review"
+msgstr ""
+"Questa controlla è vegnida remplazzada da la controlla da la famiglia da "
+"duplicats"
+
+#: ui/view_models/duplicate_controller.py:221
+#, python-brace-format
+msgid "Unable to open error report: {error}"
+msgstr "Impussibel d’avrir il rapport d’errur: {error}"
+
+#: ui/view_models/duplicate_controller.py:199
+#, python-brace-format
+msgid ""
+"Unable to write error report: {error}. See the application log for "
+"details."
+msgstr ""
+"Impussibel da scriver il rapport d’errur: {error}. Consultescha il "
+"protocol da l’applicaziun per ils detagls."
+
+#: QML
+msgid "Use as reference"
+msgstr "Duvrar sco referenza"
+
+#: QML
+msgid "Very close match (0.94)"
+msgstr "Fitg sumegliant (0,94)"
+
+#: QML
+msgid "Very close match (0.96)"
+msgstr "Fitg sumegliant (0,96)"
+
+#: indexing/duplicate_scan.py:302
+#, python-brace-format
+msgid ""
+"{count} file(s) skipped: no current fingerprint. Index these folders "
+"again to include them."
+msgstr ""
+"{count} datoteca(s) sursiglida(s): nagina impronta actuala. Indexescha "
+"danovamain quests ordinaturs per resguardar las datotecas."

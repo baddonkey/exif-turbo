@@ -8,7 +8,7 @@ import unicodedata
 from collections import Counter
 from os.path import commonpath
 from pathlib import Path
-from typing import Any, Callable, Dict, Iterable, Iterator, List, Mapping, Tuple
+from typing import Any, Callable, Dict, Iterable, Iterator, List, Mapping, Sequence, Tuple
 
 import sqlcipher3
 
@@ -339,7 +339,7 @@ class ImageIndexRepository:
 
     def upsert_images_batch(
         self,
-        items: list[tuple[str, str, float, int, dict, str, int | None, float | None]],
+        items: Sequence[tuple[str, str, float, int, dict, str, int | None, float | None]],
     ) -> None:
         """Write multiple images in a single transaction for bulk-insert efficiency."""
         if not items:
@@ -815,7 +815,10 @@ class ImageIndexRepository:
                     "VALUES (?, ?, ?, ?)",
                     (display_name, normalized_name, filter_json, 1 if filter_json else None),
                 )
-                return int(cursor.lastrowid)
+                set_id = cursor.lastrowid
+                if set_id is None:
+                    raise RuntimeError("Image set insert did not return a row ID")
+                return set_id
         except Exception as exc:  # noqa: BLE001 — translate only the name constraint
             if "image_sets.normalized_name" not in str(exc):
                 raise

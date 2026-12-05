@@ -97,10 +97,18 @@ class DuplicateController(QObject):
 
     @Property(QObject, constant=True)
     def model(self) -> DuplicateGroupListModel:
+        return self.review_model
+
+    @property
+    def review_model(self) -> DuplicateGroupListModel:
         return self._model
 
     @Property(bool, notify=busyChanged)
     def busy(self) -> bool:
+        return self.is_busy
+
+    @property
+    def is_busy(self) -> bool:
         return self._worker is not None
 
     @Property(str, notify=progressChanged)
@@ -136,6 +144,10 @@ class DuplicateController(QObject):
 
     @Property(str, notify=selectedGroupChanged)
     def selectedGroupJson(self) -> str:
+        return self.selected_group_json
+
+    @property
+    def selected_group_json(self) -> str:
         return self._details
 
     @Property(str, notify=selectedGroupChanged)
@@ -148,6 +160,10 @@ class DuplicateController(QObject):
 
     @Property(str, notify=reportChanged)
     def report(self) -> str:
+        return self.report_text
+
+    @property
+    def report_text(self) -> str:
         return self._report
 
     @Property(str, notify=reportChanged)

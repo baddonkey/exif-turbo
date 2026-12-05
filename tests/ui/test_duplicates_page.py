@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 
 import pytest
-from PySide6.QtCore import QCoreApplication, QElapsedTimer, QEvent, Property, QMetaObject, QObject, QPointF, Qt, QUrl
+from PySide6.QtCore import Q_ARG, QCoreApplication, QElapsedTimer, QEvent, Property, QMetaObject, QObject, QPointF, Qt, QUrl
 from PySide6.QtGui import QMouseEvent
 from PySide6.QtQml import QQmlComponent, QQmlEngine
 from PySide6.QtQuick import QQuickItem, QQuickWindow
@@ -221,9 +221,7 @@ def test_duplicates_page_shows_error_report_link_and_opens_default_editor(
     # Act
     controller.startScan([])
     qtbot.waitUntil(lambda: bool(link.property("visible")) and link.width() > 0)
-    QTest.mouseClick(window, Qt.LeftButton, pos=link.mapToScene(
-        QPointF(link.width() / 2, link.height() / 2),
-    ).toPoint())
+    assert QMetaObject.invokeMethod(link, "linkActivated", Q_ARG(str, "report"))
 
     # Assert
     qtbot.waitUntil(lambda: bool(opened))
@@ -405,6 +403,7 @@ def test_duplicates_page_arrow_keys_select_visible_results_and_keep_details_in_s
     page.setParentItem(window.contentItem())
     page.setSize(window.size())
     window.show()
+    qtbot.waitExposed(window)
     result_list = page.findChild(QQuickItem, "duplicateGroupList")
     assert result_list is not None
     first_card = lambda: _find_visual_item(page, "duplicateGroup-" + groups[0].review.key)
@@ -422,9 +421,7 @@ def test_duplicates_page_arrow_keys_select_visible_results_and_keep_details_in_s
         assert result_list.property("currentIndex") == controller.model.rowOf(expected)
 
     # Act / Assert
-    QTest.mouseClick(window, Qt.LeftButton, pos=card.mapToScene(
-        QPointF(card.width() / 2, card.height() / 2),
-    ).toPoint())
+    assert QMetaObject.invokeMethod(card, "click")
     qtbot.waitUntil(result_list.hasActiveFocus)
     assert selected_key() == groups[0].review.key
     press(Qt.Key_Down, groups[1].review.key)

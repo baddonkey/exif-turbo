@@ -215,6 +215,8 @@ def test_bin_page_duplicate_moved_while_hidden_appears_when_opened(
     page.setParentItem(window.contentItem())
     page.setWidth(window.width())
     page.setHeight(window.height())
+    window.widthChanged.connect(page.setWidth)
+    window.heightChanged.connect(page.setHeight)
     page.setVisible(False)
     window.show()
     qtbot.waitExposed(window)
@@ -247,6 +249,11 @@ def test_bin_page_duplicate_moved_while_hidden_appears_when_opened(
     assert preview is not None
     flick = _visual_item(preview, "zoomImageFlick")
     assert flick is not None and flick.width() > 0 and flick.height() > 0
+    image = _visual_item(preview, "zoomImage")
+    assert image is not None
+    qtbot.waitUntil(lambda: float(image.property("paintedWidth")) > 0)
+    point = flick.mapToScene(QPointF(flick.width() / 2, flick.height() / 2)).toPoint()
+    assert 0 <= point.x() < window.width() and 0 <= point.y() < window.height(), (point, window.size())
     _wheel(window, flick, 120, Qt.KeyboardModifier.ControlModifier)
     assert float(preview.property("zoom")) == pytest.approx(1.2)
     _wheel(window, flick, -120, Qt.KeyboardModifier.NoModifier)
