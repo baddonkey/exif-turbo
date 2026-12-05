@@ -7,7 +7,7 @@ It is retained as planning history, not as a current specification or checklist.
 The migration is implemented in the current application. The ADR and live
 documentation are the maintained references:
 
-- [`ADR 0001: SQLite Vec1 feasibility`](../adr/0001-sqlite-vec1-feasibility.md)
+- [`ADR 0001: SQLite Vec1 feasibility`](0001-sqlite-vec1-feasibility.md)
 - [`AI runtime benchmark`](../ai-performance.md)
 - [`User manual`](../user-manual.md)
 
