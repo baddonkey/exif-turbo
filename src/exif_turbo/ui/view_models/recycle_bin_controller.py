@@ -421,8 +421,6 @@ class RecycleBinController(QObject):
             parts = [_("Completed: {count} item(s).").format(count=len(result.entry_ids))]
             if result.canceled:
                 parts.append(_("Operation canceled."))
-            if result.operation in ("purge", "expire") and result.entry_ids:
-                parts.append(_("Disk space freed is not measured."))
             parts.extend(
                 _("{item}: {error}").format(item=failure.item, error=failure.message)
                 for failure in result.failures

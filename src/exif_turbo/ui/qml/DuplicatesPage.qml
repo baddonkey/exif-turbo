@@ -347,6 +347,8 @@ Item {
                     }
                     Button {
                         objectName: "duplicateScanButton"
+                        highlighted: true
+                        Material.accent: Material.Blue
                         text: root.activeScopeMode === "sets" ? qsTr("Scan selected sets")
                                                               : qsTr("Scan selected folders")
                         enabled: !root.duplicateController.busy && root.folders.length > 0
@@ -656,6 +658,7 @@ Item {
                 }
                 Rectangle { Layout.fillHeight: true; Layout.preferredWidth: 1; color: Material.dividerColor }
                 ColumnLayout {
+                    objectName: "duplicateDetailPane"
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     spacing: 6
@@ -753,31 +756,6 @@ Item {
                                 retryDialog.path = modelData.path
                                 retryDialog.open()
                             }
-                        }
-                    }
-                    GridLayout {
-                        objectName: "duplicateComparison"
-                        Layout.fillWidth: true
-                        Layout.fillHeight: true
-                        columns: 2
-                        columnSpacing: 12
-                        rowSpacing: 6
-                        // Separate repeaters keep one preview alive while the other side changes.
-                        Repeater {
-                            model: [{ member: root.reference, side: 0 }]
-                            delegate: previewPane
-                        }
-                        Repeater {
-                            model: [{ member: root.compared, side: 1 }]
-                            delegate: previewPane
-                        }
-                        Repeater {
-                            model: [{ member: root.reference, side: 0 }]
-                            delegate: comparisonPane
-                        }
-                        Repeater {
-                            model: [{ member: root.compared, side: 1 }]
-                            delegate: comparisonPane
                         }
                     }
                     Label {
@@ -907,6 +885,31 @@ Item {
                             }
                         }
                     }
+                    GridLayout {
+                        objectName: "duplicateComparison"
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        columns: 2
+                        columnSpacing: 12
+                        rowSpacing: 6
+                        // Separate repeaters keep one preview alive while the other side changes.
+                        Repeater {
+                            model: [{ member: root.reference, side: 0 }]
+                            delegate: previewPane
+                        }
+                        Repeater {
+                            model: [{ member: root.compared, side: 1 }]
+                            delegate: previewPane
+                        }
+                        Repeater {
+                            model: [{ member: root.reference, side: 0 }]
+                            delegate: comparisonPane
+                        }
+                        Repeater {
+                            model: [{ member: root.compared, side: 1 }]
+                            delegate: comparisonPane
+                        }
+                    }
                 }
             }
             Rectangle {
@@ -989,7 +992,7 @@ Item {
                                              && !root.duplicateController.busy
             Layout.fillWidth: true
             Layout.preferredWidth: 1
-            Layout.alignment: Qt.AlignTop
+            Layout.alignment: Qt.AlignBottom
             spacing: 2
             RowLayout {
                 Layout.fillWidth: true

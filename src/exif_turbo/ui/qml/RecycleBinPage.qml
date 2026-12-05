@@ -201,6 +201,18 @@ Item {
                 }
             }
 
+            Label {
+                objectName: "binItemCount"
+                Layout.fillWidth: true
+                wrapMode: Text.WordWrap
+                opacity: 0.75
+                text: root.binModel.visibleCount === root.binModel.totalCount
+                      ? qsTr("Items: %1")
+                            .arg(Number(root.binModel.totalCount).toLocaleString(Qt.locale(), "f", 0))
+                      : qsTr("%1 of %2 items")
+                            .arg(Number(root.binModel.visibleCount).toLocaleString(Qt.locale(), "f", 0))
+                            .arg(Number(root.binModel.totalCount).toLocaleString(Qt.locale(), "f", 0))
+            }
             RowLayout {
                 visible: root.binController.busy
                 Layout.fillWidth: true

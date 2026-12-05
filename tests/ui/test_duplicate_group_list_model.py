@@ -132,6 +132,73 @@ def test_duplicate_model_published_groups_beyond_first_page_wait_for_fetch(
     images.close()
 
 
+def test_duplicate_model_removing_loaded_and_unloaded_groups_preserves_paging(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # Arrange
+    monkeypatch.setattr(DuplicateGroupListModel, "PAGE_SIZE", 2)
+    images, groups = _groups(tmp_path, 5)
+    model = DuplicateGroupListModel()
+    model.set_groups(groups)
+    resets: list[bool] = []
+    removed: list[int] = []
+    model.modelReset.connect(lambda: resets.append(True))
+    model.rowsRemoved.connect(lambda _parent, first, _last: removed.append(first))
+
+    # Act
+    model.remove_group(groups[1].review.key)
+    model.remove_group(groups[4].review.key)
+    model.fetchMore()
+
+    # Assert
+    assert not resets and removed == [1]
+    assert model.rowCount() == model.visibleCount == model.exactCount == model.totalCount == 3
+    assert model.matchedFileCount == 6
+    assert [model.groupKeyAt(row) for row in range(3)] == [
+        groups[index].review.key for index in (0, 2, 3)
+    ]
+    assert model.all_groups() == model.action_groups() == (groups[0], groups[2], groups[3])
+    model.setFilter("", True)
+    assert model.rowOf(groups[1].review.key) == model.rowOf(groups[4].review.key) == -1
+    images.close()
+
+
+def test_duplicate_model_removing_filtered_family_keeps_other_groups_and_decisions(
+    tmp_path: Path,
+) -> None:
+    # Arrange
+    images, exact_groups = _groups(tmp_path, 1)
+    repository = DuplicateReviewRepository(images)
+    files = [ReviewFile(str(tmp_path / f"{name}.jpg"), name * 64, None) for name in "abcde"]
+    groups = [
+        SavedReviewGroup(repository.get_or_create("visual", pair, pair[0].path), tuple(pair))
+        for pair in (files[:2], files[1:3], files[3:])
+    ]
+    model = DuplicateGroupListModel()
+    model.set_groups([*exact_groups, *groups])
+    for members in (groups[:2], groups[2:]):
+        family = repository.get_or_create_family_review(members)
+        family = replace(family, review=repository.keep_all(family.review.key))
+        model.set_family_review(members[0].review.key, family)
+    remaining_plan = model.family_review(groups[2].review.key)
+    model.setFilter("exact", False)
+    resets: list[bool] = []
+    model.modelReset.connect(lambda: resets.append(True))
+
+    # Act
+    model.remove_group(groups[1].review.key)
+
+    # Assert
+    assert not resets
+    assert model.rowCount() == model.exactCount == model.familyCount == model.matchCount == 1
+    assert model.totalCount == 2 and model.matchedFileCount == 4
+    assert model.family_review(groups[2].review.key) == remaining_plan
+    assert model.all_groups() == (exact_groups[0], groups[2])
+    model.setFilter("", False)
+    assert model.visibleCount == 2
+    images.close()
+
+
 def test_duplicate_model_decision_updates_rows_in_place_without_reset(tmp_path: Path) -> None:
     # Arrange
     images, groups = _groups(tmp_path, 3)

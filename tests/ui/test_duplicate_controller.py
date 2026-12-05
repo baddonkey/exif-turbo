@@ -28,6 +28,89 @@ from exif_turbo.utils.thumb_cache import thumb_cache_name_from_stamp
 from tests.conftest import seed_content_hashes
 
 
+def test_duplicate_controller_apply_removes_successes_preserves_partial_failure_and_retries_without_scan(
+    tmp_path: Path, qtbot: QtBot, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # Arrange
+    db_path = tmp_path / "index.db"
+    images = ImageIndexRepository(db_path, key="")
+    folders = IndexedFolderRepository(db_path, key="")
+    reviews = DuplicateReviewRepository(images)
+    groups: list[SavedReviewGroup] = []
+    for number, count in enumerate((2, 3, 2)):
+        members = []
+        for index in range(count):
+            path = tmp_path / f"{number}-{index}.jpg"
+            content = str(number).encode()
+            path.write_bytes(content)
+            images.upsert_image(str(path), path.name, 0, len(content), {}, "")
+            seed_content_hashes(images, [path])
+            members.append(ReviewFile(str(path), hashlib.sha256(content).hexdigest(), None))
+        review = reviews.get_or_create("exact", members, members[0].path)
+        groups.append(SavedReviewGroup(review, tuple(members)))
+    controller = DuplicateController(db_path, None, is_other_busy=lambda: False)
+    controller.attach(images, folders, "")
+    controller.model.set_groups(groups)
+    for group in groups[:2]:
+        controller.selectGroup(group.review.key)
+        for member in group.members[1:]:
+            controller.setChoice(member.path, "bin")
+    pending_key = groups[2].review.key
+    controller.selectGroup(pending_key)
+    resets: list[bool] = []
+    removed: list[int] = []
+    controller.model.modelReset.connect(lambda: resets.append(True))
+    controller.model.rowsRemoved.connect(lambda _parent, first, _last: removed.append(first))
+    failed_path = Path(groups[1].members[2].path)
+    original_unlink = Path.unlink
+    blocked = True
+
+    def unlink(path: Path, missing_ok: bool = False) -> None:
+        if blocked and path == failed_path:
+            raise PermissionError("Test file is locked")
+        original_unlink(path, missing_ok=missing_ok)
+
+    def unexpected_scan(_worker: DuplicateScanWorker) -> None:
+        pytest.fail("Applying a review must not start another scan")
+
+    monkeypatch.setattr(Path, "unlink", unlink)
+    monkeypatch.setattr(DuplicateScanWorker, "start", unexpected_scan)
+
+    # Act
+    with qtbot.waitSignal(controller.operationCompleted, timeout=10000) as applied:
+        controller.applyReviewed(controller.applyPreview())
+
+    # Assert
+    result = applied.args[0]
+    assert isinstance(result, DuplicateApplyResult)
+    assert len(result.moved) == 2 and len(result.failures) == 1
+    assert not resets and removed == [0]
+    assert controller.model.rowCount() == controller.model.totalCount == 2
+    assert json.loads(controller.selectedGroupJson)["key"] == pending_key
+    assert controller.model.get_group(groups[1].review.key).stale
+    assert controller.model.get_group(pending_key) == groups[2]
+    assert controller.model.rowOf(groups[0].review.key) == -1
+    assert not Path(groups[1].members[1].path).exists() and failed_path.exists()
+
+    # Act
+    controller.selectGroup(groups[1].review.key)
+    retry = json.loads(controller.retryableEntriesJson)
+    assert len(retry) == 1 and retry[0]["path"] == str(failed_path)
+    blocked = False
+    with qtbot.waitSignal(controller.operationCompleted, timeout=10000) as retried:
+        controller.retryRemoval(retry[0]["id"])
+
+    # Assert
+    assert not retried.args[0].failures and not failed_path.exists()
+    assert not resets and removed == [0, 0]
+    assert controller.model.rowCount() == controller.model.totalCount == 1
+    assert controller.model.all_groups() == (groups[2],)
+    assert json.loads(controller.selectedGroupJson)["key"] == pending_key
+    controller.detach()
+    folders.close()
+    images.close()
+
+
 def test_duplicate_controller_kept_reference_resolves_chain_with_individual_choices(
     tmp_path: Path, qtbot: QtBot,
 ) -> None:
@@ -112,7 +195,7 @@ def test_duplicate_controller_kept_reference_resolves_chain_with_individual_choi
         controller.applyReviewed(controller.applyPreview())
 
     # Assert
-    assert controller.model.familyCount == controller.model.rowCount() == 1
+    assert controller.model.familyCount == controller.model.rowCount() == 0
     assert initial["fileCount"] == 3 and initial["pendingCount"] == 2
     assert initial_pair["evidence"]["profile"] == "test-profile"
     assert initial_pair["scanMetadata"]["nearest_neighbors"] == 5
@@ -134,8 +217,8 @@ def test_duplicate_controller_kept_reference_resolves_chain_with_individual_choi
     assert {item["path"] for item in changed_preview} == {member.path for member in members[:2]}
     assert len(kept_extra_preview) == 1 and kept_extra_preview[0]["path"] == members[1].path
     assert kept_extra_preview[0]["keepers"] == [members[0].path, members[2].path]
-    assert len(controller.model.all_groups()) == 2
-    assert controller.model.get_group(ab.key).evidence is not None
+    assert controller.model.all_groups() == ()
+    assert json.loads(controller.selectedGroupJson) == {}
     assert not applied.args[0].failures
     assert Path(members[0].path).exists()
     assert all(not Path(member.path).exists() for member in members[1:])
@@ -412,7 +495,7 @@ def test_duplicate_controller_scans_scope_and_applies_confirmed_review(
         ) == timedelta(days=retention_days)
     else:
         assert entries[0].expires_at is None
-    assert controller.model.data(controller.model.index(0), controller.model.StaleRole)
+    assert controller.model.rowCount() == controller.model.totalCount == 0
     controller.detach()
     folders.close()
     images.close()

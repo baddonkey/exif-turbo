@@ -856,32 +856,56 @@ class DuplicateController(QObject):
             self._save_error_report(issues)
         elif isinstance(result, DuplicateApplyResult):
             moved_paths = {path for _entry_id, path in result.moved}
-            groups = [
-                replace(group, stale=True)
-                if any(member.path in moved_paths for member in group.members)
-                else group
-                for group in self._model.all_groups()
-            ]
             try:
-                self._replace_review_groups(groups)
-            except (KeyError, ValueError, sqlcipher3.DatabaseError) as exc:
-                error = str(exc)
-            if moved_paths:
-                self._selected_key = ""
-                self._details = "{}"
-                self._family_details = "{}"
-                self._retry_entries = "[]"
-                self.selectedGroupChanged.emit()
-            elif self._selected_key:
-                try:
+                selected_row = self._model.rowOf(self._selected_key)
+                binned = {
+                    (entry.original_path, entry.expected_image_sha256, entry.expected_sidecar_sha256)
+                    for entry in RecycleBinRepository(self._images).list_entries()
+                    if entry.source == "duplicates" and entry.state == "binned"
+                } if moved_paths and self._images is not None else set()
+                completed: set[str] = set()
+                for group in self._model.action_groups():
+                    targets = [
+                        member for member in group.members
+                        if group.review.choices[member.path] == "bin"
+                    ]
+                    if targets and all(
+                        (member.path, member.content_sha256, member.sidecar_sha256) in binned
+                        for member in targets
+                    ):
+                        completed.add(group.review.key)
+                removed = dict.fromkeys(
+                    self._model.family_key(group.review.key)
+                    for group in self._model.all_groups()
+                    if (self._model.family_review(group.review.key) or group).review.key in completed
+                )
+                for key in removed:
+                    self._model.remove_group(key)
+                for group in self._model.all_groups():
+                    if any(member.path in moved_paths for member in group.members):
+                        self._model.update_group(replace(group, stale=True))
+                if self._selected_key and self._selected_key not in {
+                    group.review.key for group in self._model.all_groups()
+                }:
+                    if self._model.rowCount() == 0:
+                        self._model.loadMore()
+                    self._selected_key = self._model.groupKeyAt(
+                        max(0, min(selected_row, self._model.rowCount() - 1)),
+                    )
+                    self._family_path = ""
+                if self._selected_key:
                     self._update_details(self._model.get_group(self._selected_key))
-                except (KeyError, ValueError, sqlcipher3.DatabaseError) as exc:
-                    self._selected_key = ""
+                else:
                     self._details = "{}"
                     self._family_details = "{}"
                     self._retry_entries = "[]"
                     self.selectedGroupChanged.emit()
-                    error = str(exc)
+            except (KeyError, ValueError, sqlcipher3.DatabaseError) as exc:
+                self._selected_key = ""
+                self._details = self._family_details = "{}"
+                self._retry_entries = "[]"
+                self.selectedGroupChanged.emit()
+                error = str(exc)
             self._report = "\n".join([
                 _("Moved {count} file(s) to the Recycle Bin.").format(count=len(result.moved)),
                 *([_("Operation canceled.")] if result.canceled else []),

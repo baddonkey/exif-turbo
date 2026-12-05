@@ -1165,7 +1165,11 @@ scan options are always shown: the detection methods, the visual precision,
 **Nearest-neighbor candidates**,
 the preferred exact keeper and **Save scope as default**. The
 result list is on the left; the selected match's images are compared side by
-side on the right.
+side on the right, with thumbnails above the previews and each image's actions
+anchored at the bottom of its pane.
+
+![Duplicates tab showing a three-image group, thumbnails above the previews, and a blue Scan button](screenshots/17_duplicates_overview.png)
+*Photos: © [Giles Laurent](https://gileslaurent.com), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)*
 
 1. Choose whether to scan by **Folders** or by **Sets**, select one or more
    folders or sets, then click **Scan selected folders** or
@@ -1189,7 +1193,7 @@ side on the right.
 4. Select a group. While the result list has focus, use **Up** and **Down** to
    move between groups. The image on the left is the **Reference** and is always
    kept. It stays on the left while you compare the other images.
-5. Select another image from the thumbnails below the comparison. Click
+5. Select another image from the thumbnails above the comparison. Click
    **Keep** or **Move to bin** under that image. Each choice affects only that
    file, not the other files in the group. The next undecided image is shown
    automatically when available.
@@ -1202,6 +1206,8 @@ side on the right.
 8. **Nothing has moved yet.** Click **Apply reviewed**, check the complete
    list of paths to move and the files being kept, then confirm. Canceling the
    confirmation leaves all files in place.
+   When applying finishes, successfully applied groups are removed from the
+   result list without rescanning. Failed or unfinished groups remain visible.
 
 **Example: three images, keep one.** With A as the reference, compare B and
 choose **Move to bin**, then compare C and choose **Move to bin**. A stays kept
@@ -1240,9 +1246,10 @@ review status. Similar-group cards also show their file count and review status.
 The match-type and pending filters limit which cards are listed, not which
 files belong to a group.
 
-Group thumbnails remain below the side-by-side comparison. Click a thumbnail
-to compare that image with the reference. Use **More files** when shown to
-load another page. Each thumbnail shows its own choice.
+For groups with more than two images, a thumbnail strip appears above the
+side-by-side comparison. Click a thumbnail to compare that image with the
+reference. Use **More files** when shown to load another page. Each thumbnail
+shows its own choice. The action buttons stay at the bottom of each image pane.
 
 > **Similar-looking images are not necessarily duplicates.** Check each image
 > before choosing **Move to bin**, especially scanned documents with different
@@ -1294,6 +1301,9 @@ selected for removal, the group keepers, sidecar status, and byte count.
 Confirming moves only the **Move to bin** choices from completed reviews.
 Each applied group must have at least one keeper and no undecided choices;
 pending and skipped groups are not applied.
+
+![Apply reviewed confirmation listing the files to move, keepers, sidecars, and byte counts](screenshots/19_duplicates_apply_reviewed.png)
+*Photos: © [Giles Laurent](https://gileslaurent.com), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)*
 
 The application rechecks file and sidecar fingerprints immediately before
 moving them and requires a keeper to remain available. Overlapping groups with
@@ -1354,7 +1364,9 @@ source (**Duplicate review** for files binned by **Apply reviewed**, or
 removal time, expiry time (or
 **Until emptied manually**), file size, and any state/error. Search by
 filename or original folder, or filter by source. Large bins load further
-entries automatically as you scroll.
+entries automatically as you scroll. The count below the toolbar shows the
+total number of items, or the matching count out of the total when filters hide
+entries. It includes entries that have not yet been loaded into the list.
 
 When the tab opens, the first entry is selected and previewed; click a card to
 preview another. Select entries with the checkbox in the bottom-right corner
@@ -1696,6 +1708,53 @@ adjacent sidecars. Re-add and scan folders to synchronize sidecars, and use
 ## 14. Settings
 
 Click the **Settings** tab to configure application behaviour.
+
+### Duplicates
+
+These settings are saved for the current database and shared with the
+**Duplicates** tab. Changing them does not rescan images or move files.
+
+- **Default scope** — shows whether scans default to all folders, selected
+  folders, all sets, or selected sets. Click **Configure default scope…** to
+  open Duplicates, choose **Folders** or **Sets** and your selection, then click
+  **Save scope as default**. Simply scanning a different selection does not
+  replace the saved default. **All sets** means images belonging to any set,
+  not every indexed image.
+- **Exact copies**, **Likely versions**, and **Visual matches (local AI)** —
+  choose one or more detection methods. Exact and Likely are enabled by
+  default; Visual is off. Visual needs stored local AI image vectors.
+- The precision dropdown beside **Likely versions** controls perceptual-image
+  matching: **Super Strict** allows a maximum hash distance of **1**,
+  **Strict** **4**, **Balanced** **8** (the default), and **Broad** **12**.
+  Lower values are stricter. This is separate from the Visual similarity cutoff.
+- The Visual precision dropdown sets the minimum AI similarity, from
+  **Nearly identical (0.99)** to **Loose match (0.70)**. The default is
+  **Close match (0.90)**. A higher number is stricter; it is not a probability.
+- **Nearest-neighbor candidates** — the number of distinct candidate images
+  considered per image before applying the Visual cutoff: **1–1,000**,
+  default **5**. Larger values can find more matches in large groups; they
+  do not limit group size. This control is enabled when Visual is selected.
+- **Preferred exact keeper folder:** — suggests a reference from that folder
+  for exact copies. **None** leaves the usual reference selection in place.
+  This preference does not automatically select any file for removal.
+
+See [Finding Duplicates](#11-finding-duplicates) for detection requirements and
+the review and confirmation steps.
+
+### Recycle Bin
+
+**Retention for future removals:** is shared by duplicate removals and
+**Move Marked Images to Recycle Bin** in this database. Choose **7 days**,
+**30 days** (the default), **90 days**, or **Until emptied manually**.
+Changes are saved immediately; existing bin entries keep their expiry dates.
+Other databases are unaffected, and an existing retention choice is preserved
+when upgrading.
+
+This section also shows the bin's total item count. **Open Recycle Bin** opens
+its contents; **Check stored size** calculates the logical size of held files.
+
+![Duplicates settings with Super Strict precision and shared Recycle Bin retention](screenshots/18_duplicates_settings.png)
+*Photos: © [Giles Laurent](https://gileslaurent.com), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)*
 
 ### Custom Tagging
 

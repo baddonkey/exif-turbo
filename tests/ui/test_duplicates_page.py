@@ -237,8 +237,9 @@ def test_duplicates_page_shows_error_report_link_and_opens_default_editor(
     page.deleteLater()
 
 
+@pytest.mark.parametrize(("width", "height"), [(1100, 850), (1700, 1100)])
 def test_duplicates_page_keeps_reference_and_reviews_other_group_images_individually(
-    tmp_path: Path, qtbot: QtBot,
+    tmp_path: Path, qtbot: QtBot, width: int, height: int,
 ) -> None:
     # Arrange
     images = ImageIndexRepository(tmp_path / "index.db", key="")
@@ -277,10 +278,9 @@ def test_duplicates_page_keeps_reference_and_reviews_other_group_images_individu
     })
     assert isinstance(page, QQuickItem), [error.toString() for error in component.errors()]
     window = QQuickWindow()
-    window.resize(1100, 850)
+    window.resize(width, height)
     page.setParentItem(window.contentItem())
-    page.setWidth(1100)
-    page.setHeight(850)
+    page.setSize(window.size())
     window.show()
 
     # Act
@@ -291,10 +291,25 @@ def test_duplicates_page_keeps_reference_and_reviews_other_group_images_individu
     assert summary.property("text") == "Group: 3 files"
     comparison = page.findChild(QQuickItem, "duplicateComparison")
     family_files = page.findChild(QQuickItem, "duplicateFamilyFiles")
-    assert comparison is not None and family_files is not None
+    detail_pane = page.findChild(QQuickItem, "duplicateDetailPane")
+    assert comparison is not None and family_files is not None and detail_pane is not None
     qtbot.waitUntil(lambda: comparison.height() > 0 and family_files.height() > 0)
     comparison_bottom = comparison.mapToScene(QPointF(0, comparison.height())).y()
-    assert family_files.mapToScene(QPointF(0, 0)).y() >= comparison_bottom
+    assert family_files.mapToScene(QPointF(0, family_files.height())).y() <= comparison.mapToScene(QPointF()).y()
+    assert comparison_bottom == pytest.approx(
+        detail_pane.mapToScene(QPointF(0, detail_pane.height())).y(), abs=1,
+    )
+    for side in (0, 1):
+        preview = _find_visual_item(page, f"duplicatePreview-{side}")
+        actions = _find_visual_item(page, f"duplicateComparisonActions-{side}")
+        assert preview is not None and actions is not None
+        assert family_files.mapToScene(QPointF(0, family_files.height())).y() <= preview.mapToScene(QPointF()).y()
+        assert actions.mapToScene(QPointF(0, actions.height())).y() == pytest.approx(
+            comparison_bottom, abs=1,
+        )
+        assert actions.mapToScene(QPointF()).x() == pytest.approx(
+            preview.mapToScene(QPointF()).x(), abs=1,
+        )
     assert page.findChild(QObject, "duplicateFamilyMatches") is None
     assert page.findChild(QObject, "duplicateStageFamilyRemoval") is None
     evidence = page.findChild(QObject, "duplicatePairEvidence")
@@ -496,6 +511,10 @@ def test_duplicates_page_confirms_and_applies_reviewed_group(
     # Assert
     assert (tmp_path / "first.jpg").exists()
     assert not (tmp_path / "second.jpg").exists()
+    assert controller.model.rowCount() == 0
+    result_list = page.findChild(QQuickItem, "duplicateGroupList")
+    assert result_list is not None
+    qtbot.waitUntil(lambda: result_list.property("count") == 0)
     assert warnings == []
     window.close()
     page.deleteLater()

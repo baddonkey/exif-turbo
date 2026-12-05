@@ -288,6 +288,34 @@ class DuplicateGroupListModel(QAbstractListModel):
                 return row
         return -1
 
+    def remove_group(self, group_key: str) -> None:
+        """Remove one exact group or an entire non-exact family without a reset."""
+        groups = self.family_groups(group_key)
+        key = self.family_key(group_key)
+        keys = {group.review.key for group in groups}
+        row = next(
+            (index for index, group in enumerate(self._visible) if group.review.key == key), -1,
+        )
+        loaded = 0 <= row < self._loaded
+        if loaded:
+            self.beginRemoveRows(QModelIndex(), row, row)
+        if row >= 0:
+            del self._visible[row]
+            if loaded:
+                self._loaded -= 1
+        self._groups = [group for group in self._groups if group.review.key not in keys]
+        self._keys.difference_update(keys)
+        self._positions = {group.review.key: index for index, group in enumerate(self._groups)}
+        if groups[0].review.match_type == "exact":
+            self._exact_count -= 1
+        else:
+            self._families.remove(key)
+        self._family_reviews.pop(key, None)
+        self._matched_paths = {member.path for group in self._groups for member in group.members}
+        if loaded:
+            self.endRemoveRows()
+        self.countChanged.emit()
+
     def get_group(self, group_key: str) -> SavedReviewGroup:
         return self._groups[self._positions[group_key]]
 

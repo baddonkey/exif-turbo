@@ -93,6 +93,8 @@ def test_bin_page_hidden_refresh_keeps_large_bin_paged(tmp_path: Path, qtbot: Qt
 
     # Assert
     assert controller.model.rowCount() == controller.model.PAGE_SIZE
+    item_count = page.findChild(QObject, "binItemCount")
+    assert item_count is not None and item_count.property("text") == "Items: 250"
     entry_list = page.findChild(QObject, "recycleBinList")
     assert entry_list is not None and entry_list.property("count") == 0
     page.setVisible(True)
@@ -143,7 +145,9 @@ def test_bin_page_filters_by_filename_and_source(tmp_path: Path, qtbot: QtBot) -
     qtbot.waitUntil(lambda: entry_list.property("count") == 2, timeout=3000)
     search = page.findChild(QObject, "binSearchField")
     source_filter = page.findChild(QObject, "binSourceFilter")
-    assert search is not None and source_filter is not None
+    item_count = page.findChild(QObject, "binItemCount")
+    assert search is not None and source_filter is not None and item_count is not None
+    assert item_count.property("text") == "Items: 2"
 
     # Act
     search.setProperty("text", "original")
@@ -154,6 +158,15 @@ def test_bin_page_filters_by_filename_and_source(tmp_path: Path, qtbot: QtBot) -
     assert controller.model.data(
         controller.model.index(0), controller.model.FilenameRole
     ) == "original.jpg"
+    assert item_count.property("text") == "1 of 2 items"
+    search.setProperty("text", "no-matching-file")
+    assert item_count.property("text") == "0 of 2 items"
+    search.setProperty("text", "")
+    assert item_count.property("text") == "1 of 2 items"
+    source_filter.setProperty("currentIndex", 0)
+    assert item_count.property("text") == "Items: 2"
+    controller.model.set_entries([])
+    assert item_count.property("text") == "Items: 0"
     assert warnings == []
     page.deleteLater()
     controller.detach()

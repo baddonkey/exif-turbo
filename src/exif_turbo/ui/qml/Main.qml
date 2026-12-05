@@ -4324,6 +4324,7 @@ ApplicationWindow {
                         }
                         ComboBox {
                             objectName: "settingsDuplicateLikelyPrecision"
+                            implicitContentWidthPolicy: ComboBox.WidestTextWhenCompleted
                             model: root.likelyPrecisionLabels
                             currentIndex: Math.max(0, root.likelyPrecisionKeys.indexOf(root.duplicateSettings.likelyPrecision))
                             enabled: root.duplicateSettings.likely && !root._duplicatesBusy
@@ -4338,6 +4339,8 @@ ApplicationWindow {
                             }
                         }
                         ComboBox {
+                            objectName: "settingsDuplicateVisualPrecision"
+                            implicitContentWidthPolicy: ComboBox.WidestTextWhenCompleted
                             model: root.visualPrecisionLabels
                             currentIndex: Math.max(0, root.visualPrecisionKeys.indexOf(root.duplicateSettings.visualPrecision))
                             onActivated: root._setDuplicateSetting("visualPrecision", root.visualPrecisionKeys[currentIndex])
@@ -4437,6 +4440,7 @@ ApplicationWindow {
                         Layout.fillWidth: true
                         Layout.bottomMargin: 12
                         wrapMode: Text.Wrap
+                        objectName: "recycleBinRetentionDescription"
                         text: qsTr("Applies to future removals in this database, including duplicates and marked images. Existing bin entries keep their expiry dates.")
                     }
                     Label {

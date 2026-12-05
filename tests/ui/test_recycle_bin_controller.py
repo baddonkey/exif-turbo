@@ -447,6 +447,7 @@ def test_empty_confirmed_uses_whole_bin_and_rejects_stale_confirmation(
     assert not result.failures
     assert set(result.entry_ids) == set(all_ids)
     assert controller.model.all_ids() == ()
+    assert controller.report == "Completed: 2 item(s)."
     controller.detach()
     images.close()
 

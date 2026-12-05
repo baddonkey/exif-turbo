@@ -29,6 +29,15 @@ class DuplicateFamilyIndex:
     def family(self, key: str) -> DuplicateFamily:
         return self._by_group[key]
 
+    def remove(self, key: str) -> None:
+        family = self.family(key)
+        for path in family.paths:
+            del self._by_path[path]
+        for group_key in family.group_keys:
+            del self._by_group[group_key]
+            del self._states[group_key]
+        self._count -= 1
+
     def add(
         self, key: str, paths: Iterable[str], *, pending: bool, stale: bool,
     ) -> tuple[DuplicateFamily, tuple[str, ...]]:
