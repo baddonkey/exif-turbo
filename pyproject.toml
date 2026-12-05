@@ -50,7 +50,7 @@ build = [
   "torchvision",
   "setuptools==84.2.1",
   "wheel==0.48.0",
-  "uv==0.13.10",
+  "uv==0.13.12",
 ]
 dev = ["exif-turbo[build]", "pytest", "pytest-qt", "pytest-timeout"]
 
