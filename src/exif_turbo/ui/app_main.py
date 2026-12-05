@@ -19,6 +19,7 @@ from PySide6.QtNetwork import QLocalServer, QLocalSocket
 from PySide6.QtQml import QQmlApplicationEngine
 from PySide6.QtQuickControls2 import QQuickStyle
 from PySide6.QtWebEngineQuick import QtWebEngineQuick
+from shiboken6 import Shiboken
 
 from .. import __version__
 from ..config import db_path_for_name, default_db_path, settings_path, thumb_cache_dir
@@ -30,6 +31,7 @@ from .models.search_list_model import SearchListModel
 from .models.settings_model import SettingsModel
 from .providers.preview_image_provider import PreviewImageProvider
 from .providers.raw_image_provider import RawImageProvider
+from .providers.recycle_bin_image_provider import RecycleBinImageProvider
 from .providers.thumb_image_provider import ThumbnailImageProvider
 from .view_models.app_controller import AppController
 
@@ -248,6 +250,9 @@ def main() -> None:
     engine.addImageProvider("preview", preview_provider)
     engine.addImageProvider("raw", RawImageProvider())
     engine.addImageProvider("thumb", thumb_provider)
+    engine.addImageProvider(
+        "recyclebin", RecycleBinImageProvider(controller.recycle_bin_controller.stored_preview)
+    )
     ctx = engine.rootContext()
     ctx.setContextProperty("controller", controller)
     ctx.setContextProperty("searchModel", search_model)
@@ -369,7 +374,12 @@ def main() -> None:
 
     settings.retranslateRequested.connect(_on_retranslate)
 
-    sys.exit(app.exec())
+    exit_code = app.exec()
+    # Destroy the QML scene while the Python-owned controllers it binds to are
+    # still alive; otherwise interpreter teardown may free them first and every
+    # binding to them re-evaluates against null.
+    Shiboken.delete(engine)
+    sys.exit(exit_code)
 
 
 if __name__ == "__main__":

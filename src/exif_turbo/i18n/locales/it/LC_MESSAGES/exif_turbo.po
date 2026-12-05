@@ -18,6 +18,894 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.18.0\n"
 
+msgid "Duplicates"
+msgstr "Duplicati"
+
+msgid "Recycle Bin"
+msgstr "Cestino"
+
+msgid "Open Recycle Bin"
+msgstr "Apri il cestino"
+
+msgid "View in Recycle Bin"
+msgstr "Mostra nel cestino"
+
+msgid "Undo"
+msgstr "Annulla"
+
+msgid "Keep"
+msgstr "Conserva"
+
+msgid "Move to bin"
+msgstr "Sposta nel cestino"
+
+msgid "Keep all"
+msgstr "Conserva tutto"
+
+msgid "Skip"
+msgstr "Salta"
+
+msgid "Retry selected"
+msgstr "Riprova selezionati"
+
+msgid "Pending only"
+msgstr "Solo in sospeso"
+
+msgid "Pending"
+msgstr "In sospeso"
+
+msgid "A Recycle Bin operation is already running"
+msgstr "È già in corso un'operazione del cestino"
+
+msgid "A keeper check is required for duplicate removal"
+msgstr "La rimozione dei duplicati richiede una verifica dei file da conservare"
+
+msgid "A keeper is no longer accessible"
+msgstr "Un file da conservare non è più accessibile"
+
+msgid "Another operation is already running"
+msgstr "È già in corso un'altra operazione"
+
+msgid "At least one file must be kept"
+msgstr "È necessario conservare almeno un file"
+
+msgid "Atomic no-overwrite rename is unavailable"
+msgstr "La ridenominazione atomica senza sovrascrittura non è disponibile"
+
+msgid "Batch contains duplicate entries"
+msgstr "Il gruppo contiene voci duplicate"
+
+msgid "Cache stamp unavailable: {path}"
+msgstr "Riferimento temporale della cache non disponibile: {path}"
+
+msgid "Canceled before moving the original"
+msgstr "Annullato prima dello spostamento dell'originale"
+
+msgid "Cannot move an item already in the Recycle Bin"
+msgstr "Impossibile spostare un elemento già nel cestino"
+
+msgid "Cannot restore inside the Recycle Bin"
+msgstr "Impossibile ripristinare all'interno del cestino"
+
+msgid "Choose a local destination file"
+msgstr "Scegli un file di destinazione locale"
+
+msgid "Choose a local destination folder"
+msgstr "Scegli una cartella di destinazione locale"
+
+msgid "Complete the group review before moving files"
+msgstr "Completa la revisione del gruppo prima di spostare i file"
+
+msgid "Complete the group review before retrying"
+msgstr "Completa la revisione del gruppo prima di riprovare"
+
+msgid "Could not extract metadata for restored file: {path}"
+msgstr "Impossibile estrarre i metadati del file ripristinato: {path}"
+
+msgid "Could not synchronize the restored sidecar: {path}"
+msgstr "Impossibile sincronizzare il file associato ripristinato: {path}"
+
+msgid "Duplicate choices or files changed; review the summary again"
+msgstr "Le scelte sui duplicati o i file sono cambiati; controlla di nuovo il riepilogo"
+
+msgid "Duplicate group was requested more than once"
+msgstr "Il gruppo di duplicati è stato richiesto più volte"
+
+msgid "Duplicate removal requires a reviewed file fingerprint"
+msgstr "La rimozione dei duplicati richiede un'impronta del file verificata"
+
+msgid "Duplicate review is already open"
+msgstr "La revisione dei duplicati è già aperta"
+
+msgid "Duplicate review is locked"
+msgstr "La revisione dei duplicati è bloccata"
+
+msgid "Duplicate scan scope contains a disabled or unknown folder"
+msgstr "L'ambito della scansione dei duplicati contiene una cartella disattivata o sconosciuta"
+
+msgid "Duplicate scope includes a disabled or unknown folder"
+msgstr "L'ambito dei duplicati contiene una cartella disattivata o sconosciuta"
+
+msgid "Duplicate worker exited without a result"
+msgstr "Il processo dei duplicati è terminato senza risultato"
+
+msgid "Enable local AI indexing or select another detection method"
+msgstr "Attiva l'indicizzazione IA locale o scegli un altro metodo di rilevamento"
+
+msgid "Entries must belong to the completed batch"
+msgstr "Le voci devono appartenere al gruppo completato"
+
+msgid "Entry cannot be permanently removed in its current state"
+msgstr "La voce non può essere eliminata definitivamente nel suo stato attuale"
+
+msgid "Entry does not match the reviewed duplicate removal"
+msgstr "La voce non corrisponde alla rimozione del duplicato revisionata"
+
+msgid "Entry has no image checksum"
+msgstr "La voce non ha una somma di controllo dell'immagine"
+
+msgid "Entry has no interrupted operation to retry"
+msgstr "La voce non ha operazioni interrotte da riprovare"
+
+msgid "Entry has no restore destination"
+msgstr "La voce non ha una destinazione di ripristino"
+
+msgid "Entry has no sidecar checksum"
+msgstr "La voce non ha una somma di controllo del file associato"
+
+msgid "Entry is not being restored to this destination"
+msgstr "La voce non è in ripristino verso questa destinazione"
+
+msgid "Entry is not in a restore state"
+msgstr "La voce non si trova in uno stato di ripristino"
+
+msgid "Entry is not in the prepared state"
+msgstr "La voce non si trova nello stato preparato"
+
+msgid "Entry is not in the staging state"
+msgstr "La voce non si trova nello stato di preparazione"
+
+msgid "Entry lacks restore verification data"
+msgstr "La voce non dispone dei dati di verifica del ripristino"
+
+msgid "File changed after staging: {path}"
+msgstr "File modificato dopo la preparazione: {path}"
+
+msgid "File changed before copying: {path}"
+msgstr "File modificato prima della copia: {path}"
+
+msgid "File changed while copying: {path}"
+msgstr "File modificato durante la copia: {path}"
+
+msgid "File changed while verifying: {path}"
+msgstr "File modificato durante la verifica: {path}"
+
+msgid "File content changed since removal was reviewed: {path}"
+msgstr "Contenuto del file modificato dopo la revisione della rimozione: {path}"
+
+msgid "File operation canceled"
+msgstr "Operazione sul file annullata"
+
+msgid "File or sidecar changed since review"
+msgstr "File o file associato modificato dopo la revisione"
+
+msgid "File size changed: {path}"
+msgstr "Dimensione del file modificata: {path}"
+
+msgid "Files changed since review; scan again before deciding"
+msgstr "I file sono cambiati dopo la revisione; esegui una nuova scansione prima di decidere"
+
+msgid "Image changed since matching: {path}"
+msgstr "Immagine modificata dopo il confronto: {path}"
+
+msgid "Image changed since review: {path}"
+msgstr "Immagine modificata dopo la revisione: {path}"
+
+msgid "Image changed while computing perceptual hash: {path}"
+msgstr "Immagine modificata durante il calcolo dell'hash percettivo: {path}"
+
+msgid "Image is no longer indexed"
+msgstr "L'immagine non è più indicizzata"
+
+msgid "Image is no longer indexed: {path}"
+msgstr "L'immagine non è più indicizzata: {path}"
+
+msgid "Indexed folder repository is unavailable"
+msgstr "L'archivio delle cartelle indicizzate non è disponibile"
+
+msgid "Interrupted removal requires review and retry"
+msgstr "La rimozione interrotta richiede una revisione e un nuovo tentativo"
+
+msgid "Invalid Recycle Bin confirmation"
+msgstr "Conferma del cestino non valida"
+
+msgid "Invalid Recycle Bin entry ID"
+msgstr "Identificativo della voce del cestino non valido"
+
+msgid "Invalid duplicate folder scope"
+msgstr "Ambito delle cartelle dei duplicati non valido"
+
+msgid "Invalid duplicate review action"
+msgstr "Azione di revisione dei duplicati non valida"
+
+msgid "Invalid duplicate review choice"
+msgstr "Scelta di revisione dei duplicati non valida"
+
+msgid "Maximum perceptual-hash distance must be between 0 and 63"
+msgstr "La distanza massima dell'hash percettivo deve essere compresa tra 0 e 63"
+
+msgid "Minimum visual similarity must be finite and between -1 and 1"
+msgstr "La somiglianza visiva minima deve essere finita e compresa tra -1 e 1"
+
+msgid "No completed batch is available"
+msgstr "Nessun gruppo completato disponibile"
+
+msgid "No reviewed files are selected for removal"
+msgstr "Nessun file revisionato è selezionato per la rimozione"
+
+msgid "Not a regular file: {path}"
+msgstr "Non è un file regolare: {path}"
+
+msgid "Original folder is unavailable: {path}"
+msgstr "Cartella originale non disponibile: {path}"
+
+msgid "Original folder is unavailable; automatic expiry deferred"
+msgstr "Cartella originale non disponibile; scadenza automatica rinviata"
+
+msgid "Original folder is unavailable; purge retry deferred"
+msgstr "Cartella originale non disponibile; nuovo tentativo di eliminazione definitiva rinviato"
+
+msgid "Original path is occupied: {path}"
+msgstr "Il percorso originale è occupato: {path}"
+
+msgid "Overlapping groups have conflicting choices"
+msgstr "I gruppi sovrapposti contengono scelte in conflitto"
+
+msgid "Partial copy needs manual review: {path}"
+msgstr "La copia parziale richiede una verifica manuale: {path}"
+
+msgid "Path appeared after staging: {path}"
+msgstr "Percorso apparso dopo la preparazione: {path}"
+
+msgid "Prepared entry has no image checksum"
+msgstr "La voce preparata non ha una somma di controllo dell'immagine"
+
+msgid "Prepared entry has no sidecar checksum"
+msgstr "La voce preparata non ha una somma di controllo del file associato"
+
+msgid "Recycle Bin contents changed; confirm emptying again"
+msgstr "Il contenuto del cestino è cambiato; conferma di nuovo lo svuotamento"
+
+msgid "Recycle Bin entry directory must not be a symlink"
+msgstr "La cartella della voce del cestino non deve essere un collegamento simbolico"
+
+msgid "Recycle Bin entry is not a directory: {path}"
+msgstr "La voce del cestino non è una cartella: {path}"
+
+msgid "Recycle Bin entry storage is incomplete: {entry_id}"
+msgstr "L'archivio della voce del cestino è incompleto: {entry_id}"
+
+msgid "Recycle Bin entry storage is unavailable: {name}"
+msgstr "L'archivio della voce del cestino non è disponibile: {name}"
+
+msgid "Recycle Bin file changed during cleanup: {path}"
+msgstr "File del cestino modificato durante la pulizia: {path}"
+
+msgid "Recycle Bin is already open"
+msgstr "Il cestino è già aperto"
+
+msgid "Recycle Bin is locked"
+msgstr "Il cestino è bloccato"
+
+msgid "Recycle Bin marker must be a regular file"
+msgstr "Il marcatore del cestino deve essere un file regolare"
+
+msgid "Recycle Bin root is not a directory"
+msgstr "La radice del cestino non è una cartella"
+
+msgid "Recycle Bin root must be a directory, not a symlink"
+msgstr "La radice del cestino deve essere una cartella, non un collegamento simbolico"
+
+msgid "Recycle Bin storage is unavailable"
+msgstr "L'archivio del cestino non è disponibile"
+
+msgid "Recycle Bin worker exited without a result"
+msgstr "Il processo del cestino è terminato senza risultato"
+
+msgid "Removal lacks the original file fingerprint"
+msgstr "Manca l'impronta del file originale per la rimozione"
+
+msgid "Restore destination changed: {path}"
+msgstr "Destinazione di ripristino modificata: {path}"
+
+msgid "Restore destination must be an absolute path"
+msgstr "La destinazione di ripristino deve essere un percorso assoluto"
+
+msgid "Restore folder is unavailable: {path}"
+msgstr "Cartella di ripristino non disponibile: {path}"
+
+msgid "Restore path already exists: {path}"
+msgstr "Il percorso di ripristino esiste già: {path}"
+
+msgid "Restore sidecar path is occupied: {path}"
+msgstr "Il percorso di ripristino del file associato è occupato: {path}"
+
+msgid "Restore temporary file changed: {path}"
+msgstr "File temporaneo di ripristino modificato: {path}"
+
+msgid "Restore temporary file is missing: {path}"
+msgstr "File temporaneo di ripristino mancante: {path}"
+
+msgid "Restore temporary path is occupied: {path}"
+msgstr "Percorso temporaneo di ripristino occupato: {path}"
+
+msgid "Restored file changed while indexing: {path}"
+msgstr "File ripristinato modificato durante l'indicizzazione: {path}"
+
+msgid "Retry requires exactly one reviewed group"
+msgstr "Un nuovo tentativo richiede esattamente un gruppo revisionato"
+
+msgid "Return to duplicate review to retry this removal"
+msgstr "Torna alla revisione dei duplicati per riprovare questa rimozione"
+
+msgid "Review choices changed before applying"
+msgstr "Scelte di revisione modificate prima dell'applicazione"
+
+msgid "Review choices changed before retrying"
+msgstr "Scelte di revisione modificate prima del nuovo tentativo"
+
+msgid "Review choices changed since confirmation"
+msgstr "Scelte di revisione modificate dopo la conferma"
+
+msgid "Select an interrupted removal in this review group"
+msgstr "Seleziona una rimozione interrotta in questo gruppo di revisione"
+
+msgid "Select at least one duplicate detection method"
+msgstr "Seleziona almeno un metodo di rilevamento dei duplicati"
+
+msgid "Select at least one entry to restore"
+msgstr "Seleziona almeno una voce da ripristinare"
+
+msgid "Select at least one entry to retry"
+msgstr "Seleziona almeno una voce da riprovare"
+
+msgid "Sidecar appeared since review: {path}"
+msgstr "File associato apparso dopo la revisione: {path}"
+
+msgid "Sidecar changed since review: {path}"
+msgstr "File associato modificato dopo la revisione: {path}"
+
+msgid "Sidecar source does not match the original image"
+msgstr "La sorgente del file associato non corrisponde all'immagine originale"
+
+msgid "Stored copy conflicts with source: {path}"
+msgstr "La copia archiviata è in conflitto con la sorgente: {path}"
+
+msgid "Stored file failed verification: {path}"
+msgstr "Verifica del file archiviato non riuscita: {path}"
+
+msgid "Stored image changed while restoring"
+msgstr "Immagine archiviata modificata durante il ripristino"
+
+msgid "Stored sidecar changed while restoring"
+msgstr "File associato archiviato modificato durante il ripristino"
+
+msgid "The reviewed group fingerprints do not match"
+msgstr "Le impronte del gruppo revisionato non corrispondono"
+
+msgid "Undo requires successfully moved entries"
+msgstr "L'annullamento richiede voci spostate correttamente"
+
+msgid "Unexpected Recycle Bin storage item: {path}"
+msgstr "Elemento inatteso nell'archivio del cestino: {path}"
+
+msgid "Unexpected file in Recycle Bin entry: {path}"
+msgstr "File inatteso nella voce del cestino: {path}"
+
+msgid "Unexpected non-file in Recycle Bin entry: {path}"
+msgstr "Elemento inatteso che non è un file nella voce del cestino: {path}"
+
+msgid "Unknown Recycle Bin operation: {operation}"
+msgstr "Operazione del cestino sconosciuta: {operation}"
+
+msgid "Verification failed for copied file: {path}"
+msgstr "Verifica del file copiato non riuscita: {path}"
+
+msgid "Wait for the current duplicate operation"
+msgstr "Attendi il completamento dell'operazione sui duplicati"
+
+msgid "Reviewed"
+msgstr "Revisionato"
+
+msgid "AI vector search returned an invalid result"
+msgstr "La ricerca vettoriale IA ha restituito un risultato non valido"
+
+msgid "Another indexing or Recycle Bin operation is already running"
+msgstr "È già in corso un'altra operazione di indicizzazione o del cestino"
+
+msgid "File changed before hashing"
+msgstr "File modificato prima del calcolo dell'hash"
+
+msgid "File changed while hashing"
+msgstr "File modificato durante il calcolo dell'hash"
+
+msgid "File changed while hashing: {path}"
+msgstr "File modificato durante il calcolo dell'hash: {path}"
+
+msgid "File changed while computing perceptual hash: {path}"
+msgstr "File modificato durante il calcolo dell'hash percettivo: {path}"
+
+msgid "File hashing canceled"
+msgstr "Calcolo dell'hash del file annullato"
+
+msgid "Media file is unavailable or another operation is modifying it"
+msgstr "Il file multimediale non è disponibile o è in modifica da un'altra operazione"
+
+msgid "Minimum similarity must be finite and between -1 and 1"
+msgstr "La somiglianza minima deve essere finita e compresa tra -1 e 1"
+
+msgid "Not a regular file"
+msgstr "Non è un file regolare"
+
+msgid "Perceptual hashing is not supported for video: {path}"
+msgstr "Il calcolo dell'hash percettivo non è supportato per i video: {path}"
+
+msgid "Stored image vectors are unavailable"
+msgstr "I vettori delle immagini archiviati non sono disponibili"
+
+msgid "A duplicate group requires at least two distinct paths"
+msgstr "Un gruppo di duplicati richiede almeno due percorsi distinti"
+
+msgid "Batch ID must not be empty"
+msgstr "L'identificativo del gruppo non deve essere vuoto"
+
+msgid "Completion time must include a timezone"
+msgstr "L'ora di completamento deve includere un fuso orario"
+
+msgid "Current time must include a timezone"
+msgstr "L'ora corrente deve includere un fuso orario"
+
+msgid "Destination is only valid when starting a restore"
+msgstr "La destinazione è valida solo all'avvio di un ripristino"
+
+msgid "Duplicate review group not found: {group_key}"
+msgstr "Gruppo di revisione dei duplicati non trovato: {group_key}"
+
+msgid "Duplicate scan not found: {scan_id}"
+msgstr "Scansione dei duplicati non trovata: {scan_id}"
+
+msgid "Entry is not in a cleanup state"
+msgstr "La voce non si trova in uno stato di pulizia"
+
+msgid "Entry is not in the expected cleanup state"
+msgstr "La voce non si trova nello stato di pulizia previsto"
+
+msgid "Entry is not in the restoring state"
+msgstr "La voce non si trova nello stato di ripristino"
+
+msgid "Entry is not in the {expected} state"
+msgstr "La voce non si trova nello stato {expected}"
+
+msgid "Error message must not be empty"
+msgstr "Il messaggio di errore non deve essere vuoto"
+
+msgid "Expected sidecar digest must match the recorded sidecar"
+msgstr "L'impronta attesa deve corrispondere al file associato registrato"
+
+msgid "File content changed since the removal was reviewed"
+msgstr "Il contenuto del file è cambiato dopo la revisione della rimozione"
+
+msgid "File is not in this duplicate group: {path}"
+msgstr "Il file non appartiene a questo gruppo di duplicati: {path}"
+
+msgid "File sizes must not be negative"
+msgstr "Le dimensioni dei file non devono essere negative"
+
+msgid "Image is not indexed: {path}"
+msgstr "L'immagine non è indicizzata: {path}"
+
+msgid "Invalid Recycle Bin transition: {expected} -> {target}"
+msgstr "Transizione del cestino non valida: {expected} -> {target}"
+
+msgid "Invalid cached perceptual hash for {path}"
+msgstr "Hash percettivo nella cache non valido per {path}"
+
+msgid "Invalid completed scan state"
+msgstr "Stato della scansione completata non valido"
+
+msgid "Invalid duplicate file fingerprint"
+msgstr "Impronta del file duplicato non valida"
+
+msgid "Invalid duplicate match type"
+msgstr "Tipo di corrispondenza dei duplicati non valido"
+
+msgid "Invalid expected image SHA-256"
+msgstr "SHA-256 atteso dell'immagine non valido"
+
+msgid "Invalid expected sidecar SHA-256"
+msgstr "SHA-256 atteso del file associato non valido"
+
+msgid "Invalid image SHA-256"
+msgstr "SHA-256 dell'immagine non valido"
+
+msgid "Invalid perceptual-hash cache entry"
+msgstr "Voce della cache dell'hash percettivo non valida"
+
+msgid "Invalid removal source"
+msgstr "Origine della rimozione non valida"
+
+msgid "Invalid restored sidecar SHA-256"
+msgstr "SHA-256 del file associato ripristinato non valido"
+
+msgid "Invalid review choice"
+msgstr "Scelta di revisione non valida"
+
+msgid "Invalid sidecar SHA-256"
+msgstr "SHA-256 del file associato non valido"
+
+msgid "Original path must be absolute"
+msgstr "Il percorso originale deve essere assoluto"
+
+msgid "Recycle Bin entry not found: {entry_id}"
+msgstr "Voce del cestino non trovata: {entry_id}"
+
+msgid "Reference must be a member of the group"
+msgstr "Il riferimento deve appartenere al gruppo"
+
+msgid "Removal time must include a timezone"
+msgstr "L'ora di rimozione deve includere un fuso orario"
+
+msgid "Restore state changed during finalization"
+msgstr "Stato di ripristino modificato durante il completamento"
+
+msgid "Restore state changed while indexing"
+msgstr "Stato di ripristino modificato durante l'indicizzazione"
+
+msgid "Restored file is not indexed: {path}"
+msgstr "Il file ripristinato non è indicizzato: {path}"
+
+msgid "Restored file no longer matches its saved identity: {path}"
+msgstr "Il file ripristinato non corrisponde più alla sua identità salvata: {path}"
+
+msgid "Restored image is not indexed: {path}"
+msgstr "L'immagine ripristinata non è indicizzata: {path}"
+
+msgid "Restored sidecar checksum does not match the entry"
+msgstr "La somma di controllo del file associato ripristinato non corrisponde alla voce"
+
+msgid "Retention must be positive"
+msgstr "La durata di conservazione deve essere positiva"
+
+msgid "Saved review group lacks fingerprints: {group_key}"
+msgstr "Mancano le impronte del gruppo di revisione salvato: {group_key}"
+
+msgid "Scan is not running"
+msgstr "La scansione non è in corso"
+
+msgid "Scan scope must not be empty"
+msgstr "L'ambito della scansione non deve essere vuoto"
+
+msgid "Sidecar digest must match the recorded sidecar"
+msgstr "L'impronta deve corrispondere al file associato registrato"
+
+msgid "Kept all"
+msgstr "Tutto conservato"
+
+msgid "Skipped"
+msgstr "Saltato"
+
+msgid "Undecided"
+msgstr "Indeciso"
+
+msgid "Staging"
+msgstr "Preparazione in corso"
+
+msgid "Prepared"
+msgstr "Preparato"
+
+msgid "Restoring"
+msgstr "Ripristino in corso"
+
+msgid "Finalizing restore"
+msgstr "Completamento del ripristino"
+
+msgid "Purging"
+msgstr "Eliminazione definitiva in corso"
+
+msgid "Exact"
+msgstr "Identici"
+
+msgid "Likely"
+msgstr "Probabili"
+
+msgid " (offline)"
+msgstr " (non disponibile)"
+
+msgid "%1 bytes held (logical size)"
+msgstr "%1 byte conservati (dimensione logica)"
+
+msgid "%1 item(s)"
+msgstr "%1 elemento/i"
+
+msgid "30 days"
+msgstr "30 giorni"
+
+msgid "7 days"
+msgstr "7 giorni"
+
+msgid "90 days"
+msgstr "90 giorni"
+
+msgid "AI Full Scan…"
+msgstr "Scansione IA completa…"
+
+msgid "AI coverage: {covered}/{total}"
+msgstr "Copertura IA: {covered}/{total}"
+
+msgid "All matches"
+msgstr "Tutte le corrispondenze"
+
+msgid "All sources"
+msgstr "Tutte le origini"
+
+msgid "Another operation is already running."
+msgstr "È già in corso un'altra operazione."
+
+msgid "Apply reviewed…"
+msgstr "Applica le scelte…"
+
+msgid "Applying review"
+msgstr "Applicazione della revisione"
+
+msgid "Broader"
+msgstr "Più ampia"
+
+msgid "Cache cleanup failed: {error}"
+msgstr "Pulizia della cache non riuscita: {error}"
+
+msgid "Changed — rescan"
+msgstr "Modificato — esegui di nuovo la scansione"
+
+msgid "Check stored size"
+msgstr "Controlla dimensione archiviata"
+
+msgid "Choose restore folder"
+msgstr "Scegli la cartella di ripristino"
+
+msgid "Choose restore folder…"
+msgstr "Scegli la cartella di ripristino…"
+
+msgid "Compare:"
+msgstr "Confronta:"
+
+msgid "Compare: "
+msgstr "Confronta: "
+
+msgid "Completed: {count} item(s)."
+msgstr "Completato: {count} elemento/i."
+
+msgid "Configure default scope…"
+msgstr "Configura l'ambito predefinito…"
+
+msgid "Confirm move to Recycle Bin"
+msgstr "Conferma lo spostamento nel cestino"
+
+msgid "Could not save duplicate settings: {error}"
+msgstr "Impossibile salvare le impostazioni dei duplicati: {error}"
+
+msgid "Default scope: %1 folders"
+msgstr "Ambito predefinito: %1 cartelle"
+
+msgid "Default scope: all folders"
+msgstr "Ambito predefinito: tutte le cartelle"
+
+msgid "Disk space freed is not measured."
+msgstr "Lo spazio su disco liberato non viene misurato."
+
+msgid "Duplicate operation failed: {error}"
+msgstr "Operazione sui duplicati non riuscita: {error}"
+
+msgid "Empty Recycle Bin?"
+msgstr "Svuotare il cestino?"
+
+msgid "Empty Recycle Bin…"
+msgstr "Svuota il cestino…"
+
+msgid "Exact copies"
+msgstr "Copie esatte"
+
+msgid "Expires: %1"
+msgstr "Scade il: %1"
+
+msgid ""
+"File: %1\n"
+"Size: %2 bytes\n"
+"Choice: %3\n"
+"Sidecar: %4\n"
+"Description: %5\n"
+"Tags: %6\n"
+"Sets: %7\n"
+"Metadata: %8"
+msgstr ""
+"File: %1\n"
+"Dimensione: %2 byte\n"
+"Scelta: %3\n"
+"File associato: %4\n"
+"Descrizione: %5\n"
+"Tag: %6\n"
+"Raccolte: %7\n"
+"Metadati: %8"
+
+msgid "Files changed since review. Rescan before making decisions."
+msgstr "I file sono cambiati dopo la revisione. Esegui di nuovo la scansione prima di decidere."
+
+msgid "Files in the Recycle Bin are not a backup. Media and sidecars are not encrypted by the database password."
+msgstr "I file nel cestino non sono un backup. I contenuti multimediali e i file associati non sono crittografati con la password del database."
+
+msgid "Folder unavailable: {path}"
+msgstr "Cartella non disponibile: {path}"
+
+msgid "For exact copies, the preferred folder suggests a reference; no file is automatically removed."
+msgstr "Per le copie esatte, la cartella preferita suggerisce un riferimento; nessun file viene rimosso automaticamente."
+
+msgid "Identical file contents"
+msgstr "Contenuto del file identico"
+
+msgid "Likely versions"
+msgstr "Versioni probabili"
+
+msgid "Link zoom and pan"
+msgstr "Sincronizza zoom e spostamento"
+
+msgid "Refresh"
+msgstr "Aggiorna"
+
+msgid "Re-check the files of the last saved review"
+msgstr "Ricontrolla i file dell’ultima revisione salvata"
+
+msgid "Manual"
+msgstr "Manuale"
+
+msgid "Move %1 files to Recycle Bin"
+msgstr "Sposta %1 file nel cestino"
+
+msgid "Move %1 marked image file(s) and their sidecars to the Recycle Bin?"
+msgstr "Spostare %1 file immagine contrassegnato/i e i relativi file associati nel cestino?"
+
+msgid "Move &Marked Images to Recycle Bin (%1 selected)"
+msgstr "Sposta le immagini contrassegnate nel cestino (%1 selezionate)"
+
+msgid "Move Marked Images to Recycle Bin"
+msgstr "Sposta le immagini contrassegnate nel cestino"
+
+msgid ""
+"Move: %1\n"
+"Keep: %2\n"
+"Sidecar: %3\n"
+"Bytes: %4"
+msgstr ""
+"Sposta: %1\n"
+"Mantieni: %2\n"
+"File associato: %3\n"
+"Byte: %4"
+
+msgid "Moved {count} file(s) to the Recycle Bin."
+msgstr "{count} file spostato/i nel cestino."
+
+msgid "No marked images to move."
+msgstr "Nessuna immagine contrassegnata da spostare."
+
+msgid "No reviewed files are selected for removal."
+msgstr "Nessun file revisionato è selezionato per la rimozione."
+
+msgid "Password changed, but the Recycle Bin could not be opened: {error}"
+msgstr "Password modificata, ma non è stato possibile aprire il cestino: {error}"
+
+msgid "Permanently delete all %1 entries, including entries outside the current filter? Stored files total %2 bytes (logical size). This cannot be undone."
+msgstr "Eliminare definitivamente tutte le %1 voci, incluse quelle al di fuori del filtro corrente? I file archiviati ammontano a %2 byte (dimensione logica). L'operazione non può essere annullata."
+
+msgid "Pin reference"
+msgstr "Fissa il riferimento"
+
+msgid "Preferred exact keeper folder:"
+msgstr "Cartella preferita (copie esatte):"
+
+msgid "Preferred exact keeper:"
+msgstr "Riferimento esatto preferito:"
+
+msgid "Recycle Bin operation"
+msgstr "Operazione del cestino"
+
+msgid "Recycle Bin operation failed: {error}"
+msgstr "Operazione del cestino non riuscita: {error}"
+
+msgid "Reference: "
+msgstr "Riferimento: "
+
+msgid "Restore selected (%1)"
+msgstr "Ripristina selezionati (%1)"
+
+msgid "Restore with a new name"
+msgstr "Ripristina con un nuovo nome"
+
+msgid "Restore with a new name…"
+msgstr "Ripristina con un nuovo nome…"
+
+msgid "Restored outside indexed folders: {path}"
+msgstr "Ripristinato al di fuori delle cartelle indicizzate: {path}"
+
+msgid "Retention for future removals:"
+msgstr "Conservazione per le rimozioni future:"
+
+msgid "Retention:"
+msgstr "Conservazione:"
+
+msgid "Retry interrupted removal: %1"
+msgstr "Riprova la rimozione interrotta: %1"
+
+msgid "Retry interrupted removal?"
+msgstr "Riprovare la rimozione interrotta?"
+
+msgid "Retry moving %1 using the saved review choices? The keepers and file fingerprints will be checked again."
+msgstr "Riprovare a spostare %1 usando le scelte di revisione salvate? I file da mantenere e le impronte dei file verranno verificati di nuovo."
+
+msgid "Save scope as default"
+msgstr "Salva l'ambito come predefinito"
+
+msgid "Scan scope and options"
+msgstr "Ambito e opzioni di scansione"
+
+msgid "Scan selected folders"
+msgstr "Scansiona le cartelle selezionate"
+
+msgid "Search filename or original folder"
+msgstr "Cerca il nome del file o la cartella originale"
+
+msgid "Select %1"
+msgstr "Seleziona %1"
+
+msgid "Select an entry to preview"
+msgstr "Seleziona una voce per l'anteprima"
+
+msgid "Similar image structure"
+msgstr "Struttura dell'immagine simile"
+
+msgid "Similar visual content"
+msgstr "Contenuto visivo simile"
+
+msgid "Until emptied manually"
+msgstr "Fino allo svuotamento manuale"
+
+msgid "Visual"
+msgstr "Visivo"
+
+msgid "Visual (local AI)"
+msgstr "Visivo (IA locale)"
+
+msgid "Visual matches (local AI)"
+msgstr "Corrispondenze visive (IA locale)"
+
+msgid "Visual matching was skipped because local AI indexing is disabled."
+msgstr "Il confronto visivo è stato ignorato perché l'indicizzazione IA locale è disattivata."
+
+msgid "Visual thresholds are experimental. Suggestions may miss matches or include unrelated images; review every file."
+msgstr "Le soglie visive sono sperimentali. I suggerimenti potrebbero non rilevare corrispondenze o includere immagini non correlate; controlla ogni file."
+
+msgid "no"
+msgstr "no"
+
+msgid "none"
+msgstr "nessuno"
+
+msgid "yes"
+msgstr "sì"
+
+msgid "{item}: {error}"
+msgstr "Errore per {item}: {error}"
+
+msgid "{path}: {error}"
+msgstr "Errore per {path}: {error}"
+
 msgid "After upgrading, run AI Full Scan for every indexed folder to rebuild the AI index from your original images."
 msgstr "Dopo l'aggiornamento, esegui una scansione IA completa per ogni cartella indicizzata per ricostruire l'indice IA dalle immagini originali."
 
@@ -922,7 +1810,7 @@ msgstr "Base"
 
 #: QML
 msgid "Broad"
-msgstr ""
+msgstr "Ampio"
 
 #: QML
 msgid "Broad — score ≥ 0.18 (most results)"
@@ -4063,3 +4951,447 @@ msgstr "Vista di ricerca ibrida ripristinata."
 #: Hybrid search
 msgid "Unknown search sort order."
 msgstr "Ordinamento di ricerca sconosciuto."
+
+#: Duplicate review layout
+msgid "Sidecar"
+msgstr "File associato"
+
+msgid "Scan options"
+msgstr "Opzioni di scansione"
+
+msgid "Reference"
+msgstr "Riferimento"
+
+msgid "%1 files"
+msgstr "%1 file"
+
+msgid "Close match"
+msgstr "Corrispondenza stretta"
+
+msgid "Broader match"
+msgstr "Corrispondenza ampia"
+
+msgid "%1 sets"
+msgstr "%1 raccolte"
+
+msgid "Default sets: %1"
+msgstr "Raccolte predefinite: %1"
+
+msgid "Duplicate scan scope contains an unknown image set"
+msgstr "L'ambito della scansione dei duplicati contiene una raccolta sconosciuta"
+
+msgid "Reset review…"
+msgstr "Reimposta revisione…"
+
+msgid "Reset review"
+msgstr "Reimposta revisione"
+
+msgid "Reset review?"
+msgstr "Reimpostare la revisione?"
+
+msgid "Clear all decisions and start the review from scratch"
+msgstr "Cancella tutte le decisioni e ricomincia la revisione da capo"
+
+msgid "All Keep, Move to bin, Keep all and Skip decisions and pinned references in this review are cleared, and every group becomes pending again. No files are moved or deleted."
+msgstr "Tutte le decisioni (Conserva, Sposta nel cestino, Conserva tutto, Salta) e i riferimenti fissati di questa revisione vengono cancellati e ogni gruppo torna in sospeso. Nessun file viene spostato o eliminato."
+
+msgid "Folders"
+msgstr "Cartelle"
+
+msgid "Scan selected sets"
+msgstr "Scansiona le raccolte selezionate"
+
+msgid "Default scope: all sets"
+msgstr "Ambito predefinito: tutte le raccolte"
+
+msgid "Default scope: %1 sets"
+msgstr "Ambito predefinito: %1 raccolte"
+
+msgid "Nearly identical"
+msgstr "Quasi identico"
+
+msgid "Very close match"
+msgstr "Corrispondenza molto stretta"
+
+msgid "Loose match"
+msgstr "Corrispondenza libera"
+
+msgid "Finding identical files…"
+msgstr "Ricerca dei file identici…"
+
+msgid "Comparing similar images…"
+msgstr "Confronto delle immagini simili…"
+
+msgid "Comparing images with local AI…"
+msgstr "Confronto delle immagini con l’IA locale…"
+
+msgid "Working…"
+msgstr "Elaborazione in corso…"
+
+msgid "Clear selection"
+msgstr "Cancella selezione"
+
+msgid "Empty Recycle Bin"
+msgstr "Svuota cestino"
+
+msgid "Expires"
+msgstr "Scade"
+
+msgid "Files in the Recycle Bin are not a backup. Media and sidecars are encrypted with a key protected by the database password."
+msgstr "I file nel cestino non sono un backup. I media e i file associati sono cifrati con una chiave protetta dalla password del database."
+
+msgid "No entries match the filter"
+msgstr "Nessuna voce corrisponde al filtro"
+
+msgid "Restore"
+msgstr "Ripristina"
+
+msgid "The Recycle Bin is empty"
+msgstr "Il cestino è vuoto"
+
+msgid "Retry"
+msgstr "Riprova"
+
+msgid "Duplicate review"
+msgstr "Revisione duplicati"
+
+msgid "Moved manually"
+msgstr "Spostato manualmente"
+
+msgid "Delete selected permanently (%1)"
+msgstr "Elimina selezione definitivamente (%1)"
+
+msgid "Delete selected permanently?"
+msgstr "Eliminare la selezione definitivamente?"
+
+msgid "Permanently delete %1 selected entries? Stored files total %2 bytes (logical size). This cannot be undone."
+msgstr "Eliminare definitivamente %1 voci selezionate? I file archiviati ammontano a %2 byte (dimensione logica). L'operazione non può essere annullata."
+
+msgid "%1 selected entries are hidden by the current filter and are included."
+msgstr "%1 voci selezionate sono nascoste dal filtro attuale e sono incluse."
+
+msgid "%1 selected entries have an interrupted operation and are skipped; use Retry on them first."
+msgstr "%1 voci selezionate hanno un'operazione interrotta e vengono saltate; usare prima «Riprova»."
+
+msgid "Select at least one entry to delete"
+msgstr "Selezionare almeno una voce da eliminare"
+
+msgid "Recycle Bin contents changed; confirm deletion again"
+msgstr "Il contenuto del cestino è cambiato; confermare di nuovo l'eliminazione"
+
+msgid "Step %1 of %2"
+msgstr "Passo %1 di %2"
+
+msgid "%1 of %2 files (%3%)"
+msgstr "%1 di %2 file (%3%)"
+
+msgid "Elapsed %1"
+msgstr "Trascorso %1"
+
+msgid "about %1 left in this step"
+msgstr "circa %1 rimanenti in questo passo"
+
+msgid "Duplicate groups found so far: %1"
+msgstr "Gruppi di duplicati trovati finora: %1"
+
+msgid "Preparing scan…"
+msgstr "Preparazione della scansione…"
+
+msgid "Loading previous results…"
+msgstr "Caricamento dei risultati precedenti…"
+
+msgid "Checking file sizes…"
+msgstr "Verifica delle dimensioni dei file…"
+
+msgid "Loading AI image vectors…"
+msgstr "Caricamento dei vettori immagine IA…"
+
+msgid "%1 groups"
+msgstr "%1 gruppi"
+
+msgid "%1 of %2 groups"
+msgstr "%1 di %2 gruppi"
+
+msgid "Cannot decode image: {error}"
+msgstr "Impossibile decodificare l’immagine: {error}"
+
+#: QML
+msgid "%1 of %2 items"
+msgstr "%1 di %2 elementi"
+
+#: QML
+msgid "%1 of %2 review items"
+msgstr "%1 di %2 elementi da esaminare"
+
+#: data/duplicate_review_repository.py:228
+msgid "A duplicate family requires non-exact match groups"
+msgstr ""
+"Una famiglia di duplicati richiede gruppi di immagini simili ma non "
+"identiche"
+
+#: indexing/duplicate_scan.py:382
+msgid "AI duplicate search was not prepared"
+msgstr "La ricerca di duplicati tramite IA non è stata preparata"
+
+#: QML
+msgid ""
+"AI similarity: %1; distance: %2\n"
+"%3: %4 / %5: %6\n"
+"Profile: %7; revision: %8"
+msgstr ""
+"Somiglianza IA: %1; distanza: %2\n"
+"%3: %4 / %5: %6\n"
+"Profilo: %7; revisione: %8"
+
+#: QML
+msgid "Apply reviewed"
+msgstr "Applica le scelte"
+
+#: QML
+msgid "Balanced"
+msgstr "Bilanciato"
+
+#: QML
+msgid "Broader match (0.80)"
+msgstr "Corrispondenza ampia (0,80)"
+
+#: QML
+msgid "Broader match (0.85)"
+msgstr "Corrispondenza ampia (0,85)"
+
+#: QML
+msgid "Checking similar images…"
+msgstr "Verifica delle immagini simili…"
+
+#: QML
+msgid "Close match (0.90)"
+msgstr "Simile (0,90)"
+
+#: QML
+msgid "Close match (0.92)"
+msgstr "Simile (0,92)"
+
+#: data/duplicate_review_repository.py:232
+msgid "Conflicting fingerprints for duplicate family member"
+msgstr "Impronte in conflitto per un elemento della famiglia di duplicati"
+
+#: ui/view_models/duplicate_controller.py:188
+#, python-brace-format
+msgid "Created: {time}"
+msgstr "Creato il: {time}"
+
+#: ui/view_models/duplicate_controller.py:189
+#, python-brace-format
+msgid "Database: {path}"
+msgstr "Database: {path}"
+
+#: QML
+msgid ""
+"Distinct candidate images per query image considered before applying the "
+"similarity threshold."
+msgstr ""
+"Numero di immagini candidate distinte per ogni immagine di ricerca prima "
+"di applicare la soglia di somiglianza."
+
+#: data/duplicate_review_repository.py:434
+msgid "Duplicate cluster member not found"
+msgstr "Elemento del cluster di duplicati non trovato"
+
+#: data/duplicate_review_repository.py:445
+msgid "Duplicate cluster not found"
+msgstr "Cluster di duplicati non trovato"
+
+#: ui/view_models/duplicate_controller.py:187
+msgid "Duplicate error report"
+msgstr "Rapporto degli errori della revisione dei duplicati"
+
+#: QML
+msgid "Exact groups: %1 · Similar groups: %2"
+msgstr "Gruppi di immagini identiche: %1 · Gruppi di immagini simili: %2"
+
+#: QML
+msgid "Extremely close match (0.98)"
+msgstr "Somiglianza estrema (0,98)"
+
+#: QML
+msgid "Files:"
+msgstr "File:"
+
+#: QML
+msgid "Group: %1 files"
+msgstr "Gruppo: %1 file"
+
+#: QML
+msgid "Image %1"
+msgstr "Immagine %1"
+
+#: data/duplicate_review_repository.py:383
+msgid "Invalid AI pair evidence"
+msgstr "Dati di confronto IA non validi per la coppia di immagini"
+
+#: data/duplicate_review_repository.py:401
+msgid "Invalid duplicate cluster"
+msgstr "Cluster di duplicati non valido"
+
+#: data/duplicate_review_repository.py:67
+msgid "Invalid duplicate review scope"
+msgstr "Ambito di revisione dei duplicati non valido"
+
+#: data/duplicate_review_repository.py:426
+msgid "Invalid representative audit"
+msgstr "Controllo dell’immagine rappresentativa non valido"
+
+#: QML
+msgid "Items: %1"
+msgstr "Elementi: %1"
+
+#: data/duplicate_review_repository.py:332
+msgid "Keeper action requires a duplicate family"
+msgstr "La scelta dell’immagine da conservare richiede una famiglia di duplicati"
+
+#: QML
+msgid "Loose match (0.70)"
+msgstr "Somiglianza debole (0,70)"
+
+#: QML
+msgid "More files"
+msgstr "Altri file"
+
+#: QML
+msgid "Nearest-neighbor candidates"
+msgstr "Candidati tra i vicini più prossimi"
+
+#: indexing/duplicate_scan.py:233
+msgid "Nearest-neighbor candidates must be an integer between 1 and 1000"
+msgstr ""
+"Il numero di candidati tra i vicini più prossimi deve essere un intero "
+"tra 1 e 1000"
+
+#: QML
+msgid "Nearly identical (0.97)"
+msgstr "Quasi identico (0,97)"
+
+#: QML
+msgid "Nearly identical (0.99)"
+msgstr "Quasi identico (0,99)"
+
+#: indexing/duplicate_scan.py:125
+#, python-brace-format
+msgid "No current fingerprint: {path}. Index the folder again."
+msgstr "Nessuna impronta aggiornata: {path}. Indicizza nuovamente la cartella."
+
+#: ui/view_models/duplicate_controller.py:406
+msgid "No matches pass the current filters"
+msgstr "Nessuna corrispondenza soddisfa i filtri attuali"
+
+#: QML
+msgid "No saved AI score for this comparison."
+msgstr "Nessun punteggio di somiglianza IA salvato per questo confronto."
+
+#: QML
+msgid "Open error report"
+msgstr "Apri il rapporto di errore"
+
+#: indexing/duplicate_scan.py:153
+msgid "Previous duplicate scan failed; scan again before deciding"
+msgstr ""
+"La precedente ricerca di duplicati non è riuscita; ripetila prima di "
+"decidere"
+
+#: data/duplicate_review_repository.py:642
+msgid "Reference must be kept"
+msgstr "L’immagine di riferimento deve essere conservata"
+
+#: QML
+msgid "Reference · kept"
+msgstr "Riferimento · conservato"
+
+#: ui/view_models/duplicate_controller.py:705
+msgid "Review this group again: the reference must be kept"
+msgstr "Riesamina questo gruppo: l’immagine di riferimento deve essere conservata"
+
+#: QML
+msgid "Scan settings: %1 neighbors; minimum similarity %2; probe fraction %3."
+msgstr ""
+"Impostazioni di scansione: %1 vicini; somiglianza minima %2; frazione di "
+"partizioni esaminate %3."
+
+#: ui/view_models/duplicate_controller.py:596
+msgid "Select a similar-image group"
+msgstr "Seleziona un gruppo di immagini simili"
+
+#: ui/view_models/duplicate_controller.py:419
+msgid "Select an image in this group"
+msgstr "Seleziona un’immagine in questo gruppo"
+
+#: QML
+msgid "Strict"
+msgstr "Rigoroso"
+
+#: QML
+msgid "Super Strict"
+msgstr "Molto rigoroso"
+
+#: ui/view_models/duplicate_controller.py:218
+msgid "The default text editor could not open the error report"
+msgstr "L’editor di testo predefinito non ha potuto aprire il rapporto di errore"
+
+#: ui/view_models/duplicate_controller.py:216
+msgid "The error report is no longer available"
+msgstr "Il rapporto di errore non è più disponibile"
+
+#: QML
+msgid ""
+"The reference is kept. For each other image, choose Keep or Move to bin. "
+"Nothing moves until Apply reviewed."
+msgstr ""
+"L’immagine di riferimento viene conservata. Per ogni altra immagine, "
+"scegli «Conserva» o «Sposta nel cestino». Nulla viene spostato prima di "
+"selezionare «Applica le scelte»."
+
+#: indexing/duplicate_apply.py:97 indexing/duplicate_apply.py:180
+msgid "This review was superseded by a family review"
+msgstr "Questa revisione è stata sostituita da quella della famiglia di duplicati"
+
+#: ui/view_models/duplicate_controller.py:221
+#, python-brace-format
+msgid "Unable to open error report: {error}"
+msgstr "Impossibile aprire il rapporto di errore: {error}"
+
+#: ui/view_models/duplicate_controller.py:199
+#, python-brace-format
+msgid ""
+"Unable to write error report: {error}. See the application log for "
+"details."
+msgstr ""
+"Impossibile scrivere il rapporto di errore: {error}. Consulta il registro"
+" dell’applicazione per i dettagli."
+
+#: QML
+msgid "Use as reference"
+msgstr "Usa come riferimento"
+
+#: QML
+msgid "Very close match (0.94)"
+msgstr "Molto simile (0,94)"
+
+#: QML
+msgid "Very close match (0.96)"
+msgstr "Molto simile (0,96)"
+
+#: indexing/duplicate_scan.py:302
+#, python-brace-format
+msgid ""
+"{count} file(s) skipped: no current fingerprint. Index these folders "
+"again to include them."
+msgstr ""
+"{count} file ignorati: manca un’impronta aggiornata. Indicizza nuovamente"
+" queste cartelle per includerli."
+
+#: QML
+msgid "Nearly identical (0.9999)"
+msgstr "Quasi identico (0,9999)"
+
+#: QML
+msgid "Nearly identical (0.999)"
+msgstr "Quasi identico (0,999)"

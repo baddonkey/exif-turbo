@@ -10,6 +10,8 @@ Run with:
 from __future__ import annotations
 
 import json
+import os
+import re
 import shutil
 from pathlib import Path
 from threading import Event, Thread, get_ident
@@ -21,11 +23,14 @@ from PIL import Image
 from PySide6.QtCore import Q_ARG, QCoreApplication, QMetaObject, QObject, QPoint, QPointF, QThread, Qt, QUrl
 from PySide6.QtGui import QWheelEvent
 from PySide6.QtQuick import QQuickItem, QQuickWindow
-from PySide6.QtQml import QQmlApplicationEngine
+from PySide6.QtQml import QQmlApplicationEngine, qmlEngine
 from PySide6.QtTest import QTest
 from pytestqt.qtbot import QtBot
 
 from exif_turbo.config import database_data_dir
+from exif_turbo.data.duplicate_review_repository import (
+    DuplicateReviewRepository, ReviewFile, SavedReviewGroup,
+)
 from exif_turbo.data.image_index_repository import ImageIndexRepository
 from exif_turbo.models.image_sidecar import ImageSidecar, SidecarSource
 from exif_turbo.models.image_tag import ImageTag, TagProvenance
@@ -41,6 +46,8 @@ from exif_turbo.ui.view_models.app_controller import AppController
 from exif_turbo.ui.workers.ai_search_worker import AiSearchWorker
 from exif_turbo.ui.workers.bulk_op_worker import BulkOpWorker
 from exif_turbo.ui.workers.image_set_membership_worker import ImageSetMembershipWorker
+from tests.ui.test_feature_translated_layout import _CatalogTranslator, catalog_translator
+from tests.ui.test_duplicates_page import _find_visual_item
 
 # How long to leave the window visible between steps (ms).
 _PAUSE_MS = 700
@@ -68,16 +75,20 @@ _COLORS = [
 ]
 
 
-def test_hybrid_mode_button_opens_browse_all_and_relevance_sort(
-    qtbot: QtBot, window: tuple[AppController, SearchListModel, QQuickWindow]
-) -> None:
-    controller, model, root = window
+def _unlock_demo(qtbot: QtBot, controller: AppController) -> None:
     controller.unlock(_TEST_PASSWORD)
     qtbot.waitUntil(
         lambda: not controller.isLocked and not controller.isSearching
         and controller.totalResults == 5,
         timeout=10000,
     )
+
+
+def test_hybrid_mode_button_opens_browse_all_and_relevance_sort(
+    qtbot: QtBot, window: tuple[AppController, SearchListModel, QQuickWindow]
+) -> None:
+    controller, model, root = window
+    _unlock_demo(qtbot, controller)
     controller.setAiEnabled(True)
     button = root.findChild(QQuickItem, "hybridSearchModeButton")
     assert button is not None
@@ -85,13 +96,7 @@ def test_hybrid_mode_button_opens_browse_all_and_relevance_sort(
     assert overlay is not None
     qtbot.waitUntil(lambda: button.isVisible() and button.width() > 0 and not overlay.isVisible())
 
-    center = button.mapToScene(QPointF(button.width() / 2, button.height() / 2))
-    QTest.mouseMove(root, QPoint(int(center.x()), int(center.y())))
-    qtbot.waitUntil(lambda: bool(button.property("hovered")))
-    QTest.mouseClick(
-        root, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier,
-        QPoint(int(center.x()), int(center.y())),
-    )
+    assert QMetaObject.invokeMethod(button, "click")
     qtbot.waitUntil(
         lambda: controller.isHybridSearchMode and not controller.isSearching
         and controller.totalResults == 5,
@@ -243,6 +248,220 @@ def window(
 # ── Tests ─────────────────────────────────────────────────────────────────────
 
 
+def test_recycle_bin_retention_control_saves_database_setting(
+    qtbot: QtBot,
+    window: tuple[AppController, SearchListModel, QQuickWindow],
+) -> None:
+    # Arrange
+    controller, _, root = window
+    engine = qmlEngine(root)
+    assert engine is not None
+    settings = engine.rootContext().contextProperty("settingsModel")
+    assert isinstance(settings, SettingsModel)
+    previous = settings.recycle_bin_retention_days
+    settings.setRecycleBinRetentionDays(90)
+    controller.unlock(_TEST_PASSWORD)
+    qtbot.waitUntil(lambda: not controller.isLocked, timeout=10000)
+    tab_bar = root.findChild(QQuickItem, "mainTabBar")
+    retention = root.findChild(QObject, "settingsRecycleBinRetention")
+    assert tab_bar is not None and retention is not None
+    tab_bar.setProperty("currentIndex", 7)
+    qtbot.waitUntil(lambda: retention.property("currentIndex") == 2)
+
+    # Act
+    retention.setProperty("currentIndex", 3)
+    assert QMetaObject.invokeMethod(retention, "activated", Q_ARG(int, 3))
+
+    # Assert
+    assert settings.recycle_bin_retention_days == 0
+    assert not settings.recycleBinRetentionError
+    assert "retentionDays" not in json.loads(settings.duplicateSettingsJson)
+    settings.setRecycleBinRetentionDays(previous)
+
+
+@pytest.mark.parametrize("language", ["de", "fr", "it", "rm"])
+def test_duplicate_settings_translated_and_visible_without_clipping(
+    qtbot: QtBot, catalog_translator: _CatalogTranslator,
+    window: tuple[AppController, SearchListModel, QQuickWindow],
+) -> None:
+    # Arrange
+    controller, _, root = window
+    engine = qmlEngine(root)
+    assert engine is not None
+    engine.retranslate()
+    controller.unlock(_TEST_PASSWORD)
+    qtbot.waitUntil(lambda: not controller.isLocked, timeout=10000)
+    root.showNormal()
+    root.resize(900, 600)
+    tab_bar = root.findChild(QQuickItem, "mainTabBar")
+    assert tab_bar is not None
+
+    # Act
+    tab_bar.setProperty("currentIndex", 7)
+    settings = root.findChild(QQuickItem, "duplicateDetectionSettings")
+    assert settings is not None
+    qtbot.waitUntil(lambda: settings.isVisible() and settings.width() > 0)
+
+    # Assert
+    for name in (
+        "duplicateScopeSettings", "duplicateDetectionSettings",
+        "duplicateKeeperSettings", "recycleBinSettings",
+    ):
+        flow = root.findChild(QQuickItem, name)
+        assert flow is not None and flow.isVisible()
+        assert QMetaObject.invokeMethod(flow, "forceLayout")
+        for item in flow.childItems():
+            if item.isVisible() and item.width() > 0:
+                assert item.x() + item.width() <= flow.width() + 1
+                assert item.width() + 1 >= item.implicitWidth()
+    for index in range(8):
+        tab = _find_visual_item(root.contentItem(), f"mainTab-{index}")
+        assert tab is not None
+        assert tab.width() + 1 >= float(tab.property("implicitContentWidth"))
+    last_tab = _find_visual_item(root.contentItem(), "mainTab-7")
+    assert last_tab is not None
+    qtbot.waitUntil(
+        lambda: last_tab.mapToItem(tab_bar, QPointF(0, 0)).x() + last_tab.width() <= tab_bar.width() + 1,
+        timeout=3000,
+    )
+    position = last_tab.mapToItem(tab_bar, QPointF(0, 0))
+    assert position.x() >= -1
+    assert position.x() + last_tab.width() <= tab_bar.width() + 1
+    assert catalog_translator.translate("", "Exact copies") in [
+        item.property("text") for item in settings.childItems()
+    ]
+    exact = root.findChild(QQuickItem, "duplicateExactSetting")
+    assert exact is not None
+    before = bool(exact.property("checked"))
+    assert QMetaObject.invokeMethod(exact, "click")
+    qtbot.waitUntil(lambda: bool(exact.property("checked")) != before)
+    assert QMetaObject.invokeMethod(exact, "click")
+    qtbot.waitUntil(lambda: bool(exact.property("checked")) == before)
+
+
+def test_settings_model_released_at_shutdown_duplicate_bindings_no_warnings(
+    qtbot: QtBot, window: tuple[AppController, SearchListModel, QQuickWindow],
+) -> None:
+    # Arrange
+    controller, _, root = window
+    engine = qmlEngine(root)
+    assert engine is not None
+    controller.unlock(_TEST_PASSWORD)
+    qtbot.waitUntil(lambda: not controller.isLocked, timeout=10000)
+    tab_bar = root.findChild(QQuickItem, "mainTabBar")
+    assert tab_bar is not None
+    tab_bar.setProperty("currentIndex", 7)
+    qtbot.waitUntil(lambda: root.findChild(QQuickItem, "duplicateExactSetting") is not None)
+    warnings: list[str] = []
+    engine.warnings.connect(lambda errors: warnings.extend(error.toString() for error in errors))
+
+    # Act
+    engine.rootContext().setContextProperty("settingsModel", None)
+    qtbot.wait(50)
+
+    # Assert
+    assert [warning for warning in warnings if "duplicateSettings" in warning] == []
+
+
+def test_duplicates_tab_after_database_reopened_reloads_saved_review(
+    qtbot: QtBot, window: tuple[AppController, SearchListModel, QQuickWindow],
+) -> None:
+    # Arrange
+    controller, _, root = window
+    controller.unlock(_TEST_PASSWORD)
+    qtbot.waitUntil(lambda: not controller.isLocked, timeout=10000)
+    root.findChild(QQuickItem, "mainTabBar").setProperty("currentIndex", root.property("duplicatesTab"))
+    qtbot.waitUntil(lambda: root.property("_duplicatesInitialized") is True, timeout=5000)
+    duplicates = controller._duplicates
+    assert controller._repo is not None and controller._folder_repo is not None
+
+    # Act
+    duplicates.detach()
+    duplicates.attach(controller._repo, controller._folder_repo, _TEST_PASSWORD)
+
+    # Assert
+    assert root.property("_duplicatesInitialized") is False
+    qtbot.waitUntil(lambda: root.property("_duplicatesInitialized") is True, timeout=5000)
+
+
+def test_duplicate_busy_overlay_blocks_input_and_shows_progress_after_delay(
+    qtbot: QtBot, window: tuple[AppController, SearchListModel, QQuickWindow],
+) -> None:
+    # Arrange
+    controller, _, root = window
+    controller.unlock(_TEST_PASSWORD)
+    qtbot.waitUntil(lambda: not controller.isLocked and not controller.isSearching, timeout=10000)
+    duplicates = controller._duplicates
+    popup = root.findChild(QObject, "duplicateBusyOverlay")
+    pane = root.findChild(QQuickItem, "duplicateProgressPane")
+    assert popup is not None and pane is not None
+    assert not popup.property("visible")
+
+    # Act
+    duplicates._worker = object()  # type: ignore[assignment]
+    duplicates.busyChanged.emit()
+    qtbot.waitUntil(lambda: bool(popup.property("opened")), timeout=2000)
+    shown_immediately = pane.isVisible()
+    qtbot.waitUntil(pane.isVisible, timeout=5000)
+    duplicates._worker = None
+    duplicates.busyChanged.emit()
+
+    # Assert
+    assert popup.property("modal") is True
+    assert not shown_immediately
+    qtbot.waitUntil(lambda: not popup.property("visible"), timeout=2000)
+    assert not pane.isVisible()
+
+
+def test_duplicate_busy_overlay_shows_step_counts_time_and_found_groups(
+    qtbot: QtBot, window: tuple[AppController, SearchListModel, QQuickWindow],
+) -> None:
+    # Arrange
+    controller, _, root = window
+    controller.unlock(_TEST_PASSWORD)
+    qtbot.waitUntil(lambda: not controller.isLocked and not controller.isSearching, timeout=10000)
+    duplicates = controller._duplicates
+    pane = root.findChild(QQuickItem, "duplicateProgressPane")
+    assert pane is not None
+    duplicates._worker = object()  # type: ignore[assignment]
+    duplicates._steps = ("exact", "likely")
+    duplicates.busyChanged.emit()
+    qtbot.waitUntil(pane.isVisible, timeout=5000)
+
+    # Act
+    duplicates._stage, duplicates._done, duplicates._total = "likely", 1234, 5000
+    duplicates._groups_found, duplicates._remaining = 7, 95
+    assert controller._repo is not None
+    reviews = DuplicateReviewRepository(controller._repo)
+    members = [ReviewFile(f"{name}.jpg", name * 64, None) for name in "abcde"]
+    groups = []
+    for pair in (members[:2], members[1:3]):
+        review = reviews.get_or_create("visual", pair, pair[0].path)
+        groups.append(SavedReviewGroup(review, tuple(pair)))
+    exact = reviews.get_or_create("exact", members[3:], members[3].path)
+    groups.append(SavedReviewGroup(exact, tuple(members[3:])))
+    duplicates.model.set_groups(groups)
+    duplicates.progressChanged.emit()
+    qtbot.wait(50)
+
+    # Assert
+    def text(name: str) -> str:
+        label = root.findChild(QQuickItem, name)
+        assert label is not None
+        return str(label.property("text"))
+
+    assert text("duplicateProgressStep") == "Step 2 of 2"
+    assert text("duplicateProgressStage") == "Comparing similar images…"
+    assert re.fullmatch(r"1\D?234 of 5\D?000 files \(24%\)", text("duplicateProgressCount"))
+    assert text("duplicateProgressTime").endswith("about 1:35 left in this step")
+    assert text("duplicateProgressGroups") == (
+        "Matches: 2 · Similar groups: 1\nExact groups: 1 · Unique files: 5 (provisional)"
+    )
+    duplicates._worker = None
+    duplicates._steps = ()
+    duplicates.busyChanged.emit()
+
+
 def test_maintenance_completion_keeps_worker_alive_until_native_join(
     qtbot: QtBot, tmp_path: Path,
 ) -> None:
@@ -331,9 +550,7 @@ def test_unlock_shows_all_images(
     controller, search_model, _ = window
 
     # Act
-    with qtbot.waitSignal(controller.totalResultsChanged, timeout=3000):
-        controller.unlock(_TEST_PASSWORD)
-    qtbot.wait(_PAUSE_MS)
+    _unlock_demo(qtbot, controller)
 
     # Assert
     assert not controller.isLocked
@@ -429,8 +646,7 @@ def test_selection_and_action_menu_entries_disabled_outside_search_browse(
 ) -> None:
     # Arrange
     controller, _, root = window
-    with qtbot.waitSignal(controller.totalResultsChanged, timeout=3000):
-        controller.unlock(_TEST_PASSWORD)
+    _unlock_demo(qtbot, controller)
     tab_bar = root.findChild(QObject, "mainTabBar")
     action_names = [
         "selectAllAction",
@@ -470,8 +686,7 @@ def test_sets_actions_follow_selected_set_and_preserve_search_scope(
 ) -> None:
     # Arrange
     controller, _, root = window
-    with qtbot.waitSignal(controller.totalResultsChanged, timeout=3000):
-        controller.unlock(_TEST_PASSWORD)
+    _unlock_demo(qtbot, controller)
     assert controller._repo is not None
     image_paths = [str(demo_db[1] / "images" / camera[0]) for camera in _CAMERAS]
     first_id = controller.createImageSet("First action scope")
@@ -528,8 +743,7 @@ def ai_search_window(
 ) -> tuple[AppController, SearchListModel, QQuickWindow, list[str]]:
     """Main window showing a completed AI search for "forest"."""
     controller, model, root = window
-    with qtbot.waitSignal(controller.totalResultsChanged, timeout=3000):
-        controller.unlock(_TEST_PASSWORD)
+    _unlock_demo(qtbot, controller)
     assert controller._repo is not None
     rows = list(reversed(controller._repo.search_images("", 2, 0)))
 
@@ -628,8 +842,7 @@ def test_sets_tab_displays_and_manages_database_sets(
 ) -> None:
     # Arrange
     controller, _, root = window
-    with qtbot.waitSignal(controller.totalResultsChanged, timeout=3000):
-        controller.unlock(_TEST_PASSWORD)
+    _unlock_demo(qtbot, controller)
     set_id = controller.createImageSet("Family")
     tab_bar = root.findChild(QObject, "mainTabBar")
     sets_page = root.findChild(QObject, "setsPage")
@@ -755,8 +968,7 @@ def test_sets_plus_button_creates_set_through_name_dialog(
 ) -> None:
     # Arrange
     controller, _, root = window
-    with qtbot.waitSignal(controller.totalResultsChanged, timeout=3000):
-        controller.unlock(_TEST_PASSWORD)
+    _unlock_demo(qtbot, controller)
     tab_bar = root.findChild(QObject, "mainTabBar")
     create_button = root.findChild(QObject, "createImageSetButton")
     create_dialog = root.findChild(QObject, "createSetDialog")
@@ -787,8 +999,7 @@ def test_sets_member_double_click_toggles_shared_tagging_drawer(
 ) -> None:
     # Arrange
     controller, _, root = window
-    with qtbot.waitSignal(controller.totalResultsChanged, timeout=3000):
-        controller.unlock(_TEST_PASSWORD)
+    _unlock_demo(qtbot, controller)
     set_id = controller.createImageSet("Tagging drawer set")
     target_set_id = controller.createImageSet("Other tagging target")
     image_path = str(demo_db[1] / "images" / _CAMERAS[0][0])
@@ -888,8 +1099,7 @@ def test_sets_member_list_scrolls_and_navigates_across_pages(
 ) -> None:
     # Arrange
     controller, _, root = window
-    with qtbot.waitSignal(controller.totalResultsChanged, timeout=3000):
-        controller.unlock(_TEST_PASSWORD)
+    _unlock_demo(qtbot, controller)
     set_id = controller.createImageSet("Keyboard navigation set")
     assert controller._repo is not None
     member_paths = [
@@ -964,8 +1174,7 @@ def test_sets_list_hover_does_not_show_selection(
 ) -> None:
     # Arrange
     controller, _, root = window
-    with qtbot.waitSignal(controller.totalResultsChanged, timeout=3000):
-        controller.unlock(_TEST_PASSWORD)
+    _unlock_demo(qtbot, controller)
     first_set_id = controller.createImageSet("Selected set")
     hovered_set_id = controller.createImageSet("Hovered set")
     tab_bar = root.findChild(QObject, "mainTabBar")
@@ -1012,8 +1221,7 @@ def test_set_member_list_hover_does_not_highlight_unselected_member(
 ) -> None:
     # Arrange
     controller, _, root = window
-    with qtbot.waitSignal(controller.totalResultsChanged, timeout=3000):
-        controller.unlock(_TEST_PASSWORD)
+    _unlock_demo(qtbot, controller)
     set_id = controller.createImageSet("Member hover set")
     member_paths = [
         str(demo_db[1] / "images" / filename)
@@ -1072,8 +1280,7 @@ def test_sets_operation_running_shows_progress_and_cancel_controls(
 ) -> None:
     # Arrange
     controller, _, root = window
-    with qtbot.waitSignal(controller.totalResultsChanged, timeout=3000):
-        controller.unlock(_TEST_PASSWORD)
+    _unlock_demo(qtbot, controller)
     tab_bar = root.findChild(QObject, "mainTabBar")
     progress_row = root.findChild(QObject, "imageSetOperationProgressRow")
     progress_bar = root.findChild(QObject, "imageSetOperationProgressBar")
@@ -1115,8 +1322,7 @@ def test_set_member_search_button_preserves_selection_and_scrolls_into_view(
 ) -> None:
     # Arrange
     controller, search_model, root = window
-    with qtbot.waitSignal(controller.totalResultsChanged, timeout=3000):
-        controller.unlock(_TEST_PASSWORD)
+    _unlock_demo(qtbot, controller)
     root.showNormal()
     root.resize(1200, 900)
     image_paths = [str(demo_db[1] / "images" / camera[0]) for camera in _CAMERAS]
@@ -1216,8 +1422,7 @@ def test_sets_reapply_group_filter_changes_update_enabled_state(
 ) -> None:
     # Arrange
     controller, _, root = window
-    with qtbot.waitSignal(controller.totalResultsChanged, timeout=3000):
-        controller.unlock(_TEST_PASSWORD)
+    _unlock_demo(qtbot, controller)
     set_id = controller.createImageSet("Filter actions")
     sets_page = root.findChild(QObject, "setsPage")
     assert sets_page is not None
@@ -1257,8 +1462,7 @@ def test_sets_action_separators_wrapping_hides_row_end_diamonds(
 ) -> None:
     # Arrange
     controller, _, root = window
-    with qtbot.waitSignal(controller.totalResultsChanged, timeout=3000):
-        controller.unlock(_TEST_PASSWORD)
+    _unlock_demo(qtbot, controller)
     tab_bar = root.findChild(QObject, "mainTabBar")
     add_group = root.findChild(QQuickItem, "addSetActionGroup")
     filter_group = root.findChild(QQuickItem, "filterSetActionGroup")
@@ -1328,8 +1532,7 @@ def test_sets_splitter_width_stays_when_selection_changes(
 ) -> None:
     # Arrange
     controller, _, root = window
-    with qtbot.waitSignal(controller.totalResultsChanged, timeout=3000):
-        controller.unlock(_TEST_PASSWORD)
+    _unlock_demo(qtbot, controller)
     first_id = controller.createImageSet("First")
     second_id = controller.createImageSet("Second")
     tab_bar = root.findChild(QObject, "mainTabBar")
@@ -1363,8 +1566,7 @@ def test_derivative_export_tab_shows_seeded_flavours(
 ) -> None:
     # Arrange
     controller, _, root = window
-    with qtbot.waitSignal(controller.totalResultsChanged, timeout=3000):
-        controller.unlock(_TEST_PASSWORD)
+    _unlock_demo(qtbot, controller)
     tab_bar = root.findChild(QObject, "mainTabBar")
     export_page = root.findChild(QObject, "derivativeExportPage")
     flavour_list = root.findChild(QObject, "derivativeFlavourList")
@@ -1373,7 +1575,7 @@ def test_derivative_export_tab_shows_seeded_flavours(
     assert flavour_list is not None
 
     # Act
-    tab_bar.setProperty("currentIndex", 4)
+    tab_bar.setProperty("currentIndex", root.property("derivativeExportTab"))
 
     # Assert
     qtbot.waitUntil(lambda: bool(export_page.property("visible")))
@@ -1386,8 +1588,7 @@ def test_derivative_export_duplicate_uses_unique_name_suffix_and_id(
 ) -> None:
     # Arrange
     controller, _, root = window
-    with qtbot.waitSignal(controller.totalResultsChanged, timeout=3000):
-        controller.unlock(_TEST_PASSWORD)
+    _unlock_demo(qtbot, controller)
     page = root.findChild(QObject, "derivativeExportPage")
     duplicate_button = root.findChild(QObject, "duplicateDerivativeFlavourButton")
     assert page is not None
@@ -1415,8 +1616,7 @@ def test_derivative_export_dialog_metadata_overrides_reset_on_reopen(
 ) -> None:
     # Arrange
     controller, _, root = window
-    with qtbot.waitSignal(controller.totalResultsChanged, timeout=3000):
-        controller.unlock(_TEST_PASSWORD)
+    _unlock_demo(qtbot, controller)
     dialog = root.findChild(QObject, "derivativeExportDialog")
     assert dialog is not None
     dialog.setProperty("sampleSourcePath", "D:/Pictures/DSC_1234.MOV")
@@ -1450,8 +1650,7 @@ def test_derivative_export_folder_picker_converts_local_file_url(
 ) -> None:
     # Arrange
     controller, _, root = window
-    with qtbot.waitSignal(controller.totalResultsChanged, timeout=3000):
-        controller.unlock(_TEST_PASSWORD)
+    _unlock_demo(qtbot, controller)
     dialog = root.findChild(QObject, "derivativeExportDialog")
     assert dialog is not None
     output_directory = tmp_path / "Derivative Output"
@@ -1473,8 +1672,7 @@ def test_derivative_export_disables_export_for_duplicate_preview_names(
 ) -> None:
     # Arrange
     controller, _, root = window
-    with qtbot.waitSignal(controller.totalResultsChanged, timeout=3000):
-        controller.unlock(_TEST_PASSWORD)
+    _unlock_demo(qtbot, controller)
     dialog = root.findChild(QObject, "derivativeExportDialog")
     assert dialog is not None
     settings = dialog.property("appSettings")
@@ -1503,8 +1701,7 @@ def test_search_image_set_filter_limits_results_and_can_be_cleared(
 ) -> None:
     # Arrange
     controller, search_model, root = window
-    with qtbot.waitSignal(controller.totalResultsChanged, timeout=3000):
-        controller.unlock(_TEST_PASSWORD)
+    _unlock_demo(qtbot, controller)
     assert controller._repo is not None
     member_path = tmp_path / "member.jpg"
     other_path = tmp_path / "other.jpg"
@@ -1567,8 +1764,7 @@ def test_search_set_filter_loads_persisted_sets_after_unlock(
     assert set_combo is not None
 
     # Act
-    with qtbot.waitSignal(controller.totalResultsChanged, timeout=3000):
-        controller.unlock(_TEST_PASSWORD)
+    _unlock_demo(qtbot, controller)
     assert "Previously saved" in controller.imageSetsJson
     qtbot.waitUntil(lambda: int(set_combo.property("count")) == 3, timeout=3000)
 
@@ -1712,8 +1908,7 @@ def test_search_exact_model_name_returns_one_result(
 ) -> None:
     # Arrange
     controller, search_model, _ = window
-    with qtbot.waitSignal(controller.totalResultsChanged, timeout=3000):
-        controller.unlock(_TEST_PASSWORD)
+    _unlock_demo(qtbot, controller)
 
     # Act
     with qtbot.waitSignal(controller.totalResultsChanged, timeout=3000):
@@ -1731,8 +1926,7 @@ def test_clear_search_restores_all_results(
 ) -> None:
     # Arrange — unlock and narrow the results first
     controller, search_model, _ = window
-    with qtbot.waitSignal(controller.totalResultsChanged, timeout=3000):
-        controller.unlock(_TEST_PASSWORD)
+    _unlock_demo(qtbot, controller)
     controller.search("Fujifilm")
     qtbot.wait(_PAUSE_MS)
 
@@ -1752,8 +1946,7 @@ def test_search_no_match_returns_empty_results(
 ) -> None:
     # Arrange
     controller, search_model, _ = window
-    with qtbot.waitSignal(controller.totalResultsChanged, timeout=3000):
-        controller.unlock(_TEST_PASSWORD)
+    _unlock_demo(qtbot, controller)
 
     # Act
     with qtbot.waitSignal(controller.totalResultsChanged, timeout=3000):
@@ -2450,6 +2643,44 @@ def test_selectResult_rapid_calls_use_last_path(
     path_part = src.split("?", 1)[0]
     assert path_part.endswith(encoded_2)
     assert src.startswith("image://preview/") or src.startswith("image://raw/")
+
+
+def test_selectResult_details_show_stored_sha256_with_change_warning(
+    qtbot: QtBot,
+    bare_controller: AppController,
+) -> None:
+    # Arrange
+    with qtbot.waitSignal(bare_controller.totalResultsChanged, timeout=3000):
+        bare_controller.unlock(_TEST_PASSWORD)
+    path = bare_controller._search_model.get_path(0)
+    digest = "a" * 64
+    info = os.stat(path)
+    bare_controller._repo.set_content_hashes([(path, digest, info.st_size, info.st_mtime_ns)])
+
+    # Act
+    bare_controller.selectResult(0)
+    fresh = bare_controller.detailsHtml
+    card_sha = bare_controller._search_model.data(
+        bare_controller._search_model.index(0, 0), SearchListModel.Sha256Role,
+    )
+    bare_controller._repo.set_content_hashes([(path, digest, info.st_size, info.st_mtime_ns + 1)])
+    bare_controller.selectResult(0)
+    stale = bare_controller.detailsHtml
+    bare_controller.selectResult(1)
+    unhashed = bare_controller.detailsHtml
+
+    # Assert
+    assert "File:SHA256" in fresh and digest in fresh
+    assert "file changed since hashing" not in fresh
+    assert card_sha == digest
+    assert digest in stale and "file changed since hashing" in stale
+    assert "File:SHA256" not in unhashed
+    # The demo DB is module-scoped — leave no hash behind for other tests.
+    bare_controller._repo.conn.execute(
+        "UPDATE images SET content_sha256 = NULL, content_sha256_size = NULL, "
+        "content_sha256_mtime_ns = NULL"
+    )
+    bare_controller._repo.commit()
 
 
 def test_clear_details_cancels_pending_preview(

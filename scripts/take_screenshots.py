@@ -4,7 +4,12 @@
 Usage (from the project root, with the venv active):
     python scripts/take_screenshots.py
     python scripts/take_screenshots.py --demo-only
-     python scripts/take_screenshots.py --derivative-only
+    python scripts/take_screenshots.py --derivative-only
+    python scripts/take_screenshots.py --duplicates-only
+
+--duplicates-only rebuilds only the demo index (using schweiz samples and
+copies under docs/screenshots/) and captures 17–19, leaving other PNGs alone.
+It has a two-minute GUI deadline and never confirms a file removal.
 
 Requirements:
     - ExifTool must be on PATH (used by IndexerService)
@@ -38,6 +43,9 @@ Output files:
     14_set_action_menu.png   -- Action menu scoped to a selected set
     15_derivative_export_settings.png -- Derivative export flavour settings
     16_derivative_export_dialog.png -- Export dialog with flavour previews
+    17_duplicates_overview.png -- Three-image group, top strip and bottom actions
+    18_duplicates_settings.png -- Duplicates and shared Recycle Bin settings
+    19_duplicates_apply_reviewed.png -- Apply reviewed confirmation (not accepted)
     demo_indexed_folders.png -- indexed folders in a taller demo window
     demo_exif_results.png    -- broad EXIF search with bottom metadata visible
     demo_ai_mode.png         -- AI search with bottom metadata visible
@@ -53,6 +61,7 @@ import sys
 import json
 import logging
 import tempfile
+import time
 from pathlib import Path
 from typing import Any
 
@@ -81,6 +90,7 @@ THUMB_CACHE = SCREENSHOTS_DIR / "thumbs"
 from PySide6.QtCore import QTimer, QUrl  # noqa: E402
 from PySide6.QtGui import QFont, QFontDatabase, QGuiApplication, QIcon, QImageReader  # noqa: E402
 from PySide6.QtQml import QQmlApplicationEngine  # noqa: E402
+from PySide6.QtQuick import QQuickWindow  # noqa: E402
 from PySide6.QtQuickControls2 import QQuickStyle  # noqa: E402
 
 from exif_turbo.data.image_index_repository import ImageIndexRepository  # noqa: E402
@@ -119,18 +129,21 @@ _STEPS = [
     "14_set_action_menu",
     "15_derivative_export_settings",
     "16_derivative_export_dialog",
+    "17_duplicates_overview",
+    "18_duplicates_settings",
+    "19_duplicates_apply_reviewed",
 ]
 
-_TAB_SEARCH = 0
-_TAB_BROWSE = 1
-_TAB_SETS = 2
-_TAB_INDEXED_FOLDERS = 3
-_TAB_DERIVATIVE_EXPORT = 4
+_TAB_SEARCH = "searchTab"
+_TAB_BROWSE = "browseTab"
+_TAB_SETS = "setsTab"
+_TAB_INDEXED_FOLDERS = "indexedFoldersTab"
+_TAB_DERIVATIVE_EXPORT = "derivativeExportTab"
 
 
 # -- Database builder ----------------------------------------------------------
 
-def build_demo_db(extra_folders: list[Path]) -> None:
+def build_demo_db(extra_folders: list[Path], *, schweiz_only: bool = False) -> None:
     """Index each sample sub-folder as a separate indexed folder into the demo database."""
     if DB_PATH.exists():
         DB_PATH.unlink()
@@ -140,7 +153,8 @@ def build_demo_db(extra_folders: list[Path]) -> None:
     repo = ImageIndexRepository(DB_PATH, key="")
     service = IndexerService(repo)
     folder_counts: list[tuple[Path, int]] = []
-    for subfolder in [*SAMPLE_FOLDERS, *extra_folders]:
+    sample_folders = SAMPLE_FOLDERS[:3] if schweiz_only else SAMPLE_FOLDERS
+    for subfolder in [*sample_folders, *extra_folders]:
         print(f"Indexing {subfolder.name} ...")
         count, _errors = service.build_index(
             folders=[subfolder],
@@ -380,6 +394,7 @@ def _run_gui(
     demo_only: bool = False,
     tagged_sample: Path | None = None,
     derivative_only: bool = False,
+    duplicates_only: bool = False,
 ) -> None:
     app = QGuiApplication(sys.argv)
     app.setApplicationName("Exif-Turbo")
@@ -409,7 +424,12 @@ def _run_gui(
     search_model = SearchListModel(cache_dir=THUMB_CACHE)
     exif_model = ExifListModel()
     folder_model = FolderListModel()
-    settings = SettingsModel(THUMB_CACHE / "settings.json")
+    settings_path = THUMB_CACHE / (
+        "duplicates-settings.json" if duplicates_only else "settings.json"
+    )
+    if duplicates_only:
+        settings_path.unlink(missing_ok=True)
+    settings = SettingsModel(settings_path)
     settings.setTaggingEnabled(True)
     thumb_provider = ThumbnailImageProvider()
     ctrl = AppController(
@@ -448,24 +468,27 @@ def _run_gui(
         sys.exit(1)
 
     root = engine.rootObjects()[0]
+    if not isinstance(root, QQuickWindow):
+        raise RuntimeError("Screenshot application root is not a Qt Quick window")
+    duplicates = ctrl.duplicate_controller
     root.showNormal()
     root.setProperty("_demoMode", demo_only)
     root.setProperty("width", 1920 if demo_only else 1200)
     root.setProperty("height", 1080 if demo_only else 800)
 
-    def switch_tab(index: int) -> None:
+    def switch_tab(tab_property: str) -> None:
         """Switch the main tab bar by objectName."""
         from PySide6.QtCore import QObject
         tab_bar = root.findChild(QObject, "mainTabBar")
         if tab_bar:
-            tab_bar.setProperty("currentIndex", index)
+            tab_bar.setProperty("currentIndex", root.property(tab_property))
         else:
             print("  WARNING: mainTabBar not found -- tab switch skipped")
 
     # -- Step 0: lock screen ---------------------------------------------------
     def step_0_lock() -> None:
         switch_tab(_TAB_SEARCH)
-        if not demo_only and not derivative_only:
+        if not demo_only and not derivative_only and not duplicates_only:
             _grab(root, "01_lock_screen")
         ctrl.unlock("")
         ctrl._start_auto_thumbs()  # not triggered automatically on a pre-built DB
@@ -477,6 +500,9 @@ def _run_gui(
             QTimer.singleShot(100, step_0_wait_thumbs)
             return
         print(f"  Thumbnails done ({ctrl._thumb_total}) -- waiting for preview to decode ...")
+        if duplicates_only:
+            QTimer.singleShot(400, step_duplicates_scan)
+            return
         if derivative_only:
             QTimer.singleShot(400, step_9_derivative_settings)
             return
@@ -821,20 +847,242 @@ def _run_gui(
         print(f"  Done -- screenshots in {SCREENSHOTS_DIR.relative_to(_REPO_ROOT)}/")
         QTimer.singleShot(300, app.quit)
 
+    # -- Bounded Duplicates-only captures ------------------------------------
+    def duplicate_failure(message: str) -> None:
+        print(f"ERROR: Duplicates capture: {message}")
+        app.exit(1)
+
+    def duplicate_wait(predicate: Any, callback: Any, timeout_s: float = 30) -> None:
+        deadline = time.monotonic() + timeout_s
+
+        def poll() -> None:
+            try:
+                if predicate():
+                    QTimer.singleShot(400, callback)
+                elif time.monotonic() >= deadline:
+                    duplicate_failure("timed out waiting for populated UI")
+                else:
+                    QTimer.singleShot(100, poll)
+            except Exception as exc:
+                duplicate_failure(str(exc))
+
+        poll()
+
+    def find_duplicate_object(name: str) -> Any:
+        from PySide6.QtCore import QObject
+
+        obj = root.findChild(QObject, name)
+        if obj is not None:
+            return obj
+        pending = [root.contentItem()]
+        while pending:
+            item = pending.pop()
+            if item.objectName() == name:
+                return item
+            pending.extend(item.childItems())
+        return None
+
+    def duplicate_object(name: str) -> Any:
+        obj = find_duplicate_object(name)
+        if obj is None:
+            raise RuntimeError(f"Missing QML object: {name}")
+        return obj
+
+    def duplicate_capture(
+        name: str, controls: list[str], *, bottom_control: str | None = None,
+    ) -> None:
+        """Fail instead of saving a frame with missing or clipped controls."""
+        from PySide6.QtCore import QPointF
+
+        for control in controls:
+            item = duplicate_object(control)
+            point = item.mapToScene(QPointF(0, 0))
+            if (
+                not item.property("visible")
+                or item.width() <= 0 or item.height() <= 0
+                or point.x() < 0 or point.y() < 0
+                or point.x() + item.width() > root.width() + 1
+                or point.y() + item.height() > root.height() + 1
+            ):
+                raise RuntimeError(f"Control is hidden or clipped: {control}")
+        image = root.grabWindow()
+        if bottom_control is not None:
+            bottom = duplicate_object(bottom_control)
+            height = round(bottom.mapToScene(QPointF(0, bottom.height())).y()) + 16
+            image = image.copy(0, 0, image.width(), min(image.height(), height))
+        if image.isNull() or not image.save(str(SCREENSHOTS_DIR / f"{name}.png")):
+            raise RuntimeError(f"Unable to save {name}")
+        print(f"  Saved {name}.png")
+
+    def step_duplicates_scan() -> None:
+        try:
+            root.setProperty("width", 1600)
+            root.setProperty("height", 1100)
+            options = settings.duplicate_settings.to_dict()
+            options.update(exact=True, likely=False, visual=False,
+                           preferredFolder=str(SAMPLE_DATA / "Wildlife"))
+            settings.setDuplicateSettings(json.dumps(options))
+            if settings.duplicateSettingsError:
+                raise RuntimeError(settings.duplicateSettingsError)
+            switch_tab("duplicatesTab")
+            # Only bundled samples and demo copies were indexed.
+            duplicates.startScan([], [])
+            duplicate_wait(lambda: not duplicates.is_busy, step_duplicates_select)
+        except Exception as exc:
+            duplicate_failure(str(exc))
+
+    def step_duplicates_select() -> None:
+        try:
+            model = duplicates.review_model
+            for row in range(model.rowCount()):
+                index = model.index(row, 0)
+                count = model.data(index, model.FileCountRole)
+                key = model.data(index, model.GroupKeyRole)
+                if isinstance(count, int) and count >= 3 and isinstance(key, str):
+                    duplicates.selectGroup(key)
+                    break
+            else:
+                raise RuntimeError("No three-image duplicate group was found")
+
+            def previews_ready() -> bool:
+                from PySide6.QtCore import QObject
+                from PySide6.QtQml import QQmlExpression, qmlContext
+
+                for side in (0, 1):
+                    preview = find_duplicate_object(f"duplicatePreview-{side}")
+                    if preview is None:
+                        return False
+                    image = preview.findChild(QObject, "zoomImage")
+                    if image is None:
+                        return False
+                    context = qmlContext(image)
+                    if context is None:
+                        raise RuntimeError("Unable to find the preview image's QML context")
+                    expression = QQmlExpression(context, image, "Number(status)")
+                    status, undefined = expression.evaluate()
+                    if expression.hasError() or undefined:
+                        raise RuntimeError(f"Unable to read preview status: {expression.error().toString()}")
+                    if status == 3:
+                        raise RuntimeError(f"Unable to load comparison preview {side}")
+                    if status != 1:
+                        return False
+                return True
+
+            duplicate_wait(previews_ready, step_duplicates_overview)
+        except Exception as exc:
+            duplicate_failure(str(exc))
+
+    def step_duplicates_overview() -> None:
+        try:
+            duplicate_capture("17_duplicates_overview", [
+                "duplicateMemberStrip", "duplicateComparison",
+                "duplicateComparisonActions-0", "duplicateComparisonActions-1",
+                "duplicateApplyButton", "duplicateBin-1", "duplicatePinReference",
+            ])
+            # Show all settings enabled without starting AI or another scan.
+            options = settings.duplicate_settings.to_dict()
+            options.update(likely=True, visual=True, likelyPrecision="super_strict")
+            settings.setDuplicateSettings(json.dumps(options))
+            if settings.duplicateSettingsError:
+                raise RuntimeError(settings.duplicateSettingsError)
+            switch_tab("settingsTab")
+            QTimer.singleShot(500, step_duplicates_settings)
+        except Exception as exc:
+            duplicate_failure(str(exc))
+
+    def step_duplicates_settings() -> None:
+        try:
+            duplicate_capture("18_duplicates_settings", [
+                "duplicateScopeSettings", "duplicateDetectionSettings",
+                "duplicateNeighborSettings", "duplicateKeeperSettings",
+                "settingsDuplicateLikelyPrecision", "settingsDuplicateVisualPrecision",
+                "recycleBinSettings", "settingsRecycleBinRetention",
+                "recycleBinRetentionDescription",
+            ], bottom_control="recycleBinRetentionDescription")
+            switch_tab("duplicatesTab")
+            details = json.loads(duplicates.selected_group_json)
+            key = details["key"]
+            for member in details["members"]:
+                if member["path"] != details["reference"]:
+                    duplicates.setChoice(member["path"], "bin")
+            # Completing review may auto-select another group.
+            duplicates.selectGroup(key)
+            duplicate_wait(lambda: not duplicates.is_busy, step_duplicates_confirm)
+        except Exception as exc:
+            duplicate_failure(str(exc))
+
+    def step_duplicates_confirm() -> None:
+        from PySide6.QtCore import QMetaObject, Qt
+
+        try:
+            preview = duplicates.applyPreview()
+            if not json.loads(preview):
+                raise RuntimeError("Apply reviewed summary is empty")
+            dialog = duplicate_object("duplicateApplyDialog")
+            dialog.setProperty("preview", preview)
+            if not QMetaObject.invokeMethod(dialog, "open", Qt.ConnectionType.DirectConnection):
+                raise RuntimeError("Unable to open Apply reviewed confirmation")
+            QTimer.singleShot(500, step_duplicates_confirmation_grab)
+        except Exception as exc:
+            duplicate_failure(str(exc))
+
+    def step_duplicates_confirmation_grab() -> None:
+        try:
+            dialog = duplicate_object("duplicateApplyDialog")
+            if (
+                not dialog.property("visible")
+                or not json.loads(str(dialog.property("preview")))
+                or float(dialog.property("height")) > root.height() - 40
+                or dialog.property("footer") is None
+            ):
+                raise RuntimeError("Confirmation is empty, hidden or clipped")
+            duplicate_capture("19_duplicates_apply_reviewed", [])
+            # Never accept this dialog or move originals/demo files.
+            app.quit()
+        except Exception as exc:
+            duplicate_failure(str(exc))
+
+    if duplicates_only:
+        QTimer.singleShot(120_000, lambda: duplicate_failure("GUI deadline exceeded"))
+
     # Kick off after a settle delay (QML init + window paint)
     QTimer.singleShot(800, step_0_lock)
 
-    app.exec()
+    result = app.exec()
+    if result:
+        raise SystemExit(result)
 
 
 def main() -> None:
+    duplicates_only = "--duplicates-only" in sys.argv
+    if duplicates_only:
+        sys.argv.remove("--duplicates-only")
     demo_only = "--demo-only" in sys.argv
     if demo_only:
         sys.argv.remove("--demo-only")
     derivative_only = "--derivative-only" in sys.argv
     if derivative_only:
         sys.argv.remove("--derivative-only")
+    if sum((demo_only, derivative_only, duplicates_only)) > 1:
+        raise SystemExit("Choose only one screenshot selector")
     logging.basicConfig(level=logging.WARNING)
+    if duplicates_only:
+        # All generated data stays under the screenshots directory. No GPS
+        # fixtures, user's database, user photos, or network AI model needed.
+        SCREENSHOTS_DIR.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(
+            prefix="duplicates-samples-", dir=SCREENSHOTS_DIR,
+        ) as temp_dir:
+            folder = Path(temp_dir)
+            tagged_sample = folder / TAGGING_SAMPLE_SOURCE.name
+            shutil.copy2(TAGGING_SAMPLE_SOURCE, tagged_sample)
+            shutil.copy2(TAGGING_SAMPLE_SOURCE, folder / "Red deer - Copy.jpg")
+            castle = next((SAMPLE_DATA / "Schl\u00f6sser").glob("001*.jpg"))
+            shutil.copy2(castle, folder / "Chillon - Copy.jpg")
+            build_demo_db([folder], schweiz_only=True)
+            build_thumbs_and_previews()
+            _run_gui(tagged_sample=tagged_sample, duplicates_only=True)
+        return
     with tempfile.TemporaryDirectory(prefix="exif-turbo-docs-") as temp_dir:
         tagged_folder = Path(temp_dir) / "Wildlife"
         tagged_folder.mkdir()

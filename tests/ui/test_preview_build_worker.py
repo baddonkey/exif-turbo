@@ -71,6 +71,9 @@ def test_preview_worker_renders_jpeg_for_each_indexed_image(
         st = s.stat()
         name = preview_cache_name_from_stamp(str(s), st.st_mtime, st.st_size)
         assert (out_dir / name).exists(), f"missing preview for {s.name}"
+    repo = ImageIndexRepository(db, key="")
+    assert not repo.get_content_hashes([str(s) for s in sources])
+    repo.close()
 
 
 def test_preview_worker_skips_already_cached_files(

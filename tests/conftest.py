@@ -1,9 +1,10 @@
 from __future__ import annotations
 
+import hashlib
 import os
 import sys
 import socket
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from pathlib import Path
 
 os.environ.setdefault("KMP_DUPLICATE_LIB_OK", "TRUE")
@@ -29,6 +30,19 @@ if Path(sys.prefix).resolve() != _venv.resolve():
     )
 
 from exif_turbo.data.image_index_repository import ImageIndexRepository
+
+
+def seed_content_hashes(images: ImageIndexRepository, paths: Iterable[str | Path]) -> None:
+    """Store real content fingerprints for test files, as indexing would."""
+    items: list[tuple[str, str, int, int]] = []
+    for path in paths:
+        p = Path(str(path))
+        st = p.stat()
+        items.append((
+            str(p), hashlib.sha256(p.read_bytes()).hexdigest(), st.st_size, st.st_mtime_ns,
+        ))
+    images.set_content_hashes(items)
+
 
 @pytest.fixture(autouse=True)
 def _block_ci_network(monkeypatch: pytest.MonkeyPatch) -> None:

@@ -1170,3 +1170,45 @@ def test_get_image_pixel_counts_for_paths_without_dimensions_omits_path(
 
     # Assert
     assert counts == {}
+
+def test_get_folder_tree_sibling_with_suffix_sorts_after_child_folders(tmp_path: Path) -> None:
+    # Arrange
+    repo = ImageIndexRepository(tmp_path / "index.db", key="")
+    root = tmp_path / "Desktop"
+    for path in (
+        root / "Images-NSFW" / "a.jpg",
+        root / "Images" / "Block1K" / "b.jpg",
+        root / "Images" / "c.jpg",
+    ):
+        repo.upsert_image(str(path), path.name, 0, 1, {}, "")
+
+    # Act
+    nodes = repo.get_folder_tree()
+
+    # Assert
+    assert [(node["name"], node["depth"]) for node in nodes] == [
+        ("Desktop", 0), ("Images", 1), ("Block1K", 2), ("Images-NSFW", 1),
+    ]
+    repo.close()
+
+
+def test_content_hashes_roundtrip_overwrites_and_ignores_unknown_paths(tmp_path: Path) -> None:
+    # Arrange
+    repo = ImageIndexRepository(tmp_path / "index.db", key="")
+    repo.upsert_image("C:/pics/a.jpg", "a.jpg", 0, 9, {}, "")
+    repo.upsert_image("C:/pics/b.jpg", "b.jpg", 0, 9, {}, "")
+    digest_one, digest_two = "a" * 64, "b" * 64
+
+    # Act
+    repo.set_content_hashes([
+        ("C:/pics/a.jpg", digest_one, 9, 123),
+        ("C:/pics/missing.jpg", digest_two, 9, 456),
+    ])
+    initial = repo.get_content_hashes(["C:/pics/a.jpg", "C:/pics/b.jpg", "C:/pics/missing.jpg"])
+    repo.set_content_hashes([("C:/pics/a.jpg", digest_two, 10, 789)])
+    updated = repo.get_content_hashes(["C:/pics/a.jpg"])
+
+    # Assert
+    assert initial == {"C:/pics/a.jpg": (digest_one, 9, 123)}
+    assert updated == {"C:/pics/a.jpg": (digest_two, 10, 789)}
+    repo.close()

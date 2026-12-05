@@ -9,6 +9,7 @@ import tempfile
 
 from ..models.image_sidecar import ImageSidecar
 from ..models.image_tag import SidecarValidationError
+from ..utils.media_path_lock import MediaPathLock
 
 
 class SidecarConflictError(RuntimeError):
@@ -69,6 +70,17 @@ class FilesystemSidecarRepository:
         return SidecarStamp(mtime_ns=stat.st_mtime_ns, size=stat.st_size)
 
     def write(
+        self,
+        image_path: Path,
+        sidecar: ImageSidecar,
+        expected_revision: SidecarRevision | None,
+    ) -> SidecarRevision:
+        with MediaPathLock(image_path):
+            if not image_path.is_file():
+                raise FileNotFoundError(f"Image is unavailable: {image_path}")
+            return self._write_locked(image_path, sidecar, expected_revision)
+
+    def _write_locked(
         self,
         image_path: Path,
         sidecar: ImageSidecar,

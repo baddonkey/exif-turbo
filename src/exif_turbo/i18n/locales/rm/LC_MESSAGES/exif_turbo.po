@@ -18,6 +18,894 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.18.0\n"
 
+msgid "Duplicates"
+msgstr "Duplicats"
+
+msgid "Recycle Bin"
+msgstr "Chista da rument"
+
+msgid "Open Recycle Bin"
+msgstr "Avrir la chista da rument"
+
+msgid "View in Recycle Bin"
+msgstr "Mussar en la chista da rument"
+
+msgid "Undo"
+msgstr "Revocar"
+
+msgid "Keep"
+msgstr "Mantgnair"
+
+msgid "Move to bin"
+msgstr "Mover en la chista da rument"
+
+msgid "Keep all"
+msgstr "Mantgnair tut"
+
+msgid "Skip"
+msgstr "Sursiglir"
+
+msgid "Retry selected"
+msgstr "Empruvar danovamain ils selecziunads"
+
+msgid "Pending only"
+msgstr "Mo anc avert"
+
+msgid "Pending"
+msgstr "Anc avert"
+
+msgid "A Recycle Bin operation is already running"
+msgstr "In'operaziun da la chista da rument è gia en curs"
+
+msgid "A keeper check is required for duplicate removal"
+msgstr "Per allontanar duplicats ston las datotecas da mantegnair vegnir controlladas"
+
+msgid "A keeper is no longer accessible"
+msgstr "Ina datoteca da mantegnair n'è betg pli accessibla"
+
+msgid "Another operation is already running"
+msgstr "In'autra operaziun è gia en curs"
+
+msgid "At least one file must be kept"
+msgstr "Almain ina datoteca sto vegnir mantegnida"
+
+msgid "Atomic no-overwrite rename is unavailable"
+msgstr "Midar il num atomicamain senza surscriver n'è betg disponibel"
+
+msgid "Batch contains duplicate entries"
+msgstr "Il pachet cuntegna elements duplicads"
+
+msgid "Cache stamp unavailable: {path}"
+msgstr "Indicaziun temporala da la memoria temporara betg disponibla: {path}"
+
+msgid "Canceled before moving the original"
+msgstr "Interrut avant il spustament da l'original"
+
+msgid "Cannot move an item already in the Recycle Bin"
+msgstr "In element che sa chatta gia en la chista da rument na po betg vegnir spustà"
+
+msgid "Cannot restore inside the Recycle Bin"
+msgstr "Impussibel da restaurar en la chista da rument"
+
+msgid "Choose a local destination file"
+msgstr "Tscherna ina datoteca da destinaziun locala"
+
+msgid "Choose a local destination folder"
+msgstr "Tscherna in ordinatur da destinaziun local"
+
+msgid "Complete the group review before moving files"
+msgstr "Terminescha la controlla da la gruppa avant che spustar datotecas"
+
+msgid "Complete the group review before retrying"
+msgstr "Terminescha la controlla da la gruppa avant che empruvar danovamain"
+
+msgid "Could not extract metadata for restored file: {path}"
+msgstr "Betg reussì d'extrair las metadatas da la datoteca restaurada: {path}"
+
+msgid "Could not synchronize the restored sidecar: {path}"
+msgstr "Betg reussì da sincronisar la datoteca accumpagnanta restaurada: {path}"
+
+msgid "Duplicate choices or files changed; review the summary again"
+msgstr "Las decisiuns u datotecas èn sa midadas; controlla danovamain la resumaziun"
+
+msgid "Duplicate group was requested more than once"
+msgstr "La gruppa da duplicats è vegnida dumandada pliras giadas"
+
+msgid "Duplicate removal requires a reviewed file fingerprint"
+msgstr "L'allontanament da duplicats pretenda ina impronta controllada da la datoteca"
+
+msgid "Duplicate review is already open"
+msgstr "La controlla da duplicats è gia averta"
+
+msgid "Duplicate review is locked"
+msgstr "La controlla da duplicats è bloccada"
+
+msgid "Duplicate scan scope contains a disabled or unknown folder"
+msgstr "L'extensiun da la scannaziun cuntegna in ordinatur deactivà u nunenconuschent"
+
+msgid "Duplicate scope includes a disabled or unknown folder"
+msgstr "L'extensiun da duplicats cuntegna in ordinatur deactivà u nunenconuschent"
+
+msgid "Duplicate worker exited without a result"
+msgstr "Il process da duplicats è terminà senza resultat"
+
+msgid "Enable local AI indexing or select another detection method"
+msgstr "Activescha l'indexaziun cun IA locala u tscherna in'autra metoda da renconuschientscha"
+
+msgid "Entries must belong to the completed batch"
+msgstr "Ils elements ston appartegnair al pachet terminà"
+
+msgid "Entry cannot be permanently removed in its current state"
+msgstr "L'element na po betg vegnir allontanà definitivamain en ses stadi actual"
+
+msgid "Entry does not match the reviewed duplicate removal"
+msgstr "L'element na correspunda betg a l'allontanament da duplicats controllà"
+
+msgid "Entry has no image checksum"
+msgstr "L'element n'ha nagina summa da controlla da l'imagina"
+
+msgid "Entry has no interrupted operation to retry"
+msgstr "L'element n'ha nagina operaziun interrutta da repeter"
+
+msgid "Entry has no restore destination"
+msgstr "L'element n'ha nagina destinaziun da restauraziun"
+
+msgid "Entry has no sidecar checksum"
+msgstr "L'element n'ha nagina summa da controlla da la datoteca accumpagnanta"
+
+msgid "Entry is not being restored to this destination"
+msgstr "L'element na vegn betg restaurà en questa destinaziun"
+
+msgid "Entry is not in a restore state"
+msgstr "L'element n'è betg en in stadi da restauraziun"
+
+msgid "Entry is not in the prepared state"
+msgstr "L'element n'è betg en il stadi preparà"
+
+msgid "Entry is not in the staging state"
+msgstr "L'element n'è betg en il stadi da preparaziun"
+
+msgid "Entry lacks restore verification data"
+msgstr "A l'element mancan las datas da controlla per la restauraziun"
+
+msgid "File changed after staging: {path}"
+msgstr "Datoteca midada suenter la preparaziun: {path}"
+
+msgid "File changed before copying: {path}"
+msgstr "Datoteca midada avant copiar: {path}"
+
+msgid "File changed while copying: {path}"
+msgstr "Datoteca midada durant copiar: {path}"
+
+msgid "File changed while verifying: {path}"
+msgstr "Datoteca midada durant la controlla: {path}"
+
+msgid "File content changed since removal was reviewed: {path}"
+msgstr "Il cuntegn da la datoteca è sa midà dapi la controlla da l'allontanament: {path}"
+
+msgid "File operation canceled"
+msgstr "Operaziun da datoteca interrutta"
+
+msgid "File or sidecar changed since review"
+msgstr "Datoteca u datoteca accumpagnanta midada dapi la controlla"
+
+msgid "File size changed: {path}"
+msgstr "Grondezza da la datoteca midada: {path}"
+
+msgid "Files changed since review; scan again before deciding"
+msgstr "Las datotecas èn sa midadas dapi la controlla; scanna danovamain avant la decisiun"
+
+msgid "Image changed since matching: {path}"
+msgstr "Imagina midada dapi la cumparegliaziun: {path}"
+
+msgid "Image changed since review: {path}"
+msgstr "Imagina midada dapi la controlla: {path}"
+
+msgid "Image changed while computing perceptual hash: {path}"
+msgstr "Imagina midada durant il calcul dal hash perceptiv: {path}"
+
+msgid "Image is no longer indexed"
+msgstr "L'imagina n'è betg pli indexada"
+
+msgid "Image is no longer indexed: {path}"
+msgstr "L'imagina n'è betg pli indexada: {path}"
+
+msgid "Indexed folder repository is unavailable"
+msgstr "L'archiv dals ordinaturs indexads n'è betg disponibel"
+
+msgid "Interrupted removal requires review and retry"
+msgstr "L'allontanament interrut sto vegnir controllà ed empruvà danovamain"
+
+msgid "Invalid Recycle Bin confirmation"
+msgstr "Conferma da la chista da rument nunvalaivla"
+
+msgid "Invalid Recycle Bin entry ID"
+msgstr "Identificaziun nunvalaivla da l'element da la chista da rument"
+
+msgid "Invalid duplicate folder scope"
+msgstr "Extensiun nunvalaivla dals ordinaturs da duplicats"
+
+msgid "Invalid duplicate review action"
+msgstr "Acziun nunvalaivla da la controlla da duplicats"
+
+msgid "Invalid duplicate review choice"
+msgstr "Decisiun nunvalaivla da la controlla da duplicats"
+
+msgid "Maximum perceptual-hash distance must be between 0 and 63"
+msgstr "La distanza maximala dal hash perceptiv sto esser tranter 0 e 63"
+
+msgid "Minimum visual similarity must be finite and between -1 and 1"
+msgstr "La sumeglientscha visuala minimala sto esser finida e tranter -1 e 1"
+
+msgid "No completed batch is available"
+msgstr "Nagin pachet terminà disponibel"
+
+msgid "No reviewed files are selected for removal"
+msgstr "Naginas datotecas controlladas èn selecziunadas per l'allontanament"
+
+msgid "Not a regular file: {path}"
+msgstr "N'è betg ina datoteca regulara: {path}"
+
+msgid "Original folder is unavailable: {path}"
+msgstr "Ordinatur original betg disponibel: {path}"
+
+msgid "Original folder is unavailable; automatic expiry deferred"
+msgstr "Ordinatur original betg disponibel; scadenza automatica spustada"
+
+msgid "Original folder is unavailable; purge retry deferred"
+msgstr "Ordinatur original betg disponibel; nova emprova da stizzar definitivamain spustada"
+
+msgid "Original path is occupied: {path}"
+msgstr "Il percurs original è occupà: {path}"
+
+msgid "Overlapping groups have conflicting choices"
+msgstr "Las gruppas che sa cuvran cuntegnan decisiuns cuntradicentras"
+
+msgid "Partial copy needs manual review: {path}"
+msgstr "La copia parziala sto vegnir controllada a maun: {path}"
+
+msgid "Path appeared after staging: {path}"
+msgstr "Percurs cumparì suenter la preparaziun: {path}"
+
+msgid "Prepared entry has no image checksum"
+msgstr "L'element preparà n'ha nagina summa da controlla da l'imagina"
+
+msgid "Prepared entry has no sidecar checksum"
+msgstr "L'element preparà n'ha nagina summa da controlla da la datoteca accumpagnanta"
+
+msgid "Recycle Bin contents changed; confirm emptying again"
+msgstr "Il cuntegn da la chista da rument è sa midà; conferma danovamain ch'ella duai vegnir stidada"
+
+msgid "Recycle Bin entry directory must not be a symlink"
+msgstr "L'ordinatur da l'element da la chista da rument na dastga betg esser in link simbolic"
+
+msgid "Recycle Bin entry is not a directory: {path}"
+msgstr "L'element da la chista da rument n'è betg in ordinatur: {path}"
+
+msgid "Recycle Bin entry storage is incomplete: {entry_id}"
+msgstr "La memoria da l'element da la chista da rument è incumpletta: {entry_id}"
+
+msgid "Recycle Bin entry storage is unavailable: {name}"
+msgstr "La memoria da l'element da la chista da rument n'è betg disponibla: {name}"
+
+msgid "Recycle Bin file changed during cleanup: {path}"
+msgstr "Datoteca da la chista da rument midada durant il nettegiament: {path}"
+
+msgid "Recycle Bin is already open"
+msgstr "La chista da rument è gia averta"
+
+msgid "Recycle Bin is locked"
+msgstr "La chista da rument è bloccada"
+
+msgid "Recycle Bin marker must be a regular file"
+msgstr "La marca da la chista da rument sto esser ina datoteca regulara"
+
+msgid "Recycle Bin root is not a directory"
+msgstr "La ragisch da la chista da rument n'è betg in ordinatur"
+
+msgid "Recycle Bin root must be a directory, not a symlink"
+msgstr "La ragisch da la chista da rument sto esser in ordinatur, betg in link simbolic"
+
+msgid "Recycle Bin storage is unavailable"
+msgstr "La memoria da la chista da rument n'è betg disponibla"
+
+msgid "Recycle Bin worker exited without a result"
+msgstr "Il process da la chista da rument è terminà senza resultat"
+
+msgid "Removal lacks the original file fingerprint"
+msgstr "A l'allontanament manca l'impronta da la datoteca originala"
+
+msgid "Restore destination changed: {path}"
+msgstr "Destinaziun da restauraziun midada: {path}"
+
+msgid "Restore destination must be an absolute path"
+msgstr "La destinaziun da restauraziun sto esser in percurs absolut"
+
+msgid "Restore folder is unavailable: {path}"
+msgstr "Ordinatur da restauraziun betg disponibel: {path}"
+
+msgid "Restore path already exists: {path}"
+msgstr "Il percurs da restauraziun exista gia: {path}"
+
+msgid "Restore sidecar path is occupied: {path}"
+msgstr "Il percurs da restauraziun da la datoteca accumpagnanta è occupà: {path}"
+
+msgid "Restore temporary file changed: {path}"
+msgstr "Datoteca temporara da restauraziun midada: {path}"
+
+msgid "Restore temporary file is missing: {path}"
+msgstr "Datoteca temporara da restauraziun manchanta: {path}"
+
+msgid "Restore temporary path is occupied: {path}"
+msgstr "Percurs temporar da restauraziun occupà: {path}"
+
+msgid "Restored file changed while indexing: {path}"
+msgstr "Datoteca restaurada midada durant l'indexaziun: {path}"
+
+msgid "Retry requires exactly one reviewed group"
+msgstr "Ina nova emprova pretenda exactamain ina gruppa controllada"
+
+msgid "Return to duplicate review to retry this removal"
+msgstr "Turna a la controlla da duplicats per repeter quest allontanament"
+
+msgid "Review choices changed before applying"
+msgstr "Decisiuns da controlla midadas avant l'applicaziun"
+
+msgid "Review choices changed before retrying"
+msgstr "Decisiuns da controlla midadas avant la nova emprova"
+
+msgid "Review choices changed since confirmation"
+msgstr "Decisiuns da controlla midadas dapi la conferma"
+
+msgid "Select an interrupted removal in this review group"
+msgstr "Selecziunescha in allontanament interrut en questa gruppa da controlla"
+
+msgid "Select at least one duplicate detection method"
+msgstr "Selecziunescha almain ina metoda da renconuschientscha da duplicats"
+
+msgid "Select at least one entry to restore"
+msgstr "Selecziunescha almain in element per restaurar"
+
+msgid "Select at least one entry to retry"
+msgstr "Selecziunescha almain in element per empruvar danovamain"
+
+msgid "Sidecar appeared since review: {path}"
+msgstr "Datoteca accumpagnanta cumparida dapi la controlla: {path}"
+
+msgid "Sidecar changed since review: {path}"
+msgstr "Datoteca accumpagnanta midada dapi la controlla: {path}"
+
+msgid "Sidecar source does not match the original image"
+msgstr "La funtauna da la datoteca accumpagnanta na correspunda betg a l'imagina originala"
+
+msgid "Stored copy conflicts with source: {path}"
+msgstr "La copia memorisada è en conflict cun la funtauna: {path}"
+
+msgid "Stored file failed verification: {path}"
+msgstr "La datoteca memorisada n'ha betg passà la controlla: {path}"
+
+msgid "Stored image changed while restoring"
+msgstr "Imagina memorisada midada durant la restauraziun"
+
+msgid "Stored sidecar changed while restoring"
+msgstr "Datoteca accumpagnanta memorisada midada durant la restauraziun"
+
+msgid "The reviewed group fingerprints do not match"
+msgstr "Las improntas da la gruppa controllada na correspundan betg"
+
+msgid "Undo requires successfully moved entries"
+msgstr "Revocar pretenda elements spustads cun success"
+
+msgid "Unexpected Recycle Bin storage item: {path}"
+msgstr "Element nunspetgà en la memoria da la chista da rument: {path}"
+
+msgid "Unexpected file in Recycle Bin entry: {path}"
+msgstr "Datoteca nunspetgada en l'element da la chista da rument: {path}"
+
+msgid "Unexpected non-file in Recycle Bin entry: {path}"
+msgstr "Element nunspetgà che n'è betg ina datoteca en la chista da rument: {path}"
+
+msgid "Unknown Recycle Bin operation: {operation}"
+msgstr "Operaziun nunenconuschenta da la chista da rument: {operation}"
+
+msgid "Verification failed for copied file: {path}"
+msgstr "La controlla da la datoteca copiada n'è betg reussida: {path}"
+
+msgid "Wait for the current duplicate operation"
+msgstr "Spetga la fin da l'operaziun da duplicats actuala"
+
+msgid "Reviewed"
+msgstr "Controllà"
+
+msgid "AI vector search returned an invalid result"
+msgstr "La tschertga da vecturs cun IA ha furnì in resultat nunvalaivel"
+
+msgid "Another indexing or Recycle Bin operation is already running"
+msgstr "In'autra operaziun d'indexaziun u da la chista da rument è gia en curs"
+
+msgid "File changed before hashing"
+msgstr "Datoteca midada avant il calcul dal hash"
+
+msgid "File changed while hashing"
+msgstr "Datoteca midada durant il calcul dal hash"
+
+msgid "File changed while hashing: {path}"
+msgstr "Datoteca midada durant il calcul dal hash: {path}"
+
+msgid "File changed while computing perceptual hash: {path}"
+msgstr "Datoteca midada durant il calcul dal hash perceptiv: {path}"
+
+msgid "File hashing canceled"
+msgstr "Calcul dal hash da la datoteca interrut"
+
+msgid "Media file is unavailable or another operation is modifying it"
+msgstr "La datoteca da medias n'è betg disponibla u in'autra operaziun la mida"
+
+msgid "Minimum similarity must be finite and between -1 and 1"
+msgstr "La sumeglientscha minimala sto esser finida e tranter -1 e 1"
+
+msgid "Not a regular file"
+msgstr "N'è betg ina datoteca regulara"
+
+msgid "Perceptual hashing is not supported for video: {path}"
+msgstr "Il calcul dal hash perceptiv n'è betg sustegnì per videos: {path}"
+
+msgid "Stored image vectors are unavailable"
+msgstr "Ils vecturs d'imaginas memorisads n'èn betg disponibels"
+
+msgid "A duplicate group requires at least two distinct paths"
+msgstr "Ina gruppa da duplicats pretenda almain dus percurs differents"
+
+msgid "Batch ID must not be empty"
+msgstr "L'identificaziun dal pachet na dastga betg esser vida"
+
+msgid "Completion time must include a timezone"
+msgstr "Il temp da terminaziun sto cuntegnair ina zona d'urari"
+
+msgid "Current time must include a timezone"
+msgstr "Il temp actual sto cuntegnair ina zona d'urari"
+
+msgid "Destination is only valid when starting a restore"
+msgstr "Ina destinaziun è valaivla mo al cumenzament d'ina restauraziun"
+
+msgid "Duplicate review group not found: {group_key}"
+msgstr "Gruppa da controlla da duplicats betg chattada: {group_key}"
+
+msgid "Duplicate scan not found: {scan_id}"
+msgstr "Scannaziun da duplicats betg chattada: {scan_id}"
+
+msgid "Entry is not in a cleanup state"
+msgstr "L'element n'è betg en in stadi da nettegiament"
+
+msgid "Entry is not in the expected cleanup state"
+msgstr "L'element n'è betg en il stadi da nettegiament spetgà"
+
+msgid "Entry is not in the restoring state"
+msgstr "L'element n'è betg en il stadi da restauraziun"
+
+msgid "Entry is not in the {expected} state"
+msgstr "L'element n'è betg en il stadi {expected}"
+
+msgid "Error message must not be empty"
+msgstr "La communicaziun d'errur na dastga betg esser vida"
+
+msgid "Expected sidecar digest must match the recorded sidecar"
+msgstr "L'impronta spetgada sto correspunder a la datoteca accumpagnanta registrada"
+
+msgid "File content changed since the removal was reviewed"
+msgstr "Il cuntegn da la datoteca è sa midà dapi la controlla da l'allontanament"
+
+msgid "File is not in this duplicate group: {path}"
+msgstr "La datoteca n'appartegna betg a questa gruppa da duplicats: {path}"
+
+msgid "File sizes must not be negative"
+msgstr "Las grondezzas da datotecas na dastgan betg esser negativas"
+
+msgid "Image is not indexed: {path}"
+msgstr "L'imagina n'è betg indexada: {path}"
+
+msgid "Invalid Recycle Bin transition: {expected} -> {target}"
+msgstr "Transiziun nunvalaivla da la chista da rument: {expected} -> {target}"
+
+msgid "Invalid cached perceptual hash for {path}"
+msgstr "Hash perceptiv nunvalaivel en la memoria temporara per {path}"
+
+msgid "Invalid completed scan state"
+msgstr "Stadi nunvalaivel da la scannaziun terminada"
+
+msgid "Invalid duplicate file fingerprint"
+msgstr "Impronta nunvalaivla da la datoteca duplicada"
+
+msgid "Invalid duplicate match type"
+msgstr "Tip nunvalaivel da concordanza da duplicats"
+
+msgid "Invalid expected image SHA-256"
+msgstr "SHA-256 spetgà da l'imagina nunvalaivel"
+
+msgid "Invalid expected sidecar SHA-256"
+msgstr "SHA-256 spetgà da la datoteca accumpagnanta nunvalaivel"
+
+msgid "Invalid image SHA-256"
+msgstr "SHA-256 nunvalaivel da l'imagina"
+
+msgid "Invalid perceptual-hash cache entry"
+msgstr "Element nunvalaivel da la memoria temporara dal hash perceptiv"
+
+msgid "Invalid removal source"
+msgstr "Funtauna nunvalaivla da l'allontanament"
+
+msgid "Invalid restored sidecar SHA-256"
+msgstr "SHA-256 nunvalaivel da la datoteca accumpagnanta restaurada"
+
+msgid "Invalid review choice"
+msgstr "Decisiun da controlla nunvalaivla"
+
+msgid "Invalid sidecar SHA-256"
+msgstr "SHA-256 nunvalaivel da la datoteca accumpagnanta"
+
+msgid "Original path must be absolute"
+msgstr "Il percurs original sto esser absolut"
+
+msgid "Recycle Bin entry not found: {entry_id}"
+msgstr "Element da la chista da rument betg chattà: {entry_id}"
+
+msgid "Reference must be a member of the group"
+msgstr "La referenza sto appartegnair a la gruppa"
+
+msgid "Removal time must include a timezone"
+msgstr "Il temp da l'allontanament sto cuntegnair ina zona d'urari"
+
+msgid "Restore state changed during finalization"
+msgstr "Stadi da restauraziun midà durant la terminaziun"
+
+msgid "Restore state changed while indexing"
+msgstr "Stadi da restauraziun midà durant l'indexaziun"
+
+msgid "Restored file is not indexed: {path}"
+msgstr "La datoteca restaurada n'è betg indexada: {path}"
+
+msgid "Restored file no longer matches its saved identity: {path}"
+msgstr "La datoteca restaurada na correspunda betg pli a sia identitad memorisada: {path}"
+
+msgid "Restored image is not indexed: {path}"
+msgstr "L'imagina restaurada n'è betg indexada: {path}"
+
+msgid "Restored sidecar checksum does not match the entry"
+msgstr "La summa da controlla da la datoteca accumpagnanta restaurada na correspunda betg a l'element"
+
+msgid "Retention must be positive"
+msgstr "La durada da conservaziun sto esser positiva"
+
+msgid "Saved review group lacks fingerprints: {group_key}"
+msgstr "A la gruppa da controlla memorisada mancan las improntas: {group_key}"
+
+msgid "Scan is not running"
+msgstr "La scannaziun n'è betg en curs"
+
+msgid "Scan scope must not be empty"
+msgstr "L'extensiun da la scannaziun na dastga betg esser vida"
+
+msgid "Sidecar digest must match the recorded sidecar"
+msgstr "L'impronta sto correspunder a la datoteca accumpagnanta registrada"
+
+msgid "Kept all"
+msgstr "Tut mantegnì"
+
+msgid "Skipped"
+msgstr "Sursiglì"
+
+msgid "Undecided"
+msgstr "Betg decidì"
+
+msgid "Staging"
+msgstr "Preparaziun en curs"
+
+msgid "Prepared"
+msgstr "Preparà"
+
+msgid "Restoring"
+msgstr "Restauraziun en curs"
+
+msgid "Finalizing restore"
+msgstr "Terminaziun da la restauraziun"
+
+msgid "Purging"
+msgstr "Stizzar definitivamain"
+
+msgid "Exact"
+msgstr "Identic"
+
+msgid "Likely"
+msgstr "Probabel"
+
+msgid " (offline)"
+msgstr " (betg disponibel)"
+
+msgid "%1 bytes held (logical size)"
+msgstr "%1 bytes memorisads (grondezza logica)"
+
+msgid "%1 item(s)"
+msgstr "%1 element(s)"
+
+msgid "30 days"
+msgstr "30 dis"
+
+msgid "7 days"
+msgstr "7 dis"
+
+msgid "90 days"
+msgstr "90 dis"
+
+msgid "AI Full Scan…"
+msgstr "Scannaziun cumpletta cun IA…"
+
+msgid "AI coverage: {covered}/{total}"
+msgstr "Cuvertura IA: {covered}/{total}"
+
+msgid "All matches"
+msgstr "Tut las concordanzas"
+
+msgid "All sources"
+msgstr "Tut las funtaunas"
+
+msgid "Another operation is already running."
+msgstr "In'autra operaziun è gia en curs."
+
+msgid "Apply reviewed…"
+msgstr "Applitgar las decisiuns…"
+
+msgid "Applying review"
+msgstr "Applitgar la controlla"
+
+msgid "Broader"
+msgstr "Pli vast"
+
+msgid "Cache cleanup failed: {error}"
+msgstr "Betg reussì da nettegiar la memoria temporara: {error}"
+
+msgid "Changed — rescan"
+msgstr "Midà — scannar danovamain"
+
+msgid "Check stored size"
+msgstr "Controllar la grondezza memorisada"
+
+msgid "Choose restore folder"
+msgstr "Eleger l'ordinatur per restaurar"
+
+msgid "Choose restore folder…"
+msgstr "Eleger l'ordinatur per restaurar…"
+
+msgid "Compare:"
+msgstr "Cumparegliar:"
+
+msgid "Compare: "
+msgstr "Cumparegliar: "
+
+msgid "Completed: {count} item(s)."
+msgstr "Terminà: {count} element(s)."
+
+msgid "Configure default scope…"
+msgstr "Configurar l'extensiun da standard…"
+
+msgid "Confirm move to Recycle Bin"
+msgstr "Confermar il spustament en la chista da rument"
+
+msgid "Could not save duplicate settings: {error}"
+msgstr "Betg reussì da memorisar las configuraziuns da duplicats: {error}"
+
+msgid "Default scope: %1 folders"
+msgstr "Extensiun da standard: %1 ordinaturs"
+
+msgid "Default scope: all folders"
+msgstr "Extensiun da standard: tut ils ordinaturs"
+
+msgid "Disk space freed is not measured."
+msgstr "Il spazi da memoria liberà na vegn betg mesirà."
+
+msgid "Duplicate operation failed: {error}"
+msgstr "L'operaziun da duplicats n'è betg reussida: {error}"
+
+msgid "Empty Recycle Bin?"
+msgstr "Stidar la chista da rument?"
+
+msgid "Empty Recycle Bin…"
+msgstr "Stidar la chista da rument…"
+
+msgid "Exact copies"
+msgstr "Copias exactas"
+
+msgid "Expires: %1"
+msgstr "Scada ils: %1"
+
+msgid ""
+"File: %1\n"
+"Size: %2 bytes\n"
+"Choice: %3\n"
+"Sidecar: %4\n"
+"Description: %5\n"
+"Tags: %6\n"
+"Sets: %7\n"
+"Metadata: %8"
+msgstr ""
+"Datoteca: %1\n"
+"Grondezza: %2 bytes\n"
+"Selecziun: %3\n"
+"Datoteca accumpagnanta: %4\n"
+"Descripziun: %5\n"
+"Etichettas: %6\n"
+"Collecziuns: %7\n"
+"Metadatas: %8"
+
+msgid "Files changed since review. Rescan before making decisions."
+msgstr "Las datotecas èn sa midadas dapi la controlla. Scanna danovamain avant che prender decisiuns."
+
+msgid "Files in the Recycle Bin are not a backup. Media and sidecars are not encrypted by the database password."
+msgstr "Las datotecas en la chista da rument n'èn nagina copia da segirezza. Ils medias e las datotecas accumpagnantas na vegnan betg criptadas cun il pled-clav da la banca da datas."
+
+msgid "Folder unavailable: {path}"
+msgstr "L'ordinatur n'è betg disponibel: {path}"
+
+msgid "For exact copies, the preferred folder suggests a reference; no file is automatically removed."
+msgstr "Per copias exactas propona l'ordinatur preferì ina referenza; nagina datoteca vegn allontanada automaticamain."
+
+msgid "Identical file contents"
+msgstr "Cuntenut da datoteca identic"
+
+msgid "Likely versions"
+msgstr "Versiuns probablas"
+
+msgid "Link zoom and pan"
+msgstr "Colliar zoom e spustament"
+
+msgid "Refresh"
+msgstr "Actualisar"
+
+msgid "Re-check the files of the last saved review"
+msgstr "Controllar danovamain las datotecas da l’ultima revisiun memorisada"
+
+msgid "Manual"
+msgstr "A maun"
+
+msgid "Move %1 files to Recycle Bin"
+msgstr "Spustar %1 datotecas en la chista da rument"
+
+msgid "Move %1 marked image file(s) and their sidecars to the Recycle Bin?"
+msgstr "Spustar %1 datoteca(s) d'imagina marcadas e lur datotecas accumpagnantas en la chista da rument?"
+
+msgid "Move &Marked Images to Recycle Bin (%1 selected)"
+msgstr "Spustar las imaginas marcadas en la chista da rument (%1 selecziunadas)"
+
+msgid "Move Marked Images to Recycle Bin"
+msgstr "Spustar las imaginas marcadas en la chista da rument"
+
+msgid ""
+"Move: %1\n"
+"Keep: %2\n"
+"Sidecar: %3\n"
+"Bytes: %4"
+msgstr ""
+"Spustar: %1\n"
+"Mantegnair: %2\n"
+"Datoteca accumpagnanta: %3\n"
+"Bytes: %4"
+
+msgid "Moved {count} file(s) to the Recycle Bin."
+msgstr "{count} datoteca(s) spustada(s) en la chista da rument."
+
+msgid "No marked images to move."
+msgstr "Nagina imagina marcada da spustar."
+
+msgid "No reviewed files are selected for removal."
+msgstr "Naginas datotecas controlladas èn selecziunadas per l'allontanament."
+
+msgid "Password changed, but the Recycle Bin could not be opened: {error}"
+msgstr "Il pled-clav è vegnì midà, ma la chista da rument n'ha betg pudì vegnir averta: {error}"
+
+msgid "Permanently delete all %1 entries, including entries outside the current filter? Stored files total %2 bytes (logical size). This cannot be undone."
+msgstr "Stidar definitivamain tut ils %1 elements, era quels ordaifer il filter actual? Las datotecas memorisadas han ina grondezza totala da %2 bytes (grondezza logica). Quai na po betg vegnir revocà."
+
+msgid "Pin reference"
+msgstr "Fixar la referenza"
+
+msgid "Preferred exact keeper folder:"
+msgstr "Ordinatur preferì per la referenza exacta:"
+
+msgid "Preferred exact keeper:"
+msgstr "Referenza exacta preferida:"
+
+msgid "Recycle Bin operation"
+msgstr "Operaziun da la chista da rument"
+
+msgid "Recycle Bin operation failed: {error}"
+msgstr "L'operaziun da la chista da rument n'è betg reussida: {error}"
+
+msgid "Reference: "
+msgstr "Referenza: "
+
+msgid "Restore selected (%1)"
+msgstr "Restaurar la selecziun (%1)"
+
+msgid "Restore with a new name"
+msgstr "Restaurar cun in nov num"
+
+msgid "Restore with a new name…"
+msgstr "Restaurar cun in nov num…"
+
+msgid "Restored outside indexed folders: {path}"
+msgstr "Restaurà ordaifer ils ordinaturs indexads: {path}"
+
+msgid "Retention for future removals:"
+msgstr "Durada da conservaziun per allontanaments futurs:"
+
+msgid "Retention:"
+msgstr "Durada da conservaziun:"
+
+msgid "Retry interrupted removal: %1"
+msgstr "Repeter l'allontanament interrut: %1"
+
+msgid "Retry interrupted removal?"
+msgstr "Repeter l'allontanament interrut?"
+
+msgid "Retry moving %1 using the saved review choices? The keepers and file fingerprints will be checked again."
+msgstr "Repeter il spustament da %1 cun las decisiuns memorisadas? Las datotecas da mantegnair e lur improntas vegnan controlladas danovamain."
+
+msgid "Save scope as default"
+msgstr "Memorisar l'extensiun sco standard"
+
+msgid "Scan scope and options"
+msgstr "Extensiun e opziuns da la scannaziun"
+
+msgid "Scan selected folders"
+msgstr "Scannar ils ordinaturs selecziunads"
+
+msgid "Search filename or original folder"
+msgstr "Tschertgar il num da la datoteca u l'ordinatur original"
+
+msgid "Select %1"
+msgstr "Selecziunar %1"
+
+msgid "Select an entry to preview"
+msgstr "Selecziunar in element per la prevista"
+
+msgid "Similar image structure"
+msgstr "Structura d'imagina sumeglianta"
+
+msgid "Similar visual content"
+msgstr "Cuntenut visual sumegliant"
+
+msgid "Until emptied manually"
+msgstr "Fin che la chista vegn stidada a maun"
+
+msgid "Visual"
+msgstr "Visual"
+
+msgid "Visual (local AI)"
+msgstr "Visual (IA locala)"
+
+msgid "Visual matches (local AI)"
+msgstr "Concordanzas visualas (IA locala)"
+
+msgid "Visual matching was skipped because local AI indexing is disabled."
+msgstr "La cumparegliaziun visuala è vegnida omessa perquai che l'indexaziun cun IA locala è deactivada."
+
+msgid "Visual thresholds are experimental. Suggestions may miss matches or include unrelated images; review every file."
+msgstr "Ils cunfins visuals èn experimentals. Las propostas pon manchentar concordanzas u cuntegnair imaginas senza connex; controlla mintga datoteca."
+
+msgid "no"
+msgstr "na"
+
+msgid "none"
+msgstr "naginas"
+
+msgid "yes"
+msgstr "gea"
+
+msgid "{item}: {error}"
+msgstr "Errur tar {item}: {error}"
+
+msgid "{path}: {error}"
+msgstr "Errur per {path}: {error}"
+
 msgid "After upgrading, run AI Full Scan for every indexed folder to rebuild the AI index from your original images."
 msgstr ""
 
@@ -928,7 +1816,7 @@ msgstr "Simpel"
 
 #: QML
 msgid "Broad"
-msgstr ""
+msgstr "Vast"
 
 #: QML
 msgid "Broad — score ≥ 0.18 (most results)"
@@ -4060,3 +4948,453 @@ msgstr "Vista da tschertga hybrida restabilida."
 #: Hybrid search
 msgid "Unknown search sort order."
 msgstr "Successiun da sortiment nunenconuschenta."
+
+#: Duplicate review layout
+msgid "Sidecar"
+msgstr "Datoteca accumpagnanta"
+
+msgid "Scan options"
+msgstr "Opziuns da scan"
+
+msgid "Reference"
+msgstr "Referenza"
+
+msgid "%1 files"
+msgstr "%1 datotecas"
+
+msgid "Close match"
+msgstr "Concordanza stretga"
+
+msgid "Broader match"
+msgstr "Concordanza pli vasta"
+
+msgid "%1 sets"
+msgstr "%1 collecziuns"
+
+msgid "Default sets: %1"
+msgstr "Collecziuns da standard: %1"
+
+msgid "Duplicate scan scope contains an unknown image set"
+msgstr "L'extensiun da la scannaziun cuntegna ina collecziun nunenconuschenta"
+
+msgid "Reset review…"
+msgstr "Reinizialisar la controlla…"
+
+msgid "Reset review"
+msgstr "Reinizialisar la controlla"
+
+msgid "Reset review?"
+msgstr "Reinizialisar la controlla?"
+
+msgid "Clear all decisions and start the review from scratch"
+msgstr "Stizzar tut las decisiuns e cumenzar da nov la controlla"
+
+msgid "All Keep, Move to bin, Keep all and Skip decisions and pinned references in this review are cleared, and every group becomes pending again. No files are moved or deleted."
+msgstr "Tut las decisiuns (Mantgnair, Mover en la chista da rument, Mantgnair tut, Sursiglir) e las referenzas fixadas da questa controlla vegnan stizzadas, e mintga gruppa è puspè anc averta. Naginas datotecas na vegnan movidas u stizzadas."
+
+msgid "Folders"
+msgstr "Ordinaturs"
+
+msgid "Scan selected sets"
+msgstr "Scannar las collecziuns selecziunadas"
+
+msgid "Default scope: all sets"
+msgstr "Extensiun da standard: tut las collecziuns"
+
+msgid "Default scope: %1 sets"
+msgstr "Extensiun da standard: %1 collecziuns"
+
+msgid "Nearly identical"
+msgstr "Quasi identic"
+
+msgid "Very close match"
+msgstr "Concordanza fitg stretga"
+
+msgid "Loose match"
+msgstr "Concordanza libra"
+
+msgid "Finding identical files…"
+msgstr "Tschertga da datotecas identicas…"
+
+msgid "Comparing similar images…"
+msgstr "Cumparegliaziun da maletgs sumegliants…"
+
+msgid "Comparing images with local AI…"
+msgstr "Cumparegliaziun da maletgs cun IA locala…"
+
+msgid "Working…"
+msgstr "En lavur…"
+
+msgid "Clear selection"
+msgstr "Stizzar la selecziun"
+
+msgid "Empty Recycle Bin"
+msgstr "Stidar la chista da rument"
+
+msgid "Expires"
+msgstr "Scada"
+
+msgid "Files in the Recycle Bin are not a backup. Media and sidecars are encrypted with a key protected by the database password."
+msgstr "Las datotecas en la chista da rument n'èn nagina copia da segirezza. Ils medias e las datotecas accumpagnantas vegnan criptads cun ina clav ch'è protegida cun il pled-clav da la banca da datas."
+
+msgid "No entries match the filter"
+msgstr "Nagina endataziun na correspunda al filter"
+
+msgid "Restore"
+msgstr "Restaurar"
+
+msgid "The Recycle Bin is empty"
+msgstr "La chista da rument è vida"
+
+msgid "Retry"
+msgstr "Repeter"
+
+msgid "Duplicate review"
+msgstr "Revisiun da duplicats"
+
+msgid "Moved manually"
+msgstr "Spustà manualmain"
+
+msgid "Delete selected permanently (%1)"
+msgstr "Stizzar la selecziun definitivamain (%1)"
+
+msgid "Delete selected permanently?"
+msgstr "Stizzar la selecziun definitivamain?"
+
+msgid "Permanently delete %1 selected entries? Stored files total %2 bytes (logical size). This cannot be undone."
+msgstr "Stizzar definitivamain %1 endataziuns tschernidas? Las datotecas memorisadas cumpiglian en total %2 bytes (grondezza logica). Quai na po betg vegnir revocà."
+
+msgid "%1 selected entries are hidden by the current filter and are included."
+msgstr "%1 endataziuns tschernidas èn zuppadas dal filter actual e vegnan resguardadas."
+
+msgid "%1 selected entries have an interrupted operation and are skipped; use Retry on them first."
+msgstr "%1 endataziuns tschernidas han in process interrut e vegnan sursiglidas; utilisai l'emprim «Repeter»."
+
+msgid "Select at least one entry to delete"
+msgstr "Tschernai almain ina endataziun per stizzar"
+
+msgid "Recycle Bin contents changed; confirm deletion again"
+msgstr "Il cuntegn dal chanaster da rument è sa midà; confermai danovamain il stizzar"
+
+msgid "Step %1 of %2"
+msgstr "Pass %1 da %2"
+
+msgid "%1 of %2 files (%3%)"
+msgstr "%1 da %2 datotecas (%3%)"
+
+msgid "Elapsed %1"
+msgstr "Passà %1"
+
+msgid "about %1 left in this step"
+msgstr "anc var %1 en quest pass"
+
+msgid "Duplicate groups found so far: %1"
+msgstr "Gruppas da duplicats chattadas fin ussa: %1"
+
+msgid "Preparing scan…"
+msgstr "La tschertga vegn preparada…"
+
+msgid "Loading previous results…"
+msgstr "Ils resultats precedents vegnan chargiads…"
+
+msgid "Checking file sizes…"
+msgstr "Las grondezzas da datotecas vegnan controlladas…"
+
+msgid "Loading AI image vectors…"
+msgstr "Ils vecturs da maletg IA vegnan chargiads…"
+
+msgid "%1 groups"
+msgstr "%1 gruppas"
+
+msgid "%1 of %2 groups"
+msgstr "%1 da %2 gruppas"
+
+msgid "Cannot decode image: {error}"
+msgstr "Impussibel da decodar il maletg: {error}"
+
+#: QML
+msgid "%1 of %2 items"
+msgstr "%1 da %2 elements"
+
+#: QML
+msgid "%1 of %2 review items"
+msgstr "%1 da %2 elements da controllar"
+
+#: data/duplicate_review_repository.py:228
+msgid "A duplicate family requires non-exact match groups"
+msgstr ""
+"Ina famiglia da duplicats pretenda gruppas da maletgs sumegliants, betg "
+"identics"
+
+#: indexing/duplicate_scan.py:382
+msgid "AI duplicate search was not prepared"
+msgstr "La tschertga da duplicats cun IA n’è betg vegnida preparada"
+
+#: QML
+msgid ""
+"AI similarity: %1; distance: %2\n"
+"%3: %4 / %5: %6\n"
+"Profile: %7; revision: %8"
+msgstr ""
+"Sumeglientscha IA: %1; distanza: %2\n"
+"%3: %4 / %5: %6\n"
+"Profil: %7; revisiun: %8"
+
+#: QML
+msgid "Apply reviewed"
+msgstr "Applitgar las decisiuns"
+
+#: QML
+msgid "Balanced"
+msgstr "Equilibrà"
+
+#: QML
+msgid "Broader match (0.80)"
+msgstr "Concordanza pli vasta (0,80)"
+
+#: QML
+msgid "Broader match (0.85)"
+msgstr "Concordanza pli vasta (0,85)"
+
+#: QML
+msgid "Checking similar images…"
+msgstr "Ils maletgs sumegliants vegnan controllads…"
+
+#: QML
+msgid "Close match (0.90)"
+msgstr "Sumegliant (0,90)"
+
+#: QML
+msgid "Close match (0.92)"
+msgstr "Sumegliant (0,92)"
+
+#: data/duplicate_review_repository.py:232
+msgid "Conflicting fingerprints for duplicate family member"
+msgstr "Improntas cuntradictoricas per in element da la famiglia da duplicats"
+
+#: ui/view_models/duplicate_controller.py:188
+#, python-brace-format
+msgid "Created: {time}"
+msgstr "Creà: {time}"
+
+#: ui/view_models/duplicate_controller.py:189
+#, python-brace-format
+msgid "Database: {path}"
+msgstr "Banca da datas: {path}"
+
+#: QML
+msgid ""
+"Distinct candidate images per query image considered before applying the "
+"similarity threshold."
+msgstr ""
+"Dumber da maletgs candidats differents per maletg da tschertga avant che "
+"applitgar il cunfin da sumeglientscha."
+
+#: data/duplicate_review_repository.py:434
+msgid "Duplicate cluster member not found"
+msgstr "Element dal cluster da duplicats betg chattà"
+
+#: data/duplicate_review_repository.py:445
+msgid "Duplicate cluster not found"
+msgstr "Cluster da duplicats betg chattà"
+
+#: ui/view_models/duplicate_controller.py:187
+msgid "Duplicate error report"
+msgstr "Rapport d’errur da la controlla da duplicats"
+
+#: QML
+msgid "Exact groups: %1 · Similar groups: %2"
+msgstr "Gruppas da maletgs identics: %1 · Gruppas da maletgs sumegliants: %2"
+
+#: QML
+msgid "Extremely close match (0.98)"
+msgstr "Sumeglientscha extrema (0,98)"
+
+#: QML
+msgid "Files:"
+msgstr "Datotecas:"
+
+#: QML
+msgid "Group: %1 files"
+msgstr "Gruppa: %1 datotecas"
+
+#: QML
+msgid "Image %1"
+msgstr "Maletg %1"
+
+#: data/duplicate_review_repository.py:383
+msgid "Invalid AI pair evidence"
+msgstr "Datas da cumparegliaziun IA nunvalaivlas per la pèr da maletgs"
+
+#: data/duplicate_review_repository.py:401
+msgid "Invalid duplicate cluster"
+msgstr "Cluster da duplicats nunvalaivel"
+
+#: data/duplicate_review_repository.py:67
+msgid "Invalid duplicate review scope"
+msgstr "Extensiun da la controlla da duplicats nunvalaivla"
+
+#: data/duplicate_review_repository.py:426
+msgid "Invalid representative audit"
+msgstr "Controlla dal maletg represchentativ nunvalaivla"
+
+#: QML
+msgid "Items: %1"
+msgstr "Elements: %1"
+
+#: data/duplicate_review_repository.py:332
+msgid "Keeper action requires a duplicate family"
+msgstr "Per tscherner il maletg da mantegnair dovri ina famiglia da duplicats"
+
+#: QML
+msgid "Loose match (0.70)"
+msgstr "Pauca sumeglientscha (0,70)"
+
+#: QML
+msgid "More files"
+msgstr "Ulteriuras datotecas"
+
+#: QML
+msgid "Nearest-neighbor candidates"
+msgstr "Candidats dals vischins ils pli datiers"
+
+#: indexing/duplicate_scan.py:233
+msgid "Nearest-neighbor candidates must be an integer between 1 and 1000"
+msgstr ""
+"Il dumber da candidats dals vischins ils pli datiers sto esser in dumber "
+"entir tranter 1 e 1000"
+
+#: QML
+msgid "Nearly identical (0.97)"
+msgstr "Quasi identic (0,97)"
+
+#: QML
+msgid "Nearly identical (0.99)"
+msgstr "Quasi identic (0,99)"
+
+#: indexing/duplicate_scan.py:125
+#, python-brace-format
+msgid "No current fingerprint: {path}. Index the folder again."
+msgstr "Nagina impronta actuala: {path}. Indexescha danovamain l’ordinatur."
+
+#: ui/view_models/duplicate_controller.py:406
+msgid "No matches pass the current filters"
+msgstr "Naginas concordanzas na correspundan als filters actuals"
+
+#: QML
+msgid "No saved AI score for this comparison."
+msgstr ""
+"Per questa cumparegliaziun n’è memorisada nagina valur da sumeglientscha "
+"IA."
+
+#: QML
+msgid "Open error report"
+msgstr "Avrir il rapport d’errur"
+
+#: indexing/duplicate_scan.py:153
+msgid "Previous duplicate scan failed; scan again before deciding"
+msgstr ""
+"L’ultima tschertga da duplicats n’è betg reussida; repeta la tschertga "
+"avant che decider"
+
+#: data/duplicate_review_repository.py:642
+msgid "Reference must be kept"
+msgstr "Il maletg da referenza sto vegnir mantegnì"
+
+#: QML
+msgid "Reference · kept"
+msgstr "Referenza · mantegnida"
+
+#: ui/view_models/duplicate_controller.py:705
+msgid "Review this group again: the reference must be kept"
+msgstr ""
+"Controllescha danovamain questa gruppa: il maletg da referenza sto vegnir"
+" mantegnì"
+
+#: QML
+msgid "Scan settings: %1 neighbors; minimum similarity %2; probe fraction %3."
+msgstr ""
+"Parameters da tschertga: %1 vischins; sumeglientscha minimala %2; part da"
+" las partiziuns examinadas %3."
+
+#: ui/view_models/duplicate_controller.py:596
+msgid "Select a similar-image group"
+msgstr "Selecziunescha ina gruppa da maletgs sumegliants"
+
+#: ui/view_models/duplicate_controller.py:419
+msgid "Select an image in this group"
+msgstr "Selecziunescha in maletg en questa gruppa"
+
+#: QML
+msgid "Strict"
+msgstr "Sever"
+
+#: QML
+msgid "Super Strict"
+msgstr "Fitg sever"
+
+#: ui/view_models/duplicate_controller.py:218
+msgid "The default text editor could not open the error report"
+msgstr "L’editur da text standard n’ha betg pudì avrir il rapport d’errur"
+
+#: ui/view_models/duplicate_controller.py:216
+msgid "The error report is no longer available"
+msgstr "Il rapport d’errur n’è betg pli disponibel"
+
+#: QML
+msgid ""
+"The reference is kept. For each other image, choose Keep or Move to bin. "
+"Nothing moves until Apply reviewed."
+msgstr ""
+"Il maletg da referenza vegn mantegnì. Tscherna per mintga auter maletg "
+"«Mantgnair» u «Mover en la chista da rument». Nagut na vegn spustà avant "
+"che tscherner «Applitgar las decisiuns»."
+
+#: indexing/duplicate_apply.py:97 indexing/duplicate_apply.py:180
+msgid "This review was superseded by a family review"
+msgstr ""
+"Questa controlla è vegnida remplazzada da la controlla da la famiglia da "
+"duplicats"
+
+#: ui/view_models/duplicate_controller.py:221
+#, python-brace-format
+msgid "Unable to open error report: {error}"
+msgstr "Impussibel d’avrir il rapport d’errur: {error}"
+
+#: ui/view_models/duplicate_controller.py:199
+#, python-brace-format
+msgid ""
+"Unable to write error report: {error}. See the application log for "
+"details."
+msgstr ""
+"Impussibel da scriver il rapport d’errur: {error}. Consultescha il "
+"protocol da l’applicaziun per ils detagls."
+
+#: QML
+msgid "Use as reference"
+msgstr "Duvrar sco referenza"
+
+#: QML
+msgid "Very close match (0.94)"
+msgstr "Fitg sumegliant (0,94)"
+
+#: QML
+msgid "Very close match (0.96)"
+msgstr "Fitg sumegliant (0,96)"
+
+#: indexing/duplicate_scan.py:302
+#, python-brace-format
+msgid ""
+"{count} file(s) skipped: no current fingerprint. Index these folders "
+"again to include them."
+msgstr ""
+"{count} datoteca(s) sursiglida(s): nagina impronta actuala. Indexescha "
+"danovamain quests ordinaturs per resguardar las datotecas."
+
+#: QML
+msgid "Nearly identical (0.9999)"
+msgstr "Quasi identic (0,9999)"
+
+#: QML
+msgid "Nearly identical (0.999)"
+msgstr "Quasi identic (0,999)"

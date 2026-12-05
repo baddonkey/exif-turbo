@@ -320,6 +320,33 @@ support has been added for Linux and macOS. Release validation and performance
 remain open. Do not bypass SQLCipher, introduce an unencrypted sidecar, or treat
 successful extension loading as proof of release readiness.
 
+### Duplicate-scan update
+
+The approved Visual duplicate path now uses trained Vec1 ANN, not the
+experimental global ANN path described in Phase C. It trains automatically on
+the background scan worker when needed, with cancellation. The explicit
+exception is a whole index with fewer than 128 vectors, which uses exact
+search; there is no large-index exact fallback. A changed index generation
+fails or invalidates the scan.
+
+Retrieval is bounded and scoped to distinct candidate images; all stored view
+combinations for each candidate are reranked with native exact cosine distance.
+The nearest-neighbor count defaults to 5 and accepts integers from 1 to 1,000
+before the similarity cutoff. Both discovery directions are canonicalized per
+scan; incoming matches can exceed K and connected families have no cap.
+Pair scores, winning views, profile and revision, and family membership are
+persisted. An exact representative-to-member audit flags failed or unknown
+checks but neither removes edges nor proves a clique. Cancellation retains
+accepted groups with unfinished checks unknown.
+
+The default internal `nprobe` fraction is 0.08, tunable through the API and
+local evaluation CLI rather than the GUI. A 99% exact-oracle candidate-retention
+rate is a tuning target, not a measured or certified achievement. No real
+labels establish semantic accuracy, and the historical synthetic experiment
+above does not establish duplicate-scan performance or recall. See
+[`ai-performance.md`](../ai-performance.md#duplicate-scans-and-local-evaluation)
+for the local evaluation method and its limitations.
+
 ## Required work to clear the gate
 
 1. Reproduce the pinned build on Linux x86_64/aarch64 and macOS arm64 using the

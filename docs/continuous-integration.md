@@ -46,7 +46,9 @@ The Windows/Python 3.13 static job checks all Python under `src/` and `scripts/`
 and all application QML. Python syntax errors and fatal QML parse diagnostics
 always fail, including during baseline updates. Pyright 1.1.414 runs in basic
 mode with Python 3.11 syntax/type compatibility and the active interpreter's
-locked dependency stubs. Qt's installed `qmllint` uses structured JSON output.
+locked dependency stubs. The local SQLCipher stub describes the SQLite DB-API
+surface used by the app; it does not change the runtime driver. Qt's installed
+`qmllint` uses structured JSON output.
 
 Existing diagnostics are explicitly recorded in `.github/quality/baseline.json`.
 The gate compares counts by tool, file, rule, severity, and message, not line

@@ -1,6 +1,7 @@
 """Tests for encrypted Vec1 vector storage and retrieval."""
 from __future__ import annotations
 
+import json
 import os
 import shutil
 from pathlib import Path
@@ -14,6 +15,7 @@ from exif_turbo.data.ai_vec1_repository import (
     AiVec1IndexError,
     AiVec1Repository,
     AiVec1TrainingCanceled,
+    _bounded_cosine_similarity,
 )
 from exif_turbo.data.image_index_repository import ImageIndexRepository
 from exif_turbo.models.ai_model_profile import (
@@ -21,6 +23,7 @@ from exif_turbo.models.ai_model_profile import (
     LEGACY_OPENAI_CLIP_PROFILE,
     AiModelProfile,
 )
+from exif_turbo.models.duplicate_candidates import DuplicateSearchCanceled
 
 _DATABASE_KEY = "test-vec1-database-password"
 
@@ -194,6 +197,10 @@ def test_ai_vec1_training_reopens_and_keeps_exact_search_and_updates(
         repository.train_index()
 
         assert repository.search(vectors[0], top_k=10, threshold=-1) == before
+        info = repository.prepare_duplicate_search({str(path) for path in paths})
+        assert info.training_vector_count == 128
+        assert info.training_revision == info.revision - 1
+        assert info.quantizer == "none" and info.codesize == 0
         approximate = repository.search_approximate(vectors[0], top_k=10, threshold=-1, nprobe=2)
         assert [path for path, _ in approximate] == [path for path, _ in before]
         assert [score for _, score in approximate] == pytest.approx([score for _, score in before])
@@ -206,6 +213,9 @@ def test_ai_vec1_training_reopens_and_keeps_exact_search_and_updates(
         reopened.delete_images({str(paths[0])})
         reopened.upsert_images(vectors[1], [str(paths[1])])
         assert reopened.get_vector_count() == 127
+        info = reopened.prepare_duplicate_search({str(paths[1])})
+        assert info.training_vector_count == 128
+        assert info.training_revision is not None and info.training_revision < info.revision
     finally:
         reopened.close()
 
@@ -598,6 +608,68 @@ def test_ai_vec1_repository_float32_threshold_boundaries_match_numpy(
         vec1.close()
 
 
+@pytest.mark.parametrize("search_mode", ["exact", "filtered", "approximate"])
+def test_ai_vec1_repository_identical_vectors_return_bounded_scores(
+    tmp_path: Path,
+    vec1_extension_path: Path,
+    search_mode: str,
+) -> None:
+    # Arrange
+    paths = [str(tmp_path / f"{index:03}.jpg") for index in range(128)]
+    db_path = tmp_path / "index.db"
+    _create_indexed_images(db_path, [Path(path) for path in paths])
+    vectors = np.random.default_rng(42).standard_normal((len(paths), 512))
+    repository = _make_repository(db_path, vec1_extension_path)
+    try:
+        repository.add_images(vectors, paths)
+        if search_mode == "approximate":
+            repository.train_index()
+
+        # Act
+        results = []
+        for path in paths:
+            query = repository.get_view_vectors(path)["full"]
+            if search_mode == "filtered":
+                hits = repository.search_filtered(query, {path}, threshold=0.99)
+            elif search_mode == "approximate":
+                hits = repository.search_approximate(
+                    query, top_k=1, threshold=0.99, nprobe=2,
+                )
+            else:
+                hits = repository.search(query, top_k=1, threshold=0.99)
+            results.append((path, hits))
+
+        # Assert
+        for path, hits in results:
+            assert len(hits) == 1
+            assert hits[0][0] == path
+            assert 0.99 <= hits[0][1] <= 1.0
+    finally:
+        repository.close()
+
+
+@pytest.mark.parametrize("endpoint", [-1.0, 1.0])
+@pytest.mark.parametrize("roundoff", [3e-14, float(np.finfo(np.float32).eps)])
+def test_bounded_cosine_similarity_roundoff_is_clamped(
+    endpoint: float, roundoff: float,
+) -> None:
+    # Arrange
+    score = endpoint * (1.0 + roundoff)
+
+    # Act
+    result = _bounded_cosine_similarity(score)
+
+    # Assert
+    assert result == endpoint
+
+
+@pytest.mark.parametrize("score", [float("nan"), float("inf"), -float("inf"), -1.00001, 1.00001])
+def test_bounded_cosine_similarity_invalid_score_is_rejected(score: float) -> None:
+    # Act / Assert
+    with pytest.raises(AiVec1IndexError, match="invalid cosine similarity"):
+        _bounded_cosine_similarity(score)
+
+
 def test_ai_vec1_repository_failed_schema_creation_rolls_back(
     tmp_path: Path,
     vec1_extension_path: Path,
@@ -646,3 +718,533 @@ def test_ai_vec1_repository_live_metadata_deletion_updates_vector_count(
     finally:
         metadata.close()
         repository.close()
+
+
+def test_ai_vec1_migrates_v1_vectors_and_preserves_view_ids(
+    tmp_path: Path, vec1_extension_path: Path,
+) -> None:
+    # Arrange
+    paths = [tmp_path / "first.jpg", tmp_path / "second.jpg"]
+    db_path = tmp_path / "index.db"
+    _create_indexed_images(db_path, paths)
+    repo = _make_repository(db_path, vec1_extension_path)
+    vectors = np.zeros((3, 512), dtype=np.float32)
+    vectors[0, 0] = vectors[1, 1] = vectors[2, 0] = 1
+    repo.add_images(vectors, [str(paths[0]), str(paths[0]), str(paths[1])],
+                    view_ids=["full", "crop", "full"])
+    conn = repo._connection()
+    with conn:
+        conn.execute("CREATE TABLE old_vectors AS SELECT rowid AS id, embedding FROM image_vectors")
+        conn.execute("DROP TABLE image_vectors")
+        conn.execute("CREATE VIRTUAL TABLE image_vectors USING vec1(embedding)")
+        conn.execute("INSERT INTO image_vectors(rowid, embedding) SELECT id, embedding FROM old_vectors")
+        conn.execute("DROP TABLE old_vectors")
+        conn.execute("UPDATE ai_vector_index_metadata SET schema_version = 1")
+    repo.close()
+
+    # Act
+    migrated = _make_repository(db_path, vec1_extension_path)
+    try:
+        info = migrated.prepare_duplicate_search({str(path) for path in paths})
+        result = migrated.duplicate_candidates(str(paths[0]))
+
+        # Assert
+        assert info.algorithm == "tiny-exact-v1"
+        assert set(migrated.get_view_vectors(str(paths[0]))) == {"full", "crop"}
+        assert [hit.path for hit in result.neighbors] == [str(paths[1])]
+        assert result.neighbors[0].similarity == pytest.approx(1.0)
+        assert migrated._connection().execute(
+            "SELECT schema_version FROM ai_vector_index_metadata"
+        ).fetchone()[0] == 2
+    finally:
+        migrated.close()
+
+
+def test_ai_vec1_migration_missing_vector_rolls_back_schema(
+    tmp_path: Path, vec1_extension_path: Path,
+) -> None:
+    # Arrange
+    image = tmp_path / "image.jpg"
+    db_path = tmp_path / "index.db"
+    _create_indexed_images(db_path, [image])
+    repo = _make_repository(db_path, vec1_extension_path)
+    vector = np.zeros(512, dtype=np.float32)
+    vector[0] = 1
+    repo.add_images(vector, [str(image)])
+    conn = repo._connection()
+    with conn:
+        conn.execute("DROP TABLE image_vectors")
+        conn.execute("CREATE VIRTUAL TABLE image_vectors USING vec1(embedding)")
+        conn.execute("UPDATE ai_vector_index_metadata SET schema_version = 1")
+    repo.close()
+
+    # Act / Assert
+    with pytest.raises(AiVec1IndexError, match="missing mapped vectors"):
+        _make_repository(db_path, vec1_extension_path)
+    conn = open_encrypted_connection(db_path, _DATABASE_KEY)
+    try:
+        assert conn.execute(
+            "SELECT schema_version FROM ai_vector_index_metadata"
+        ).fetchone()[0] == 1
+        assert conn.execute(
+            "SELECT 1 FROM sqlite_master WHERE name='_ai_vec1_migration_vectors'"
+        ).fetchone() is None
+    finally:
+        conn.close()
+
+
+def test_ai_vec1_migration_trained_v1_remains_trained(
+    tmp_path: Path, vec1_extension_path: Path,
+) -> None:
+    # Arrange
+    paths = [tmp_path / f"{index:03}.jpg" for index in range(128)]
+    db_path = tmp_path / "index.db"
+    _create_indexed_images(db_path, paths)
+    repo = _make_repository(db_path, vec1_extension_path)
+    vectors = np.random.default_rng(42).standard_normal((128, 512)).astype(np.float32)
+    repo.add_images(vectors, [str(path) for path in paths])
+    repo.train_index()
+    conn = repo._connection()
+    initial_revision = conn.execute("SELECT revision FROM ai_vector_backend").fetchone()[0]
+    with conn:
+        conn.execute("CREATE TABLE old_vectors AS SELECT rowid AS id, embedding FROM image_vectors")
+        conn.execute("DROP TABLE image_vectors")
+        conn.execute("CREATE VIRTUAL TABLE image_vectors USING vec1(embedding)")
+        conn.execute("INSERT INTO image_vectors(rowid, embedding) SELECT id, embedding FROM old_vectors")
+        conn.execute("DROP TABLE old_vectors")
+        parameters = json.loads(conn.execute(
+            "SELECT index_parameters FROM ai_vector_index_metadata"
+        ).fetchone()[0])
+        parameters.pop("training_vector_count")
+        parameters.pop("training_revision")
+        conn.execute(
+            "UPDATE ai_vector_index_metadata SET schema_version = 1, index_parameters = ?",
+            (json.dumps(parameters),),
+        )
+    old_vectors = conn.execute(
+        "SELECT rowid, embedding FROM image_vectors ORDER BY rowid"
+    ).fetchall()
+    repo.close()
+
+    # Act: cancellation after rebuilding must roll back the whole migration.
+    migrated = AiVec1Repository(db_path, _DATABASE_KEY, vec1_extension_path)
+    stages: list[str] = []
+    with pytest.raises(DuplicateSearchCanceled):
+        migrated.prepare_duplicate_search(
+            {str(path) for path in paths}, nprobe=1.0,
+            cancel_check=lambda: "rebuilt" in stages, on_progress=stages.append,
+        )
+    assert {"migrating", "training", "rebuilding", "rebuilt"} <= set(stages)
+
+    checks = 0
+
+    def cancel_during_sql() -> bool:
+        nonlocal checks
+        checks += 1
+        return checks == 4
+
+    with pytest.raises(DuplicateSearchCanceled):
+        migrated.prepare_duplicate_search({str(path) for path in paths}, cancel_check=cancel_during_sql)
+    assert checks >= 4
+    conn = open_encrypted_connection(db_path, _DATABASE_KEY)
+    try:
+        conn.enable_load_extension(True)
+        try:
+            conn.load_extension(str(vec1_extension_path))
+        finally:
+            conn.enable_load_extension(False)
+        assert conn.execute("SELECT schema_version FROM ai_vector_index_metadata").fetchone()[0] == 1
+        assert conn.execute("SELECT revision FROM ai_vector_backend").fetchone()[0] == initial_revision
+        assert "image_id" not in conn.execute(
+            "SELECT sql FROM sqlite_master WHERE name='image_vectors'"
+        ).fetchone()[0]
+        assert conn.execute("SELECT count(*) FROM image_embedding_map").fetchone()[0] == 128
+        assert conn.execute(
+            "SELECT rowid, embedding FROM image_vectors ORDER BY rowid"
+        ).fetchall() == old_vectors
+    finally:
+        conn.close()
+
+    # Retry from the unloaded repository and verify the new training provenance.
+    try:
+        info = migrated.prepare_duplicate_search({str(path) for path in paths}, nprobe=1.0)
+        neighbors = migrated.duplicate_candidates(str(paths[0]), nprobe=1.0)
+
+        # Assert
+        assert info.algorithm == "vec1-ann-v1" and info.nbucket == 2
+        assert neighbors.neighbors
+        assert all(hit.path != str(paths[0]) for hit in neighbors.neighbors)
+        assert migrated.get_vector_count() == 128
+        assert info.training_vector_count == 128
+        assert info.training_revision == initial_revision
+        assert info.revision == initial_revision + 1
+        assert info.codesize == 0 and info.quantizer == "none"
+    finally:
+        migrated.close()
+
+
+def test_duplicate_search_legacy_training_metadata_is_not_invented(
+    tmp_path: Path, vec1_extension_path: Path,
+) -> None:
+    # Arrange
+    paths = [tmp_path / f"{index:03}.jpg" for index in range(128)]
+    db_path = tmp_path / "index.db"
+    _create_indexed_images(db_path, paths)
+    vectors = np.zeros((128, 512), dtype=np.float32)
+    vectors[:, 0] = 1
+    repo = _make_repository(db_path, vec1_extension_path)
+    repo.add_images(vectors, [str(path) for path in paths])
+    repo.train_index()
+    conn = repo._connection()
+    with conn:
+        parameters = json.loads(conn.execute(
+            "SELECT index_parameters FROM ai_vector_index_metadata"
+        ).fetchone()[0])
+        parameters.pop("training_vector_count")
+        parameters.pop("training_revision")
+        conn.execute(
+            "UPDATE ai_vector_index_metadata SET index_parameters = ?", (json.dumps(parameters),),
+        )
+    repo.close()
+
+    # Act
+    reopened = _make_repository(db_path, vec1_extension_path)
+    try:
+        info = reopened.prepare_duplicate_search({str(paths[0])})
+
+        # Assert
+        assert info.training_vector_count is None and info.training_revision is None
+        assert info.codesize == 0 and info.quantizer == "none"
+    finally:
+        reopened.close()
+
+
+@pytest.mark.parametrize(
+    ("changes", "removed"),
+    [
+        ({"training_revision": -1}, None),
+        ({"training_vector_count": True}, None),
+        ({}, "training_revision"),
+        ({"unknown": 1}, None),
+    ],
+)
+def test_ai_vec1_repository_invalid_training_metadata_is_rejected(
+    tmp_path: Path, vec1_extension_path: Path, changes: dict[str, object], removed: str | None,
+) -> None:
+    # Arrange
+    db_path = tmp_path / "index.db"
+    _create_indexed_images(db_path, [])
+    repo = _make_repository(db_path, vec1_extension_path)
+    conn = repo._connection()
+    parameters: dict[str, object] = {
+        "index": "trained", "distance": "cos", "quantizer": "none",
+        "codesize": 0, "nbucket": 2, "training_vector_count": 128,
+        "training_revision": 0,
+    }
+    parameters.update(changes)
+    if removed is not None:
+        parameters.pop(removed)
+    with conn:
+        conn.execute(
+            "UPDATE ai_vector_index_metadata SET index_parameters = ?", (json.dumps(parameters),),
+        )
+    repo.close()
+
+    # Act / Assert
+    with pytest.raises(AiVec1IndexError, match="parameters are incompatible"):
+        _make_repository(db_path, vec1_extension_path)
+
+
+def test_duplicate_candidates_tiny_exact_reranks_all_views_and_caps_images(
+    tmp_path: Path, vec1_extension_path: Path,
+) -> None:
+    # Arrange
+    paths = [tmp_path / f"{index}.jpg" for index in range(4)]
+    db_path = tmp_path / "index.db"
+    _create_indexed_images(db_path, paths)
+    repo = _make_repository(db_path, vec1_extension_path)
+    vectors = np.zeros((6, 512), dtype=np.float32)
+    vectors[0, 0] = vectors[1, 1] = vectors[2, 0] = 1
+    vectors[3, 1] = vectors[4, 1] = 1
+    vectors[5, 2] = 1
+    try:
+        repo.add_images(
+            vectors, [str(paths[i]) for i in [0, 0, 1, 1, 2, 3]],
+            view_ids=["full", "crop", "full", "crop", "full", "full"],
+        )
+        info = repo.prepare_duplicate_search({str(path) for path in paths})
+
+        # Act
+        result = repo.duplicate_candidates(str(paths[0]), nearest_neighbors=2)
+        exact = repo.exact_duplicate_similarity(str(paths[0]), str(paths[1]))
+        self_match = repo.exact_duplicate_similarity(str(paths[0]), str(paths[0]))
+
+        # Assert
+        assert info.algorithm == "tiny-exact-v1"
+        assert len(result.neighbors) == 2
+        assert result.image_candidates == 3
+        assert str(paths[0]) not in {hit.path for hit in result.neighbors}
+        assert {hit.path for hit in result.neighbors} == {str(paths[1]), str(paths[2])}
+        assert exact is not None
+        assert exact.query_view == "crop" and exact.candidate_view == "crop"
+        assert exact.similarity == pytest.approx(1.0)
+        assert self_match is not None
+        assert self_match.path == str(paths[0])
+        assert self_match.similarity == 1.0
+        assert repo.exact_duplicate_similarity(str(paths[0]), str(tmp_path / "missing")) is None
+        assert repo.exact_duplicate_similarity(str(tmp_path / "missing"), str(tmp_path / "missing")) is None
+    finally:
+        repo.close()
+
+
+def test_duplicate_candidates_ann_filters_scope_before_k_and_excludes_self(
+    tmp_path: Path, vec1_extension_path: Path,
+) -> None:
+    # Arrange
+    paths = [tmp_path / f"{index:03}.jpg" for index in range(140)]
+    db_path = tmp_path / "index.db"
+    _create_indexed_images(db_path, paths)
+    vectors = np.zeros((len(paths), 512), dtype=np.float32)
+    vectors[:, 0] = 1
+    vectors[-1, 0] = 0.8
+    vectors[-1, 1] = 0.6
+    repo = _make_repository(db_path, vec1_extension_path)
+    try:
+        repo.add_images(vectors, [str(path) for path in paths])
+
+        # Act
+        partial_info = repo.prepare_duplicate_search({str(paths[0]), str(paths[-1])})
+        partial = repo.duplicate_candidates(str(paths[0]), nearest_neighbors=1)
+        info = repo.prepare_duplicate_search({str(paths[0]), str(paths[-1])}, nprobe=1.0)
+        result = repo.duplicate_candidates(str(paths[0]), nearest_neighbors=1, nprobe=1.0)
+
+        # Assert
+        assert info.algorithm == "vec1-ann-v1"
+        assert partial_info.probe_count == 1
+        assert partial.neighbors == ()
+        assert info.nbucket == 2 and info.probe_count == 2
+        assert [hit.path for hit in result.neighbors] == [str(paths[-1])]
+        assert result.neighbors[0].similarity == pytest.approx(0.8)
+        assert result.vector_limit == 1
+        repo.upsert_images(vectors[0], [str(paths[-1])])
+        repo.prepare_duplicate_search({str(paths[0]), str(paths[-1])}, nprobe=1.0)
+        updated = repo.duplicate_candidates(str(paths[0]), nearest_neighbors=1, nprobe=1.0)
+        assert updated.neighbors[0].similarity == pytest.approx(1.0)
+    finally:
+        repo.close()
+
+
+def test_duplicate_candidates_ann_separate_self_filter_starves_native_k(
+    tmp_path: Path, vec1_extension_path: Path,
+) -> None:
+    # Arrange
+    paths = [tmp_path / f"{index:03}.jpg" for index in range(140)]
+    db_path = tmp_path / "index.db"
+    _create_indexed_images(db_path, paths)
+    vectors = np.zeros((len(paths), 512), dtype=np.float32)
+    vectors[:, 0] = 1
+    vectors[-1, :2] = [0.8, 0.6]
+    repo = _make_repository(db_path, vec1_extension_path)
+    try:
+        repo.add_images(vectors, [str(path) for path in paths])
+        repo.prepare_duplicate_search({str(paths[0]), str(paths[-1])}, nprobe=1.0)
+        result = repo.duplicate_candidates(str(paths[0]), nearest_neighbors=1, nprobe=1.0)
+        conn = repo._connection()
+        options = json.dumps({"K": 1, "nprobe": 2})
+        args = (vectors[0].tobytes(), options, result.query_image_id)
+        scoped_query = (
+            "SELECT image_id FROM image_vectors(?, ?) "
+            "WHERE image_id IN (SELECT image_id FROM _ai_duplicate_scope WHERE image_id != ?)"
+        )
+        split_query = (
+            "SELECT image_id FROM image_vectors(?, ?) "
+            "WHERE image_id IN (SELECT image_id FROM _ai_duplicate_scope) AND image_id != ?"
+        )
+
+        # Act
+        scoped = conn.execute(scoped_query, args).fetchall()
+        split = conn.execute(split_query, args).fetchall()
+        split_plan = [row[3] for row in conn.execute("EXPLAIN QUERY PLAN " + split_query, args)]
+
+        # Assert
+        assert scoped == [(result.neighbors[0].image_id,)]
+        assert split == []
+        assert any("LIST SUBQUERY" in detail for detail in split_plan)
+        assert any("SCAN _ai_duplicate_scope" in detail for detail in split_plan)
+    finally:
+        repo.close()
+
+
+def test_duplicate_candidates_rerank_and_exact_audit_use_indexed_views(
+    tmp_path: Path, vec1_extension_path: Path,
+) -> None:
+    # Arrange
+    paths = [tmp_path / f"{index:04}.jpg" for index in range(515)]
+    db_path = tmp_path / "index.db"
+    _create_indexed_images(db_path, paths)
+    repo = _make_repository(db_path, vec1_extension_path)
+    vector = np.zeros(512, dtype=np.float32)
+    vector[0] = 1
+    try:
+        repo.add_images(np.stack([vector] * 3), [str(path) for path in paths[:3]])
+        repo.prepare_duplicate_search({str(path) for path in paths[:3]})
+        conn = repo._connection()
+        statements: list[str] = []
+        conn.set_trace_callback(statements.append)
+        try:
+            result = repo.duplicate_candidates(str(paths[0]), nearest_neighbors=2)
+            exact = repo.exact_duplicate_similarity(str(paths[0]), str(paths[1]))
+        finally:
+            conn.set_trace_callback(None)
+        rerank = next(
+            sql for sql in statements
+            if "vec1_cos_distance" in sql and "FROM _ai_duplicate_candidates" in sql
+        )
+        audit = next(
+            sql for sql in statements
+            if "vec1_cos_distance" in sql and "FROM images q" in sql
+        )
+
+        def measured_steps(sql: str) -> int:
+            steps = 0
+
+            def tick() -> int:
+                nonlocal steps
+                steps += 1
+                return 0
+
+            conn.set_progress_handler(tick, 1)
+            try:
+                conn.execute(sql).fetchall()
+            finally:
+                conn.set_progress_handler(None, 0)
+            return steps
+
+        # Act
+        rerank_plan = [row[3] for row in conn.execute("EXPLAIN QUERY PLAN " + rerank)]
+        audit_plan = [row[3] for row in conn.execute("EXPLAIN QUERY PLAN " + audit)]
+        rowid_plan = conn.execute(
+            "EXPLAIN QUERY PLAN SELECT embedding FROM image_vectors WHERE rowid = ?", (1,),
+        ).fetchone()[3]
+        rowid_index = rowid_plan.split("VIRTUAL TABLE INDEX ", 1)[1]
+        before = (measured_steps(rerank), measured_steps(audit))
+        repo.add_images(np.stack([vector] * 512), [str(path) for path in paths[3:]])
+        after = (measured_steps(rerank), measured_steps(audit))
+
+        # Assert
+        assert len(result.neighbors) == 2 and exact is not None
+        assert any("SCAN c" in detail for detail in rerank_plan)
+        assert any("SEARCH m " in detail and "image_id=?" in detail for detail in rerank_plan)
+        assert not any("SCAN m" in detail for detail in rerank_plan)
+        assert not any("USE TEMP B-TREE" in detail for detail in rerank_plan)
+        assert any(f"SCAN v VIRTUAL TABLE INDEX {rowid_index}" in detail for detail in rerank_plan)
+        assert all(any(f"SEARCH {alias} " in detail for detail in audit_plan)
+                   for alias in ("q", "i", "a", "b"))
+        assert all(any(f"SCAN {alias} VIRTUAL TABLE INDEX {rowid_index}" in detail
+                       for detail in audit_plan) for alias in ("av", "bv"))
+        assert after[0] <= before[0] + 30
+        assert after[1] <= before[1] + 30
+    finally:
+        repo.close()
+
+
+def test_duplicate_candidates_directional_cap_preserves_asymmetric_neighbors(
+    tmp_path: Path, vec1_extension_path: Path,
+) -> None:
+    # Arrange
+    paths = [tmp_path / f"{index}.jpg" for index in range(3)]
+    db_path = tmp_path / "index.db"
+    _create_indexed_images(db_path, paths)
+    vectors = np.zeros((3, 512), dtype=np.float32)
+    vectors[0, :2] = [1, 0]
+    vectors[1, :2] = [0.8, 0.6]
+    vectors[2, :2] = [0.6, 0.8]
+    repo = _make_repository(db_path, vec1_extension_path)
+    try:
+        repo.add_images(vectors, [str(path) for path in paths])
+        repo.prepare_duplicate_search({str(path) for path in paths})
+
+        # Act
+        from_first = repo.duplicate_candidates(str(paths[0]), nearest_neighbors=1)
+        from_second = repo.duplicate_candidates(str(paths[1]), nearest_neighbors=1)
+
+        # Assert
+        assert [hit.path for hit in from_first.neighbors] == [str(paths[1])]
+        assert [hit.path for hit in from_second.neighbors] == [str(paths[2])]
+    finally:
+        repo.close()
+
+
+def test_duplicate_preparation_training_cancellation_rolls_back(
+    tmp_path: Path, vec1_extension_path: Path,
+) -> None:
+    # Arrange
+    paths = [tmp_path / f"{index:03}.jpg" for index in range(128)]
+    db_path = tmp_path / "index.db"
+    _create_indexed_images(db_path, paths)
+    vectors = np.zeros((len(paths), 512), dtype=np.float32)
+    vectors[:, 0] = 1
+    repo = _make_repository(db_path, vec1_extension_path)
+    stages: list[str] = []
+    try:
+        repo.add_images(vectors, [str(path) for path in paths])
+
+        # Act / Assert
+        with pytest.raises(DuplicateSearchCanceled):
+            repo.prepare_duplicate_search(
+                {str(paths[0])}, cancel_check=lambda: "rebuilt" in stages,
+                on_progress=stages.append,
+            )
+        assert repo.get_vector_count() == 128
+        assert '"none"' in repo._connection().execute(
+            "SELECT index_parameters FROM ai_vector_index_metadata"
+        ).fetchone()[0]
+    finally:
+        repo.close()
+
+
+def test_duplicate_search_validate_detects_external_vector_update(
+    tmp_path: Path, vec1_extension_path: Path,
+) -> None:
+    # Arrange
+    image = tmp_path / "one.jpg"
+    db_path = tmp_path / "index.db"
+    _create_indexed_images(db_path, [image])
+    repo = _make_repository(db_path, vec1_extension_path)
+    vector = np.zeros(512, dtype=np.float32)
+    vector[0] = 1
+    repo.add_images(vector, [str(image)])
+    repo.prepare_duplicate_search({str(image)})
+    other = _make_repository(db_path, vec1_extension_path)
+    try:
+        other.upsert_images(vector, [str(image)])
+
+        # Act / Assert
+        with pytest.raises(AiVec1IndexError, match="changed during duplicate search"):
+            repo.validate_duplicate_search()
+    finally:
+        other.close()
+        repo.close()
+
+
+def test_duplicate_preparation_empty_scope_does_not_train(
+    tmp_path: Path, vec1_extension_path: Path,
+) -> None:
+    # Arrange
+    paths = [tmp_path / f"{index:03}.jpg" for index in range(128)]
+    db_path = tmp_path / "index.db"
+    _create_indexed_images(db_path, paths)
+    vectors = np.zeros((len(paths), 512), dtype=np.float32)
+    vectors[:, 0] = 1
+    repo = _make_repository(db_path, vec1_extension_path)
+    try:
+        repo.add_images(vectors, [str(path) for path in paths])
+
+        # Act
+        info = repo.prepare_duplicate_search(set())
+
+        # Assert
+        assert info.scope_count == 0
+        assert info.algorithm == "vec1-ann-v1" and info.nbucket == 0
+    finally:
+        repo.close()

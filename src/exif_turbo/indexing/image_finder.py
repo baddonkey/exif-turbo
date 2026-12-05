@@ -7,7 +7,7 @@ import time
 from pathlib import Path
 from typing import Callable, Iterable, List, Optional, Tuple
 
-from ..config import load_config
+from ..config import RECYCLE_BIN_MARKER, load_config
 from .image_utils import is_image_file
 
 # Type alias: (path, mtime_float_or_None, size_int_or_None)
@@ -56,6 +56,12 @@ class ImageFinder:
         for folder in folders:
             if not folder.exists():
                 continue
+            resolved_folder = folder.resolve()
+            if any(
+                (ancestor / RECYCLE_BIN_MARKER).is_file()
+                for ancestor in (resolved_folder, *resolved_folder.parents)
+            ):
+                continue
             for root, dirs, files in os.walk(folder):
                 if cancel_check and cancel_check():
                     return
@@ -63,6 +69,9 @@ class ImageFinder:
                 # starve other threads when walking very deep trees.
                 time.sleep(0.001)
                 root_path = Path(root)
+                if (root_path / RECYCLE_BIN_MARKER).is_file():
+                    dirs.clear()
+                    continue
                 # Prune blacklisted directories in-place so os.walk skips them.
                 dirs[:] = [
                     d for d in dirs

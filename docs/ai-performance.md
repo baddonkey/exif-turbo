@@ -1,5 +1,112 @@
 # AI Runtime Benchmark
 
+## Duplicate scans and local evaluation
+
+Visual duplicate scans use a trained Vec1 approximate nearest-neighbor (ANN)
+index. Training starts automatically on the scan worker when needed and can be
+canceled. The sole exact-search exception is a whole index with fewer than 128
+vectors; larger indexes do not silently fall back to an exact scan. Index
+generation changes fail or invalidate the scan.
+
+For each scoped image, ANN retrieves a bounded set of distinct candidate
+images. Native cosine distance then exactly reranks every stored combination
+of query and candidate views. The default 5 nearest neighbors (integer range
+1–1,000) are selected before the similarity cutoff. Reverse-direction
+discoveries are canonicalized per scan, so incoming discoveries can give an
+image more than K matches; connected families are not capped. Scores, winning
+views, profile, revision and family membership are persisted. An exact
+representative-to-member audit flags failed or unknown checks without removing
+accepted edges or establishing an all-pairs clique.
+
+The internal `nprobe` fraction defaults to 0.08; it is tunable through the
+duplicate-search API and evaluation CLI, not a GUI setting. A 99% candidate
+retention rate against an exact oracle is a **tuning target**, not a measured
+or certified result. Similarity cutoffs are experimental, uncalibrated scores,
+not probabilities. No representative labeled corpus is available to establish
+accuracy, and no duplicate-scan speed claim follows from the older benchmarks
+below.
+
+### Local review sample
+
+[`evaluate_duplicates.py`](../scripts/evaluate_duplicates.py) exports a local
+sample and evaluates reviewed labels. It prompts for the database password;
+use an existing database and compatible Vec1 extension. For example:
+
+```powershell
+python scripts\evaluate_duplicates.py export --db PATH_TO_DB --extension PATH_TO_VEC1 --output PATH_TO_MANIFEST.json
+python scripts\evaluate_duplicates.py evaluate --db PATH_TO_DB --extension PATH_TO_VEC1 --manifest PATH_TO_MANIFEST.json --output PATH_TO_REPORT.json
+```
+
+The chosen JSON files are plaintext and can contain sensitive image paths,
+fingerprints and index information; protect them accordingly. No original media
+is copied. Export options include `--anchors` (default 100), `--neighbors`
+(5), `--hard-negatives` (5), `--similarity` (0.90), `--nprobe` (0.08), and
+`--seed` (20261204). Export samples the full eligible indexed still-image scope,
+including ANN candidates, exact threshold-qualified matches and hard negatives.
+It can require substantial exact-search work.
+
+Review the manifest locally: change each sample's `label` from `pending` to
+`duplicate`, `not_duplicate`, or `unsure`; optionally add the documented
+`strata` tags for copies, edits, crops, hard negatives and scope density. Leave
+paths, fingerprints, profile, revision and oracle evidence unchanged.
+Evaluation checks index and file freshness. It groups related samples into
+family-aware calibration and held-out splits to avoid leaking connected images
+between them; a small or connected sample may not populate both splits.
+
+The report separates candidate retention against a sampled, full-scope exact
+oracle from human-labeled semantic precision and recall at the cutoff. Pending
+and unsure labels are not treated as positive or negative. This convenience
+sample is not a probability sample and cannot establish library-wide accuracy
+or confidence; a target flag in a report is not certification.
+
+### Synthetic duplicate benchmark
+
+[`benchmark_vec1_ann.py`](../scripts/benchmark_vec1_ann.py) exercises the
+production candidate API against reproducible synthetic families. For example:
+
+```powershell
+python scripts\benchmark_vec1_ann.py --extension build\vec1\vec1.dll --work-dir build\duplicate-ann-benchmark --vectors 200000 --views 5 --anchors 8 --neighbors 5,20 --nprobes 0.08,0.25 --thresholds 0.90 --family-size 8 --scan-images 64
+```
+
+This means 200,000 vectors for 40,000 images, not 200,000 images. The JSON
+report separates training/rebuild, full-scope sampled oracle queries,
+candidate retrieval plus built-in reranking, standalone pair checks, and
+memory. It also runs the complete duplicate service on a bounded image-set
+scope (`--scan-images`, default 64; 0 disables it), including fingerprints,
+review evidence, persisted families and representative audits. That scan's
+timings include profiling overhead; cumulative function times overlap.
+The harness end-to-end time is not a full-library duplicate-scan measurement.
+
+The script creates synthetic files in an exclusively owned directory and
+always cleans up those media files. It also removes its database unless
+`--keep-database` is selected.
+Neighbor, probe and threshold lists are tunable. Bucket count follows the
+production training policy; this harness does not override it. Dense synthetic
+families intentionally demonstrate that a small neighbor budget can miss
+threshold-qualified pairs. They cannot establish real-image precision or recall.
+
+#### Recorded synthetic scale check
+
+A Windows run used 200,000 512-dimensional vectors for 40,000 images with five
+views each, eight-image synthetic families, eight sampled anchors, similarity
+0.90 and 256 trained buckets. Other validation work was active, so timings are
+diagnostic rather than isolated performance guarantees. Training took 20.63 s.
+
+| Neighbors | Probe fraction | Candidate p50 | Candidate p95 | Exact-oracle candidate retention |
+|---:|---:|---:|---:|---:|
+| 5 | 0.08 | 967 ms | 1,112 ms | 71.4% |
+| 20 | 0.08 | 1,082 ms | 1,108 ms | 100% |
+| 5 | 0.25 | 3,185 ms | 3,441 ms | 71.4% |
+| 20 | 0.25 | 3,201 ms | 3,398 ms | 100% |
+
+Candidate times include exact reranking across stored views. The default
+five-neighbor budget missed the 99% retention target in these deliberately
+dense families; the 100% rows do not establish completeness on real images.
+A separate full-service scan of a 64-image set in the same large index took
+42.68 s including profiling, produced 186 original matches in eight families,
+and completed 64 representative checks with no failed/unknown audits or scan
+issues. This was not a full scan of all 40,000 images.
+
 ## Model loading
 
 AI first checks the local model cache without network access, then retries

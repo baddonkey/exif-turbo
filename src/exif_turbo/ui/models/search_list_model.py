@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 import os
 from pathlib import Path
-from typing import Dict, Iterable, List, Optional
+from typing import Callable, Dict, Iterable, List, Optional
 
 from PySide6.QtCore import QAbstractListModel, QModelIndex, Qt
 
@@ -85,12 +85,15 @@ class SearchListModel(QAbstractListModel):
     DimsRole = Qt.UserRole + 9
     LensRole = Qt.UserRole + 10
     ImageIdRole = Qt.UserRole + 11
+    Sha256Role = Qt.ItemDataRole.UserRole + 12
 
     def __init__(self, cache_dir: Path) -> None:
         super().__init__()
         self._rows: List[SearchResult] = []
         self._thumbnail_uris: List[Optional[str]] = []
         self._display_cache: List[Optional[Dict[str, str]]] = []
+        self._sha256_cache: List[Optional[str]] = []
+        self._sha256_loader: Optional[Callable[[str], str]] = None
         self._cache_dir = cache_dir
         self._cache_dir.mkdir(parents=True, exist_ok=True)
         self._encrypted: bool = False
@@ -103,6 +106,10 @@ class SearchListModel(QAbstractListModel):
     @property
     def cache_dir(self) -> Path:
         return self._cache_dir
+
+    def set_sha256_loader(self, loader: Callable[[str], str]) -> None:
+        """Install the per-path content-digest lookup used by the sha256 role."""
+        self._sha256_loader = loader
 
     def roleNames(self) -> dict:
         return {
@@ -117,6 +124,7 @@ class SearchListModel(QAbstractListModel):
             self.DimsRole: b"dims",
             self.LensRole: b"lens",
             self.ImageIdRole: b"imageId",
+            self.Sha256Role: b"sha256",
         }
 
     def _scan_cache_dir(self) -> set[str]:
@@ -161,6 +169,7 @@ class SearchListModel(QAbstractListModel):
         self._rows = rows
         self._thumbnail_uris = [None] * len(rows)  # computed lazily on first access
         self._display_cache = [None] * len(rows)
+        self._sha256_cache = [None] * len(rows)
         # _checked is intentionally NOT cleared — marks persist across searches
         self.endResetModel()
 
@@ -173,6 +182,7 @@ class SearchListModel(QAbstractListModel):
         self._rows.extend(rows)
         self._thumbnail_uris.extend([None] * len(rows))  # computed lazily on first access
         self._display_cache.extend([None] * len(rows))
+        self._sha256_cache.extend([None] * len(rows))
         self.endInsertRows()
 
     def rowCount(self, parent: QModelIndex = QModelIndex()) -> int:
@@ -201,6 +211,12 @@ class SearchListModel(QAbstractListModel):
             return item.path in self._checked
         if role == self.ImageIdRole:
             return item.image_id
+        if role == self.Sha256Role:
+            if self._sha256_cache[row] is None:
+                self._sha256_cache[row] = (
+                    self._sha256_loader(item.path) if self._sha256_loader is not None else ""
+                )
+            return self._sha256_cache[row]
         if role in (self.CameraRole, self.DateRole, self.DimsRole, self.LensRole):
             if self._display_cache[row] is None:
                 self._display_cache[row] = _extract_display(item.metadata_json)
@@ -217,9 +233,13 @@ class SearchListModel(QAbstractListModel):
         self._cached_files = self._scan_cache_dir()
         if self._rows:
             self._thumbnail_uris = [None] * len(self._rows)  # reset; recomputed lazily on next access
+            # Indexing may have stored content digests since the rows loaded.
+            self._sha256_cache = [None] * len(self._rows)
             top_left = self.index(0, 0)
             bottom_right = self.index(len(self._rows) - 1, 0)
-            self.dataChanged.emit(top_left, bottom_right, [self.ThumbnailSourceRole])
+            self.dataChanged.emit(
+                top_left, bottom_right, [self.ThumbnailSourceRole, self.Sha256Role]
+            )
 
     def bust_thumbnail(self, row: int) -> None:
         """Force QML to refetch the thumbnail for *row* on next bind.

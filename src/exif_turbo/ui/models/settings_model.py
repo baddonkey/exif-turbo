@@ -15,6 +15,7 @@ from exif_turbo.models.derivative_export_flavour import (
     DerivativeExportFlavour,
     default_derivative_export_flavours,
 )
+from exif_turbo.models.duplicate_settings import DuplicateSettings
 from exif_turbo.utils import ai_device
 from exif_turbo.utils.json_export import JsonExportFormat
 from exif_turbo.utils.preview_render import (
@@ -103,6 +104,10 @@ class SettingsModel(QObject):
     derivativeExportSaveErrorChanged = Signal()
     jsonExportFormatChanged = Signal()
     mcpSettingsChanged = Signal()
+    duplicateSettingsChanged = Signal()
+    duplicateSettingsErrorChanged = Signal()
+    recycleBinRetentionDaysChanged = Signal()
+    recycleBinRetentionErrorChanged = Signal()
 
     def __init__(self, settings_path: Path, parent: QObject | None = None) -> None:
         super().__init__(parent)
@@ -133,6 +138,10 @@ class SettingsModel(QObject):
         self._mcp_enabled: bool = _DEFAULT_MCP_ENABLED
         self._mcp_host: str = _DEFAULT_MCP_HOST
         self._mcp_port: int = _DEFAULT_MCP_PORT
+        self._duplicate_settings = DuplicateSettings()
+        self._duplicate_settings_error = ""
+        self._recycle_bin_retention_days = 30
+        self._recycle_bin_retention_error = ""
         self._load()
         configure_vips_allowed_extensions(self._libvips_extensions)
 
@@ -687,6 +696,86 @@ class SettingsModel(QObject):
 
     # ── Python-only API (used by IndexWorker) ────────────────────────────────
 
+    @Property(str, notify=duplicateSettingsChanged)
+    def duplicateSettingsJson(self) -> str:
+        return json.dumps(self._duplicate_settings.to_dict(), ensure_ascii=False)
+
+    @Property(str, notify=duplicateSettingsErrorChanged)
+    def duplicateSettingsError(self) -> str:
+        return self._duplicate_settings_error
+
+    @property
+    def duplicate_settings(self) -> DuplicateSettings:
+        return self._duplicate_settings
+
+    @Slot(str)
+    def setDuplicateSettings(self, serialized: str) -> None:
+        try:
+            settings = DuplicateSettings.from_dict(
+                json.loads(serialized), require_complete=True
+            )
+        except (json.JSONDecodeError, ValueError) as exc:
+            self._set_duplicate_settings_error(str(exc))
+            return
+        previous = self._duplicate_settings
+        self._duplicate_settings = settings
+        if not self._save():
+            self._duplicate_settings = previous
+            self._set_duplicate_settings_error(
+                _("Could not save duplicate settings: {error}").format(error=self._last_save_error)
+            )
+            return
+        self._set_duplicate_settings_error("")
+        if settings != previous:
+            self.duplicateSettingsChanged.emit()
+
+    def _set_duplicate_settings_error(self, message: str) -> None:
+        if self._duplicate_settings_error != message:
+            self._duplicate_settings_error = message
+            self.duplicateSettingsErrorChanged.emit()
+
+    @Property(int, notify=recycleBinRetentionDaysChanged)
+    def recycleBinRetentionDays(self) -> int:
+        return self._recycle_bin_retention_days
+
+    @property
+    def recycle_bin_retention_days(self) -> int:
+        return self._recycle_bin_retention_days
+
+    @Property(str, notify=recycleBinRetentionErrorChanged)
+    def recycleBinRetentionError(self) -> str:
+        return self._recycle_bin_retention_error
+
+    @staticmethod
+    def _validate_recycle_bin_retention(value: object) -> int:
+        if type(value) is not int or value not in (0, 7, 30, 90):
+            raise ValueError(_("Retention must be 7, 30, 90 days or manual"))
+        return value
+
+    @Slot(int)
+    def setRecycleBinRetentionDays(self, days: int) -> None:
+        try:
+            days = self._validate_recycle_bin_retention(days)
+        except ValueError as exc:
+            self._set_recycle_bin_retention_error(str(exc))
+            return
+        previous = self._recycle_bin_retention_days
+        self._recycle_bin_retention_days = days
+        if not self._save():
+            self._recycle_bin_retention_days = previous
+            self._set_recycle_bin_retention_error(
+                _("Could not save Recycle Bin retention: {error}").format(error=self._last_save_error)
+            )
+            return
+        self._set_recycle_bin_retention_error("")
+        if days != previous:
+            self.recycleBinRetentionDaysChanged.emit()
+
+    def _set_recycle_bin_retention_error(self, message: str) -> None:
+        if message != self._recycle_bin_retention_error:
+            self._recycle_bin_retention_error = message
+            self.recycleBinRetentionErrorChanged.emit()
+
     @property
     def blacklist_patterns(self) -> List[str]:
         """Return the raw pattern list for use in the indexing layer."""
@@ -767,6 +856,22 @@ class SettingsModel(QObject):
                     _MIN_MCP_PORT,
                     min(_MAX_MCP_PORT, data["mcpPort"]),
                 )
+            if "duplicateSettings" in data:
+                try:
+                    self._duplicate_settings = DuplicateSettings.from_dict(data["duplicateSettings"])
+                except ValueError as exc:
+                    self._duplicate_settings_error = str(exc)
+            legacy_duplicates = data.get("duplicateSettings", {})
+            legacy_retention = (
+                legacy_duplicates.get("retentionDays", 30)
+                if isinstance(legacy_duplicates, dict) else 30
+            )
+            try:
+                self._recycle_bin_retention_days = self._validate_recycle_bin_retention(
+                    data.get("recycleBinRetentionDays", legacy_retention)
+                )
+            except ValueError as exc:
+                self._recycle_bin_retention_error = str(exc)
         except Exception:
             pass  # corrupt/missing file — use defaults
 
@@ -798,6 +903,8 @@ class SettingsModel(QObject):
                     "mcpEnabled": self._mcp_enabled,
                     "mcpHost": self._mcp_host,
                     "mcpPort": self._mcp_port,
+                    "duplicateSettings": self._duplicate_settings.to_dict(),
+                    "recycleBinRetentionDays": self._recycle_bin_retention_days,
                 },
                 indent=2,
             )

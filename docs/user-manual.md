@@ -21,10 +21,12 @@ thumbnails and previews extracted from the embedded thumbnail or a frame at
 8. [Image Sets](#8-image-sets)
 9. [Viewing Metadata and EXIF Tags](#9-viewing-metadata-and-exif-tags)
 10. [Marking Images & Bulk Actions](#10-marking-images--bulk-actions)
-11. [Custom Tags and Derivatives](#11-custom-tags-and-derivatives)
-12. [Settings](#12-settings)
-13. [Keyboard Shortcuts](#13-keyboard-shortcuts)
-14. [FAQ](#14-faq)
+11. [Finding Duplicates](#11-finding-duplicates)
+12. [Recycle Bin](#12-recycle-bin)
+13. [Custom Tags and Derivatives](#13-custom-tags-and-derivatives)
+14. [Settings](#14-settings)
+15. [Keyboard Shortcuts](#15-keyboard-shortcuts)
+16. [FAQ](#16-faq)
 
 ---
 
@@ -155,6 +157,8 @@ database (indexed metadata, image paths, and cached tags), thumbnail and preview
 caches, and the AI index (vectors, image-path mappings, and model metadata).
 This does not encrypt the original images or videos, adjacent tagging sidecars,
 exported metadata, saved previews, copied originals, or tagged derivatives.
+Image and sidecar copies held in the Recycle Bin are encrypted with a key that
+is stored inside the database, so they are protected by the database password.
 Settings files and diagnostic output are not encrypted and may reveal paths or
 other activity details. Clipboard contents are also outside this protection.
 
@@ -563,7 +567,11 @@ shown next to the **RESULTS** badge in the panel header.
 ### Opening images from results
 
 **Single-click** a result card to select it and load the preview and metadata
-panels.
+panels. Each card lists the camera, date, dimensions, exposure, and file size,
+plus the file's **SHA-256** content fingerprint when one is stored. The same
+details appear on the file cards in the Browse tab. Fingerprints are recorded
+when a file is indexed; rescanning a folder fills them in for files indexed
+before fingerprints existed, without re-reading unchanged metadata.
 
 **Double-click** a result card to open the file or folder in your system's
 default application:
@@ -845,7 +853,7 @@ Search or Browse before using a marked-image action in Sets.
 
 The tagging drawer and **Copy tags and descriptions** panel are also available
 in Sets. Select a member first; double-clicking a member selects it and opens
-the tagging drawer. See [Custom Tags and Derivatives](#11-custom-tags-and-derivatives)
+the tagging drawer. See [Custom Tags and Derivatives](#13-custom-tags-and-derivatives)
 for single-image tagging, set copy targets, and derivative actions.
 
 ---
@@ -968,8 +976,9 @@ The preview supports cursor-anchored zoom and drag-to-pan:
 | **Double-click** / **double-tap** | Reset zoom to fit |
 
 Zoom is capped at **16×**. A badge in the bottom-right corner of the preview shows
-the current zoom level when it is above 1×. Selecting a new image always resets
-the zoom to fit.
+the current zoom level when it is above 1×. Changing the preview source, including
+selecting a new image or switching between preview and original, resets the zoom
+to fit.
 
 ### Metadata panel (bottom-left)
 
@@ -978,6 +987,12 @@ the **Find** button in the panel header (or press **Ctrl+F**) to open an inline
 search bar and find any tag value. Press **F3** (or click the ▼ / ▲ arrows) to
 jump through all matches. Search terms from the main search bar are highlighted
 automatically.
+
+When the file's SHA-256 content fingerprint is stored (computed during
+indexing), it appears as a
+**File:SHA256** entry at the top. If the file on disk has been modified since
+the fingerprint was recorded, the entry is marked
+**(file changed since hashing)**. The same panel is shown in the Browse tab.
 
 #### GPS location bar
 
@@ -1051,46 +1066,392 @@ actions use all set members.
 | **Export Metadata as JSON…** | Writes the EXIF metadata of every marked image to a JSON file you choose via a Save dialog. The export honours the current **Sort** order (date taken, filename, path, or size). When nothing is marked, it exports all current results. On Sets, it exports marked members when present, otherwise all members of the selected set. The on-disk layout is controlled by **Settings → JSON Export Formatting** (see *Settings*). |
 | **Generate Tagged Derivatives for Current Results…** | Opens the derivative export dialog for every image matching the current Search filters, including unloaded pages. On Sets, it processes every member of the selected set. |
 | **Generate Tagged Derivatives for Marked Images…** | Opens the derivative export dialog for marked images. On Sets, only marked members of the selected set are used. Disabled when the current scope has no marked images. |
-| **Delete Marked Images…** | Permanently deletes marked images **from disk** and removes their rows from the index. On Sets, only marked members of the selected set are targeted. Cached thumbnails (`.png` / `.enc`), `.skip` sentinels, and rendered previews (`.jpg` / `.jpg.enc`) are also cleaned up. Disabled when the current scope has nothing marked. |
+| **Move Marked Images to Recycle Bin…** | Moves marked image files and their tagging sidecars to the Recycle Bin and removes the originals from the index. In Search and Browse, the scope is the current marked set; on Sets, only marked members of the selected set are targeted. The action asks you to type the marked count before it is enabled. |
 
-Long-running actions show progress and support cancellation. Any completed
-derivatives remain in the target folder, and any deletions already made stay
-on disk and in the index; the database is never out of sync with the file
-system.
+Long-running actions show progress and support cancellation. Completed
+derivatives remain in the target folder. Completed moves remain in the
+Recycle Bin; incomplete entries are tracked for review or retry.
 
-#### Confirming a delete
+#### Confirming a move to the Recycle Bin
 
-Because **Delete Marked Images…** is irreversible, the confirmation dialog
-requires an extra step:
+The confirmation dialog requires an extra step:
 
-1. The dialog states how many files will be deleted (e.g.
-   *"Permanently delete 12 marked image file(s) from disk and remove them
-   from the index?"*).
-2. A text field asks you to **type the exact count** — for example `12` —
-   into the box labelled *"To confirm, type the number 12 below"*.
-3. The **Yes** button stays disabled until the typed number matches the
-   expected count exactly. Pressing **Enter** in the field also confirms
-   the action when the count matches.
-4. **Cancel** (or closing the dialog) aborts without deleting anything.
+1. The dialog states how many marked image files and sidecars will be moved.
+2. A text field asks you to **type the exact count** into the confirmation box.
+3. The **Yes** button stays disabled until the typed number matches the count.
+4. **Cancel** (or closing the dialog) aborts without moving anything.
 
-After completion the status bar reports the outcome, e.g.
-**"Deleted 12 image(s)."** When some files were already gone or could not be
-removed (for example because of file-system permissions) extra clauses are
-appended: **"3 were already missing."** and/or **"1 could not be deleted."**
-
-> **There is no undo.** Files are removed using the operating system's regular
-> delete call — they do *not* go to the Recycle Bin / Trash. Make sure the
-> marked set is correct before confirming.
+The move is staged and verified before each original and sidecar is removed.
+After it completes, use **Undo** or open the **Recycle Bin** tab to review and
+restore the batch. Undo restores entries to their original paths.
 
 ### Tip — auto-sized menus
 
 The Select and Action menu popups are sized to fit their longest item, so
-dynamic labels such as *"Delete Marked Images… (1234 selected)"* are always
-shown in full and never truncated.
+dynamic labels such as *"Move Marked Images to Recycle Bin… (1234 selected)"*
+are always shown in full and never truncated.
 
 ---
 
-## 11. Custom Tags and Derivatives
+## 11. Finding Duplicates
+
+The **Duplicates** tab scans image files in enabled indexed folders. It does
+not modify originals during the scan or review. The scan is limited to folders
+you select; a scan scope cannot include a disabled or unknown folder.
+
+Choose which detection methods to use:
+
+- **Exact** compares complete SHA-256 file fingerprints and finds byte-identical
+  image and video files. Indexing stores a file's fingerprint whenever it reads
+  a new or changed file. Exact scans use only stored, up-to-date fingerprints;
+  they do not read originals to compute missing hashes. Files with missing or
+  outdated fingerprints are skipped and reported. Rescan their indexed folders
+  to create current fingerprints.
+- **Likely** uses perceptual-image matching for still images that appear similar
+  after resizing/encoding differences. It uses an up-to-date cached preview
+  (see **Build Previews**), or the cached thumbnail if the preview is unavailable.
+  It never decodes the original for matching. Files without either cached image
+  are skipped and reported. Like Exact matching, it needs current stored content
+  fingerprints so review decisions can be checked safely.
+  Choose **Likely precision**: **Super Strict** allows at most one differing
+  perceptual-hash bit (maximum distance 1), **Strict** allows up to 4,
+  **Balanced** keeps the previous default (8), and
+  **Broad** allows more differences (12) but may include unrelated images.
+  This setting is also available in Settings and is independent of Visual precision.
+- **Visual (local AI)** compares stored AI image vectors. Enable local AI
+  indexing first. Visual scanning excludes videos and reports how much of the
+  selected still-image scope has stored AI vectors. Choose a minimum similarity:
+
+  | Precision level | Minimum similarity |
+  |----------|----:|
+  | Nearly identical | 0.9999 |
+  | Nearly identical | 0.999 |
+  | Nearly identical | 0.99 |
+  | Extremely close match | 0.98 |
+  | Nearly identical | 0.97 |
+  | Very close match | 0.96 |
+  | Very close match | 0.94 |
+  | Close match | 0.92 |
+  | Close match (default) | 0.90 |
+  | Broader match | 0.85 |
+  | Broader match | 0.80 |
+  | Loose match | 0.70 |
+
+  The number is a similarity cutoff, **not a probability**. Higher cutoffs are
+  stricter; lower cutoffs may include more edits or crops but also unrelated
+  images. These levels are experimental and not calibrated against a
+  representative photo library.
+  The strictest options, **0.999** and **0.9999**, can reduce false matches
+  but may miss genuine duplicates. They still compare AI vectors, not page
+  text or pixels; different manuscript pages can appear similar to the AI.
+
+  **Nearest-neighbor candidates** sets how many distinct candidate images to
+  consider per image before applying the cutoff. Choose a whole number from
+  1 to 1,000; the default is 5. A match can also be found when the other image
+  is searched, so an image can have more than that many matches, and groups
+  have no size cap. Candidate search is approximate and can miss matches.
+  A low candidate count can omit strong matches in large groups; increase it
+  when finding more matches matters.
+  The AI index is trained automatically in the background when needed; you can
+  cancel the scan during training. Only a whole index with fewer than 128
+  vectors uses an exact search instead.
+
+The methods can be used together. A pair already found by Exact is not repeated
+under the other methods. Duplicate-like results are not proof that two files
+should be discarded; edge cases, edits, crops, burst sequences, and different
+versions can be flagged or missed.
+
+### Reviewing a result
+
+The toolbar at the top holds the scope selection (**Folders** or **Sets**),
+**Scan selected folders** or **Scan selected sets**, **Refresh**,
+**Reset review**, **Apply reviewed** and **Open Recycle Bin**. Below it, the
+scan options are always shown: the detection methods, the visual precision,
+**Nearest-neighbor candidates**,
+the preferred exact keeper and **Save scope as default**. The
+result list is on the left; the selected match's images are compared side by
+side on the right, with thumbnails above the previews and each image's actions
+anchored at the bottom of its pane.
+
+![Duplicates tab showing a three-image group, thumbnails above the previews, and a blue Scan button](screenshots/17_duplicates_overview.png)
+*Photos: © [Giles Laurent](https://gileslaurent.com), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)*
+
+1. Choose whether to scan by **Folders** or by **Sets**, select one or more
+   folders or sets, then click **Scan selected folders** or
+   **Scan selected sets**.
+2. Wait for the scan. The window is locked while it runs: short scans only
+   show a busy cursor; if the scan takes longer than 3 seconds, a progress
+   window shows the current step (for example *Step 2 of 3 — Comparing similar
+   images…*), how many files have been processed, the elapsed time, an
+   estimate of the time left in the current step when available, and a **Cancel**
+   button. During detection, it also shows the non-exact matches, similar groups,
+   exact groups and unique files found so far. These counts are provisional:
+   newly found matches can join groups, so the group count can decrease.
+   Before matching starts, the window shows preparation steps such as *Checking
+   file sizes…* or *Loading AI image vectors…*. Canceling keeps matches already
+   accepted. If the AI index
+   changes during a Visual scan, the scan fails instead of using mixed index
+   versions; scan again after indexing finishes.
+3. Filter the results above the list by match type or **Pending only**. The
+   line below the filters shows how many exact and similar groups are listed.
+   Large result lists load more cards automatically as you scroll down.
+4. Select a group. While the result list has focus, use **Up** and **Down** to
+   move between groups. The image on the left is the **Reference** and is always
+   kept. It stays on the left while you compare the other images.
+5. Select another image from the thumbnails above the comparison. Click
+   **Keep** or **Move to bin** under that image. Each choice affects only that
+   file, not the other files in the group. The next undecided image is shown
+   automatically when available.
+6. To use a different reference, show that image on the right and click
+   **Use as reference**. The new reference is kept. The previous reference
+   remains kept unless you explicitly select it and choose **Move to bin**.
+7. **Keep all** keeps every file in the group; **Skip** leaves the group out of
+   removal. Completing, keeping all, or skipping a group selects the next
+   eligible group when available.
+8. **Nothing has moved yet.** Click **Apply reviewed**, check the complete
+   list of paths to move and the files being kept, then confirm. Canceling the
+   confirmation leaves all files in place.
+   When applying finishes, successfully applied groups are removed from the
+   result list without rescanning. Failed or unfinished groups remain visible.
+
+**Example: three images, keep one.** With A as the reference, compare B and
+choose **Move to bin**, then compare C and choose **Move to bin**. A stays kept
+throughout. If C is worth keeping too, choose **Keep** for C instead. There is
+no additional group-wide removal action. Confirm only if the selected files
+really are unwanted copies; different document pages should usually be kept.
+
+To start over, click **Reset review** and confirm. Every group in the current
+review returns to pending: all **Keep**, **Move to bin**, **Keep all** and
+**Skip** decisions are cleared and pinned references revert to the suggested
+reference. The reference is still shown as kept; the other images become
+undecided. No files are moved or deleted.
+
+The scope selection is independent of Search. The **Folders** / **Sets**
+choice is shown when the database has image sets; without sets, scans always
+use folders. With **Folders**, only images in the selected folders are
+compared, and **All folders** removes the restriction. With **Sets**, only
+images that belong to at least one selected set are compared, wherever they
+are stored, and **All sets** compares every image that belongs to any set.
+Choose **Save scope as default** to reuse the scope choice and selection when
+the app next opens. Scanning with a different selection does not
+change the default.
+
+Exact groups remain separate. Likely (perceptual) and Visual (local AI)
+matches that share files are combined into one group. Every image in that
+group is compared against the same kept reference, even if the scan did not
+record a direct match between those two particular files. Original match
+scores are preserved and are shown only for the actual comparison they describe.
+Older pair-by-pair decisions must be reviewed in this grouped workflow;
+they are not automatically applied. Previously replaced decisions are never
+reactivated when a later scan changes a group's membership.
+
+Each card shows a representative thumbnail, filename and path; date, dimensions
+and file size also appear when available. Exact cards show the file count and
+review status. Similar-group cards also show their file count and review status.
+The match-type and pending filters limit which cards are listed, not which
+files belong to a group.
+
+For groups with more than two images, a thumbnail strip appears above the
+side-by-side comparison. Click a thumbnail to compare that image with the
+reference. Use **More files** when shown to load another page. Each thumbnail
+shows its own choice. The action buttons stay at the bottom of each image pane.
+
+> **Similar-looking images are not necessarily duplicates.** Check each image
+> before choosing **Move to bin**, especially scanned documents with different
+> pages.
+
+For a selected AI match, the evidence shows its exact similarity score, the
+image views that produced it, and the AI model profile and index revision.
+Evidence may be unavailable for older reviews or while it is pending.
+
+The reference and comparison previews use the same controls as Search: **Ctrl +
+scroll wheel** or a pinch to zoom, drag to pan, and double-click or double-tap
+to reset. Zoom is limited to **16×**. **Link zoom and pan** is checked by
+default, so zooming or panning either preview moves both to the same part of
+the image; uncheck it to zoom and pan them independently. If the two images
+differ in shape or resolution, both previews centre on the same relative point
+of the picture as closely as their edges allow. Checking it again
+aligns the comparison with the reference. Changing a preview's source resets
+its zoom to fit; when the previews are linked, both reset.
+
+Under each image are its file name, folder, dimensions, size, sidecar presence
+and sets.
+
+Reference changes and individual choices are saved immediately in the encrypted
+database; there is no separate save step. When you open the tab after unlocking, the latest review is
+loaded automatically with your decisions. **Refresh** re-checks the files of
+that review against the disk and marks groups whose files have changed as
+stale. The check relies on the stored fingerprints, so unchanged files are not
+re-read.
+
+If an image or adjacent sidecar changes after a review, the group is marked
+stale and must be rescanned before it can be applied. If a folder is offline,
+it is reported and is not silently treated as an empty duplicate result.
+
+Scan and removal errors, unavailable folders, and skipped detection methods
+are saved to a text report instead of filling the bottom of the screen.
+Click **Open error report** to review the details in your operating system's
+default text editor. If saving or opening the report fails, a short error
+message appears on the screen; saving failures also log the original details.
+
+Reports are retained in the **reports** subfolder of the database's private
+data directory. They are plain-text files and may contain image paths.
+Delete them manually when no longer needed. Starting another operation clears
+the link, but does not delete earlier reports.
+
+### Applying the review
+
+Click **Apply reviewed**, in the toolbar at the top, to open a confirmation summary listing each file
+selected for removal, the group keepers, sidecar status, and byte count.
+Confirming moves only the **Move to bin** choices from completed reviews.
+Each applied group must have at least one keeper and no undecided choices;
+pending and skipped groups are not applied.
+
+![Apply reviewed confirmation listing the files to move, keepers, sidecars, and byte counts](screenshots/19_duplicates_apply_reviewed.png)
+*Photos: © [Giles Laurent](https://gileslaurent.com), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)*
+
+The application rechecks file and sidecar fingerprints immediately before
+moving them and requires a keeper to remain available. Overlapping groups with
+conflicting choices are rejected. Completed removals are stored as entries in
+the Recycle Bin.
+
+Set **Retention for future removals** under **Settings > Recycle Bin**:
+7, 30, or 90 days, or **Until emptied manually** for no automatic expiry.
+This shared setting applies to all subsequently removed duplicates and marked
+images in the current database, not to other databases. Existing bin entries
+keep their expiry dates. An existing retention choice is preserved when upgrading.
+
+The scan suggests a reference for each group without selecting any file for
+removal. A file in the preferred keeper folder wins for exact copies;
+otherwise the image with the highest resolution is suggested, and among
+images of equal resolution a filename without a copy marker such as
+"- Copy", "Kopie" or "(1)" is preferred. A rescan updates the reference of a
+pending group as long as you have not pinned a reference or decided any of its
+files.
+
+---
+
+## 12. Recycle Bin
+
+The **Recycle Bin** holds image and tagging-sidecar files removed from
+duplicate review or from **Move Marked Images to Recycle Bin**. It is separate
+from any operating-system Trash. Open it from the Duplicates tab or from the
+tab bar.
+
+### Privacy and backup limitations
+
+The bin is recovery storage, not a backup. The Recycle Bin entry list and
+checksums are stored in the encrypted SQLCipher database. Held image and
+sidecar files are stored outside the database, encrypted (AES-GCM) with a
+random key that lives inside the database. For a password-protected database
+they can only be read after unlocking it; changing the database password
+re-protects the key without rewriting the held files. Previews are decrypted
+in memory and never written to disk. Copies held by an older version are
+encrypted in place by the next maintenance run.
+
+Recycle storage is kept alongside the database data for the current database,
+in a hashed `recycle-bin-*` directory. Backing up the database alone does not
+back up held media; deleting or moving the associated storage breaks recovery.
+Back up the database, associated cache/key/data files, Recycle Bin storage,
+and the original folders according to your own backup policy. If media recovery
+is important, keep a separate, independent backup rather than relying on this
+feature. If relocating a database, keep its filename and preserve the same
+database/data-directory layout. Renaming a database or changing that layout
+changes the expected storage location and does not automatically migrate the bin.
+
+### Reviewing entries
+
+The Recycle Bin uses the same layout as the Search tab: a list of entry
+cards on the left, a draggable vertical divider, and a large preview on the
+right. Each card shows a thumbnail, the filename, the original path, the
+source (**Duplicate review** for files binned by **Apply reviewed**, or
+**Moved manually** for files binned by **Move Marked Images to Recycle Bin…**),
+removal time, expiry time (or
+**Until emptied manually**), file size, and any state/error. Search by
+filename or original folder, or filter by source. Large bins load further
+entries automatically as you scroll. The count below the toolbar shows the
+total number of items, or the matching count out of the total when filters hide
+entries. It includes entries that have not yet been loaded into the list.
+
+When the tab opens, the first entry is selected and previewed; click a card to
+preview another. Select entries with the checkbox in the bottom-right corner
+of each card; **Clear selection** unchecks all of them, including entries
+hidden by the current filter. The preview uses the same controls as Search:
+**Ctrl + scroll wheel** or a pinch to zoom, drag to pan, and double-click or
+double-tap to reset. Zoom is limited to **16×** and resets to fit when the
+preview source changes.
+
+Before removing an original, exif-turbo stages and verifies a copy of the
+image and any `.sidecar.json` tagging sidecar in Recycle Bin storage. The
+stored copies remain there until restored or permanently emptied.
+
+### Restoring files
+
+Use **Restore selected** to return checked entries to their original paths.
+Each card also has its own action pills, right-aligned next to the checkbox:
+**Restore** returns that entry to its original path, **Restore with a new
+name** chooses a complete destination filename, and **Choose restore folder**
+restores under the chosen folder using the original filename.
+
+Restoration never overwrites an occupied image or sidecar path. If the
+destination is unavailable or conflicts with existing files, the entry reports
+an error and remains available for retry. Retrying can resume incomplete
+restores or retries for marked-image removals. Duplicate removals stopped
+before completion are best returned to duplicate review and retried there.
+When hard links are unavailable, staging and restoration use an atomic
+no-overwrite rename where the operating system and filesystem support it.
+If neither method is available, the operation fails without overwriting an
+existing file; the entry remains tracked for review and recovery.
+
+After a successful restore, exif-turbo reindexes a destination inside an
+enabled indexed folder and tries to preserve its saved set memberships. A
+restore outside indexed folders is reported separately and is not added to the
+index. Restoring to a new filename also updates the held sidecar's stored
+source filename.
+
+After a removal batch completes, **Undo** in the status/action area restores
+that batch to its original paths. **View in Recycle Bin** selects the same
+batch for review. An undo can restore only entries that still belong to the
+completed batch.
+
+### Emptying and automatic retention
+
+To permanently delete only some entries, check them and click **Delete
+selected permanently (n)**. The button is enabled only while at least one
+entry is checked. The confirmation shows how many entries will be deleted and
+their stored logical byte size, and notes any checked entries that are hidden
+by the current search/filter (they are included). Entries with an interrupted
+operation are skipped; use **Retry** on them first. To confirm, type the
+number of entries shown. This operation cannot be undone; unchecked entries
+stay in the Recycle Bin.
+
+**Empty Recycle Bin** asks for confirmation and permanently deletes every
+tracked entry, including entries outside the current search/filter. The
+confirmation shows the entry count and stored logical byte size. This operation
+cannot be undone. exif-turbo does not measure how much physical disk space
+is freed; logical stored sizes may differ from actual disk allocation.
+
+Entries retain 7, 30, or 90 days depending on the duplicate setting when they
+are moved. **Manual** creates entries with no expiry. For databases unlocked
+normally, maintenance reconciles interrupted states and checks expirations on
+startup and periodically while unlocked. Expiry never runs permanently in a
+closed app. Expired entries are purged only when their stored originals and
+storage are available; unavailable original folders and incomplete operations
+may defer expiry or report an error.
+
+Cancelled operations and filesystem failures can leave entries in staging,
+prepared, restoring, purging, or error states. Such an entry shows a **Retry**
+pill on its card instead of the restore pills. **Retry** finishes the
+interrupted operation: it completes an interrupted marked-image removal,
+finishes a restore to its recorded destination, or completes a permanent
+deletion. Interrupted duplicate removals show no **Retry** pill; return to
+duplicate review to retry them there.
+An empty result of maintenance is not evidence that all external copies have
+been securely erased; normal file deletion can leave recoverable disk blocks.
+
+---
+
+## 13. Custom Tags and Derivatives
 
 Tagging is optional for each database. Enable **Custom Tags** in Settings, then
 open the drawer from Search, Browse, or Sets with the tag button or **Ctrl+T**. Add
@@ -1349,9 +1710,56 @@ adjacent sidecars. Re-add and scan folders to synchronize sidecars, and use
 
 ---
 
-## 12. Settings
+## 14. Settings
 
 Click the **Settings** tab to configure application behaviour.
+
+### Duplicates
+
+These settings are saved for the current database and shared with the
+**Duplicates** tab. Changing them does not rescan images or move files.
+
+- **Default scope** — shows whether scans default to all folders, selected
+  folders, all sets, or selected sets. Click **Configure default scope…** to
+  open Duplicates, choose **Folders** or **Sets** and your selection, then click
+  **Save scope as default**. Simply scanning a different selection does not
+  replace the saved default. **All sets** means images belonging to any set,
+  not every indexed image.
+- **Exact copies**, **Likely versions**, and **Visual matches (local AI)** —
+  choose one or more detection methods. Exact and Likely are enabled by
+  default; Visual is off. Visual needs stored local AI image vectors.
+- The precision dropdown beside **Likely versions** controls perceptual-image
+  matching: **Super Strict** allows a maximum hash distance of **1**,
+  **Strict** **4**, **Balanced** **8** (the default), and **Broad** **12**.
+  Lower values are stricter. This is separate from the Visual similarity cutoff.
+- The Visual precision dropdown sets the minimum AI similarity, from
+  **Nearly identical (0.9999)** to **Loose match (0.70)**. The default is
+  **Close match (0.90)**. A higher number is stricter; it is not a probability.
+- **Nearest-neighbor candidates** — the number of distinct candidate images
+  considered per image before applying the Visual cutoff: **1–1,000**,
+  default **5**. Larger values can find more matches in large groups; they
+  do not limit group size. This control is enabled when Visual is selected.
+- **Preferred exact keeper folder:** — suggests a reference from that folder
+  for exact copies. **None** leaves the usual reference selection in place.
+  This preference does not automatically select any file for removal.
+
+See [Finding Duplicates](#11-finding-duplicates) for detection requirements and
+the review and confirmation steps.
+
+### Recycle Bin
+
+**Retention for future removals:** is shared by duplicate removals and
+**Move Marked Images to Recycle Bin** in this database. Choose **7 days**,
+**30 days** (the default), **90 days**, or **Until emptied manually**.
+Changes are saved immediately; existing bin entries keep their expiry dates.
+Other databases are unaffected, and an existing retention choice is preserved
+when upgrading.
+
+This section also shows the bin's total item count. **Open Recycle Bin** opens
+its contents; **Check stored size** calculates the logical size of held files.
+
+![Duplicates settings with Super Strict precision and shared Recycle Bin retention](screenshots/18_duplicates_settings.png)
+*Photos: © [Giles Laurent](https://gileslaurent.com), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)*
 
 ### Custom Tagging
 
@@ -1629,7 +2037,7 @@ The **Reset Database…** button is disabled while indexing is in progress.
 
 ---
 
-## 13. Keyboard Shortcuts
+## 15. Keyboard Shortcuts
 
 | Shortcut | Action |
 |----------|--------|
@@ -1648,7 +2056,7 @@ The **Reset Database…** button is disabled while indexing is in progress.
 
 ---
 
-## 14. FAQ
+## 16. FAQ
 
 **Q: Why does the status bar say "Indexing…" even after I switch tabs?**  
 A: The indexer runs in the background across all tabs. The pulsing blue dot in
@@ -1665,8 +2073,24 @@ folder, and click **Scan**.
 
 **Q: Does exif-turbo modify my image files?**  
 A: Tagging, indexing, and derivative generation never modify originals.
-**Delete Marked Images** is an explicit destructive action that permanently
-deletes the selected original files after confirmation.
+**Move Marked Images to Recycle Bin** is an explicit removal action that
+stages selected originals and sidecars, removes the originals after verification,
+and keeps recoverable copies in the Recycle Bin. **Empty Recycle Bin**
+permanently deletes held copies after confirmation.
+
+**Q: Is the Recycle Bin protected by my database password?**
+
+A: Yes. The entry and checksum metadata live in the SQLCipher database, and
+held image and sidecar files are encrypted with a key stored in that database,
+so they cannot be read without unlocking it. The Recycle Bin is still not a
+backup.
+
+**Q: Are duplicate and marked-image removals backed up automatically?**
+
+A: No. The Recycle Bin is recovery storage, not a backup. Back up the database
+and Recycle Bin storage separately, and keep an independent backup of original
+media. A timed retention period can purge entries automatically only while the
+app is running and the affected folders/storage are available.
 
 **Q: What image formats are supported?**  
 A: JPEG, PNG, TIFF, HEIC, BMP, GIF, and RAW formats: CR2, CR3, NEF, ARW, DNG,

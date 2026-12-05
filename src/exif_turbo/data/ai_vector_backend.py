@@ -1,12 +1,18 @@
 """Contract for AI vector storage."""
 from __future__ import annotations
 
+from collections.abc import Callable
 from pathlib import Path
 from typing import Dict, List, Protocol, Set
 
 import numpy as np
 
 from ..models.ai_model_profile import AiModelProfile
+from ..models.duplicate_candidates import (
+    DuplicateCandidates,
+    DuplicateNeighbor,
+    DuplicateSearchInfo,
+)
 
 
 class AiVectorIndexError(RuntimeError):
@@ -14,7 +20,10 @@ class AiVectorIndexError(RuntimeError):
 
 
 class AiVectorBackend(Protocol):
-    """Operations used by AI indexing and search."""
+    """Operations used by AI indexing and search.
+
+    Search results contain finite cosine similarities bounded to [-1, 1].
+    """
 
     @property
     def profile(self) -> AiModelProfile: ...
@@ -64,6 +73,23 @@ class AiVectorBackend(Protocol):
     def delete_images(self, image_paths: Set[str]) -> None: ...
 
     def remove_folder(self, folder_path: str) -> None: ...
+
+    def prepare_duplicate_search(
+        self, allowed_paths: set[str], *, nprobe: float = 0.08,
+        cancel_check: Callable[[], bool] | None = None,
+        on_progress: Callable[[str], None] | None = None,
+    ) -> DuplicateSearchInfo: ...
+
+    def duplicate_candidates(
+        self, image_path: str, *, nearest_neighbors: int = 5, nprobe: float = 0.08,
+        cancel_check: Callable[[], bool] | None = None,
+    ) -> DuplicateCandidates: ...
+
+    def exact_duplicate_similarity(
+        self, first: str, second: str,
+    ) -> DuplicateNeighbor | None: ...
+
+    def validate_duplicate_search(self) -> None: ...
 
     def search(
         self,

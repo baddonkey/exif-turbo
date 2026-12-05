@@ -216,6 +216,33 @@ def render_preview(
     return _load_standard(path, target, known_pixel_count=known_pixel_count)
 
 
+def render_preview_bytes(data: bytes, suffix: str, target_long_edge: int) -> Image.Image:
+    """Decode an in-memory image (e.g. a decrypted Recycle Bin copy).
+
+    Videos are not supported because their decoders need a file path.
+    """
+    target_long_edge = max(1, min(target_long_edge, MAX_PREVIEW_PX))
+    target = (target_long_edge, target_long_edge)
+    ext = suffix.lower()
+    if ext in VIDEO_EXTENSIONS:
+        raise ValueError(f"in-memory preview is unavailable for {ext!r} files")
+    if ext in RAW_EXTENSIONS and _RAWPY_AVAILABLE:
+        return run_decode_process(
+            "exif_turbo.utils.preview_render",
+            "_load_raw_bytes",
+            (f"<memory{ext}>", data, target),
+            timeout_s=_DECODE_TIMEOUT_S,
+        )
+    with Image.open(io.BytesIO(data)) as probe:
+        if probe.width * probe.height > MAX_PREVIEW_SOURCE_PX:
+            raise RuntimeError(f"preview source too large ({probe.width}x{probe.height})")
+        probe.draft("RGB", target)
+        probe.load()
+        img = ImageOps.exif_transpose(probe)
+    img.thumbnail(target, Image.Resampling.LANCZOS)
+    return img
+
+
 def _load_standard(
     path: str,
     target: tuple[int, int],
@@ -289,7 +316,7 @@ def _load_standard(
             if _ensure_pyvips():
                 return _load_vips(path, target)
     img = ImageOps.exif_transpose(img)
-    img.thumbnail(target, Image.LANCZOS)
+    img.thumbnail(target, Image.Resampling.LANCZOS)
     return img
 
 
@@ -323,13 +350,19 @@ def _load_vips(path: str, target: tuple[int, int]) -> Image.Image:
     return result
 
 
-def _load_raw(path: str, target: tuple[int, int]) -> Image.Image:
-    with rawpy.imread(path) as raw:
+def _load_raw_bytes(label: str, data: bytes, target: tuple[int, int]) -> Image.Image:
+    return _load_raw(data, target)
+
+
+def _load_raw(path: str | bytes, target: tuple[int, int]) -> Image.Image:
+    source = io.BytesIO(path) if isinstance(path, bytes) else path
+    label = "<memory>" if isinstance(path, bytes) else path
+    with rawpy.imread(source) as raw:
         raw_flip = raw.sizes.flip
         raw_pixels = int(raw.sizes.width) * int(raw.sizes.height)
         if raw_pixels > MAX_PREVIEW_SOURCE_PX:
             raise RuntimeError(
-                f"preview source too large: {path!r} ({raw.sizes.width}x{raw.sizes.height})"
+                f"preview source too large: {label!r} ({raw.sizes.width}x{raw.sizes.height})"
             )
         try:
             thumb = raw.extract_thumb()
@@ -347,8 +380,8 @@ def _load_raw(path: str, target: tuple[int, int]) -> Image.Image:
         except rawpy.LibRawError:
             rgb = raw.postprocess(use_camera_wb=True, half_size=True)
             img = Image.fromarray(rgb)
-            img.thumbnail(target, Image.LANCZOS)
+            img.thumbnail(target, Image.Resampling.LANCZOS)
             return img
     img = orient_raw_thumb(img, raw_flip)
-    img.thumbnail(target, Image.LANCZOS)
+    img.thumbnail(target, Image.Resampling.LANCZOS)
     return img
