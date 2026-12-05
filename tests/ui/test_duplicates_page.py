@@ -84,7 +84,10 @@ def test_duplicates_page_detection_labels_align_with_controls(
     label = page.findChild(QQuickItem, "duplicateNearestNeighborsLabel")
     spinbox = page.findChild(QQuickItem, "duplicateNearestNeighbors")
     precision = page.findChild(QQuickItem, "duplicateVisualPrecision")
+    likely_check = page.findChild(QQuickItem, "duplicateLikelyCheck")
+    likely_precision = page.findChild(QQuickItem, "duplicateLikelyPrecision")
     assert label is not None and spinbox is not None and precision is not None
+    assert likely_check is not None and likely_precision is not None
 
     def center(item: QQuickItem) -> QPointF:
         return item.mapToScene(QPointF(item.width() / 2, item.height() / 2))
@@ -94,13 +97,14 @@ def test_duplicates_page_detection_labels_align_with_controls(
 
     # Assert
     assert center(label).y() == pytest.approx(center(spinbox).y(), abs=1)
-    assert spinbox.mapToScene(QPointF(spinbox.width(), 0)).x() <= width
+    assert center(likely_check).y() == pytest.approx(center(likely_precision).y(), abs=1)
+    assert likely_precision.mapToScene(QPointF(0, 0)).x() == pytest.approx(
+        likely_check.mapToScene(QPointF(likely_check.width(), 0)).x() + 6, abs=1,
+    )
+    for control in (spinbox, precision, likely_precision):
+        assert control.mapToScene(QPointF(control.width(), 0)).x() <= width
     if width == 1300:
         assert center(precision).y() == pytest.approx(center(spinbox).y(), abs=1)
-    else:
-        assert label.mapToScene(QPointF(0, 0)).y() >= precision.mapToScene(
-            QPointF(0, precision.height()),
-        ).y()
     window.close()
     page.deleteLater()
 
@@ -114,7 +118,9 @@ def test_duplicates_page_likely_precision_changes_scan_threshold_and_persists(
     folders = IndexedFolderRepository(db_path, key="")
     folder = folders.add(str(tmp_path))
     reviews = DuplicateReviewRepository(images)
-    for name, value in (("a", 0), ("b", (1 << 6) - 1), ("c", (1 << 10) - 1)):
+    for name, value in (
+        ("a", 0), ("b", 1), ("c", 3), ("d", (1 << 6) - 1), ("e", (1 << 10) - 1),
+    ):
         path = tmp_path / f"{name}.jpg"
         content = name.encode()
         path.write_bytes(content)
@@ -150,11 +156,11 @@ def test_duplicates_page_likely_precision_changes_scan_threshold_and_persists(
     precision = page.findChild(QObject, "duplicateLikelyPrecision")
     scan = page.findChild(QObject, "duplicateScanButton")
     assert precision is not None and scan is not None
-    assert precision.property("currentIndex") == 1
+    assert precision.property("currentIndex") == 2
 
     # Act / Assert
     for index, (level, distance, expected_pairs) in enumerate((
-        ("strict", 4, 1), ("balanced", 8, 2), ("broad", 12, 3),
+        ("super_strict", 1, 2), ("strict", 4, 5), ("balanced", 8, 8), ("broad", 12, 10),
     )):
         precision.setProperty("currentIndex", index)
         with qtbot.waitSignal(controller.operationCompleted, timeout=10000) as completed:

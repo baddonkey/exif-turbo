@@ -34,7 +34,7 @@ def test_duplicate_settings_round_trip_preserves_nearest_neighbors() -> None:
     assert restored.to_dict()["nearestNeighbors"] == 17
 
 
-@pytest.mark.parametrize("precision", ["strict", "balanced", "broad"])
+@pytest.mark.parametrize("precision", ["super_strict", "strict", "balanced", "broad"])
 def test_duplicate_settings_likely_precision_round_trip_preserves_selection(precision: str) -> None:
     # Arrange / Act
     settings = DuplicateSettings.from_dict({"likelyPrecision": precision})

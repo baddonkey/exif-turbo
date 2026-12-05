@@ -48,8 +48,8 @@ ApplicationWindow {
         ? JSON.parse(settingsModel.duplicateSettingsJson)
         : ({ scopeMode: "folders", scopePaths: [], scopeSets: [], exact: true, likely: true, likelyPrecision: "balanced", visual: false, visualPrecision: "close", preferredFolder: "", nearestNeighbors: 5 })
     readonly property string duplicateSettingsError: settingsModel ? settingsModel.duplicateSettingsError : ""
-    readonly property var likelyPrecisionKeys: ["strict", "balanced", "broad"]
-    readonly property var likelyPrecisionLabels: [qsTr("Strict"), qsTr("Balanced"), qsTr("Broad")]
+    readonly property var likelyPrecisionKeys: ["super_strict", "strict", "balanced", "broad"]
+    readonly property var likelyPrecisionLabels: [qsTr("Super Strict"), qsTr("Strict"), qsTr("Balanced"), qsTr("Broad")]
     // Strictest first; keys must match VISUAL_PRECISION_SIMILARITY in duplicate_settings.py.
     readonly property var visualPrecisionKeys: [
         "ultra_strict", "extra_strict", "identical", "very_strict", "strict",

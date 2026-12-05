@@ -15,8 +15,8 @@ Item {
         ? JSON.parse(appSettings.duplicateSettingsJson)
         : ({ scopeMode: "folders", scopePaths: [], scopeSets: [], exact: true, likely: true, likelyPrecision: "balanced", visual: false, visualPrecision: "close", preferredFolder: "", nearestNeighbors: 5 })
     readonly property string duplicateSettingsError: appSettings ? appSettings.duplicateSettingsError : ""
-    readonly property var likelyPrecisionKeys: ["strict", "balanced", "broad"]
-    readonly property var likelyPrecisionLabels: [qsTr("Strict"), qsTr("Balanced"), qsTr("Broad")]
+    readonly property var likelyPrecisionKeys: ["super_strict", "strict", "balanced", "broad"]
+    readonly property var likelyPrecisionLabels: [qsTr("Super Strict"), qsTr("Strict"), qsTr("Balanced"), qsTr("Broad")]
     // Strictest first; keys must match VISUAL_PRECISION_SIMILARITY in duplicate_settings.py.
     readonly property var visualPrecisionKeys: [
         "ultra_strict", "extra_strict", "identical", "very_strict", "strict",
@@ -405,7 +405,23 @@ Item {
                             height: Math.max(implicitHeight, neighborOptions.implicitHeight)
                             spacing: 6
                             CheckBox { id: exactCheck; text: qsTr("Exact"); checked: root.duplicateSettings.exact }
-                            CheckBox { id: likelyCheck; text: qsTr("Likely"); checked: root.duplicateSettings.likely }
+                            CheckBox {
+                                id: likelyCheck
+                                objectName: "duplicateLikelyCheck"
+                                text: qsTr("Likely")
+                                checked: root.duplicateSettings.likely
+                            }
+                            CompactComboBox {
+                                id: likelyPrecision
+                                objectName: "duplicateLikelyPrecision"
+                                model: root.likelyPrecisionLabels
+                                currentIndex: Math.max(0, root.likelyPrecisionKeys.indexOf(root.duplicateSettings.likelyPrecision))
+                                enabled: likelyCheck.checked && !root.duplicateController.busy
+                            }
+                        }
+                        RowLayout {
+                            height: Math.max(implicitHeight, neighborOptions.implicitHeight)
+                            spacing: 6
                             CheckBox { id: visualCheck; text: qsTr("Visual (local AI)"); checked: root.duplicateSettings.visual }
                             CompactComboBox {
                                 id: precision
@@ -432,19 +448,6 @@ Item {
                                 enabled: visualCheck.checked && !root.duplicateController.busy
                             }
                         }
-                    }
-                    RowLayout {
-                        Layout.fillWidth: true
-                        spacing: 6
-                        Label { text: qsTr("Likely precision") }
-                        CompactComboBox {
-                            id: likelyPrecision
-                            objectName: "duplicateLikelyPrecision"
-                            model: root.likelyPrecisionLabels
-                            currentIndex: Math.max(0, root.likelyPrecisionKeys.indexOf(root.duplicateSettings.likelyPrecision))
-                            enabled: likelyCheck.checked && !root.duplicateController.busy
-                        }
-                        Item { Layout.fillWidth: true }
                     }
                     Label {
                         Layout.fillWidth: true

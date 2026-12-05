@@ -1113,8 +1113,9 @@ Choose which detection methods to use:
   It never decodes the original for matching. Files without either cached image
   are skipped and reported. Like Exact matching, it needs current stored content
   fingerprints so review decisions can be checked safely.
-  Choose **Likely precision**: **Strict** accepts only very close perceptual
-  hashes (maximum distance 4), **Balanced** keeps the previous default (8), and
+  Choose **Likely precision**: **Super Strict** allows at most one differing
+  perceptual-hash bit (maximum distance 1), **Strict** allows up to 4,
+  **Balanced** keeps the previous default (8), and
   **Broad** allows more differences (12) but may include unrelated images.
   This setting is also available in Settings and is independent of Visual precision.
 - **Visual (local AI)** compares stored AI image vectors. Enable local AI

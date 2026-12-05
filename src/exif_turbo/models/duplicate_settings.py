@@ -4,8 +4,9 @@ import os
 from dataclasses import dataclass
 from typing import Any, Literal
 
-LikelyPrecision = Literal["strict", "balanced", "broad"]
+LikelyPrecision = Literal["super_strict", "strict", "balanced", "broad"]
 LIKELY_PRECISION_DISTANCE: dict[str, int] = {
+    "super_strict": 1,
     "strict": 4,
     "balanced": 8,
     "broad": 12,
@@ -110,7 +111,7 @@ class DuplicateSettings:
         if not (exact or likely or visual):
             raise ValueError("Select at least one duplicate detection method")
         likely_precision = value.get("likelyPrecision", "balanced")
-        if likely_precision not in ("strict", "balanced", "broad"):
+        if likely_precision not in ("super_strict", "strict", "balanced", "broad"):
             raise ValueError(
                 "Likely precision must be one of: " + ", ".join(LIKELY_PRECISION_DISTANCE)
             )
