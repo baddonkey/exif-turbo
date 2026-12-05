@@ -169,10 +169,10 @@ Perl Artistic and GPL license texts in `Licenses_Strawberry_Perl.zip`.
 ### FFmpeg (Windows x64)
 
 - **Installer entry:** FFmpeg (optional, selected by default, independent of ImageMagick)
-- **Version branch:** FFmpeg 9.0.2 LGPL shared build from FFmpeg-Builds
-- **Build tag:** `autobuild-2026-11-20-12-40`
-- **Archive:** `ffmpeg-n9.0.2-61-gd59078794d-win64-lgpl-shared-9.0.zip`
-- **SHA-256:** `4bb5e4c160463533d2e020bdc9b8429e9d1b8cdff1cddafa264db09a25f56069`
+- **Version branch:** FFmpeg 9.1 LGPL shared build from FFmpeg-Builds
+- **Build tag:** `autobuild-2026-11-30-12-45`
+- **Archive:** `ffmpeg-n9.1-7-gb19b76de55-win64-lgpl-shared-9.1.zip`
+- **SHA-256:** `6a8af335105d39a89a4314b03d913e5e2d37a54301ba3c88e9d4a02b04fdced7`
 - **License:** LGPL 2.1 or later for the selected FFmpeg build, plus the
   individual licenses of its linked components. The staged build is rejected if
   its configuration enables GPL or nonfree components.

@@ -154,7 +154,7 @@ def _write_media_tools_payload(staged: Path, *, include_ffprobe: bool = True) ->
         "GNU Lesser General Public License", encoding="utf-8"
     )
     (licenses / "FFmpeg-VERSION.txt").write_text(
-        "ffmpeg version n9.0.2-gabcdef configuration: --enable-shared",
+        "ffmpeg version n9.1-7-gb19b76de55\nconfiguration: --enable-shared",
         encoding="utf-8",
     )
     (staged / "MEDIA-TOOLS.json").write_text(
