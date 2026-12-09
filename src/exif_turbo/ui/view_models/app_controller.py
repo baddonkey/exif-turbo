@@ -4858,7 +4858,7 @@ class AppController(QObject):
         generation = self._current_image_search_generation()
         if generation != self._image_search_generation:
             self._image_search_generation = generation
-            self._clear_image_search_results()
+            # Keep the committed results visible until the refresh succeeds.
             self._rerun_image_search()
 
     def _rerun_image_search(self, precision: str | None = None) -> bool:

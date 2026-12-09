@@ -223,6 +223,23 @@ def test_image_search_replacement_and_escape_preserve_committed_query(
         release.set()
         qtbot.waitUntil(lambda: controller.imageSearchLabel == "Pasted image", timeout=5000)
         assert controller.totalResults == 1 and search_model.get_path(0) == str(second)
+        if theme == "light":
+            visible_counts: list[int] = []
+
+            def record_count() -> None:
+                visible_counts.append(search_model.rowCount())
+
+            with closing(AiVec1Repository(db_path, "", extension)) as vectors:
+                vectors.load()
+                vectors.upsert_images(np.eye(2, 512, dtype=np.float32)[1:], [str(first)])
+                vectors.save()
+            search_model.modelReset.connect(record_count)
+            try:
+                controller._image_search_timer.timeout.emit()
+                qtbot.waitUntil(lambda: not controller.imageSearchPending and controller.totalResults == 2)
+            finally:
+                search_model.modelReset.disconnect(record_count)
+            assert visible_counts == [2]
         assert remove.isVisible()
         assert QMetaObject.invokeMethod(remove, "clicked")
 
