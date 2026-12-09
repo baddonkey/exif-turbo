@@ -19,6 +19,14 @@ class AiVectorIndexError(RuntimeError):
     """The persisted image-vector index is incomplete or incompatible."""
 
 
+class AiVectorIndexMissingError(AiVectorIndexError):
+    """No image-vector index has been created."""
+
+
+class AiVectorIndexChangedError(AiVectorIndexError):
+    """An index update or replacement invalidated this search."""
+
+
 class AiVectorBackend(Protocol):
     """Operations used by AI indexing and search.
 
@@ -105,4 +113,5 @@ class AiVectorBackend(Protocol):
         *,
         top_k: int | None = 800,
         threshold: float = 0.20,
+        stable_image_order: bool = False,
     ) -> List[tuple[str, float]]: ...

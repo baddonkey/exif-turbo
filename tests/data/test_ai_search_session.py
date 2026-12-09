@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+from contextlib import closing
 from pathlib import Path
 from threading import Event, Thread
 
@@ -9,7 +10,10 @@ import pytest
 
 from exif_turbo.data.ai_search_session import AiSearchSession
 from exif_turbo.data.ai_vec1_repository import AiVec1Repository
-from exif_turbo.data.ai_vector_backend import AiVectorIndexError
+from exif_turbo.data.ai_vector_backend import (
+    AiVectorIndexError,
+    AiVectorIndexMissingError,
+)
 from exif_turbo.data.image_index_repository import ImageIndexRepository
 
 
@@ -74,6 +78,24 @@ def test_ai_search_session_reopened_lease_observes_new_vectors(
     # Assert
     assert original_paths == {first}
     assert updated_paths == {first, second}
+
+
+def test_ai_search_session_read_only_missing_index_does_not_initialize(
+    tmp_path: Path, extension_path: Path
+) -> None:
+    # Arrange
+    db_path = tmp_path / "index.db"
+    _seed(db_path, [])
+    session = AiSearchSession(db_path, extension_resolver=lambda: extension_path)
+    with closing(ImageIndexRepository(db_path, key="")) as repo:
+        query = "SELECT name FROM sqlite_master WHERE name LIKE 'ai_vector_%' ORDER BY name"
+        before = repo.conn.execute(query).fetchall()
+
+        # Act / Assert
+        with pytest.raises(AiVectorIndexMissingError), session.repository("", read_only=True):
+            pytest.fail("No index should be opened")
+        assert repo.conn.execute(query).fetchall() == before
+    session.close()
 
 
 def test_ai_search_session_concurrent_index_change_rejects_stale_results(

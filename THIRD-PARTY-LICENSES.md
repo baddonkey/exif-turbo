@@ -205,6 +205,7 @@ Mandatory attribution per the license:
 |---------|-------------|
 | Documentation screenshots | Search (all / eagle / Milky Way), Browse, folder-filter, AI-mode, Sets, saved-filter, tagging, copy-panel, and set-action screenshot composites (`02`, `03`, `04`, `05`, `07`, and `09`–`14`) contain scaled/cropped Giles Laurent photographs and are distributed under CC BY-SA 4.0 |
 | Duplicates documentation screenshots | `17_duplicates_overview.png` and `19_duplicates_apply_reviewed.png` contain scaled/cropped Giles Laurent photographs and are distributed under CC BY-SA 4.0; `18_duplicates_settings.png` contains only project UI |
+| Search by image documentation screenshots | `20_search_by_image_input.png` and `21_search_by_image_results.png` contain scaled/cropped Giles Laurent photographs and are distributed under CC BY-SA 4.0 |
 | README walkthrough | `exif-turbo-demo-poster.png` and `exif-turbo-demo.mp4` contain scaled/cropped Giles Laurent photographs and are distributed under CC BY-SA 4.0 |
 | `tests/sample-data/schweiz/` | 13 wildlife, landscape, and astrophotography test images |
 

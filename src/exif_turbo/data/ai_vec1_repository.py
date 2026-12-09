@@ -22,7 +22,7 @@ from ..models.duplicate_candidates import (
 )
 from ._connection import open_encrypted_connection
 from .ai_index_revision import AiIndexRevision
-from .ai_vector_backend import AiVectorIndexError
+from .ai_vector_backend import AiVectorIndexError, AiVectorIndexMissingError
 
 _VEC1_VERSION = "0.8"
 _SCHEMA_VERSION = 2
@@ -69,6 +69,7 @@ class AiVec1Repository:
         self._extension_path = extension_path
         self._profile = profile
         self._conn: sqlcipher3.Connection | None = None
+        self._read_only = False
         self._duplicate_info: DuplicateSearchInfo | None = None
         self._duplicate_identity: tuple[int, int] | None = None
         self._duplicate_scope_vectors = 0
@@ -91,6 +92,7 @@ class AiVec1Repository:
         *,
         cancel_check: Callable[[], bool] | None = None,
         on_progress: Callable[[str], None] | None = None,
+        read_only: bool = False,
     ) -> None:
         """Open the SQLCipher database, register Vec1, and validate its schema."""
         self._check_duplicate_canceled(cancel_check)
@@ -101,7 +103,7 @@ class AiVec1Repository:
         if not self._extension_path.is_file():
             raise FileNotFoundError("The Vec1 extension binary is unavailable")
 
-        conn = open_encrypted_connection(self._db_path, self._key)
+        conn = open_encrypted_connection(self._db_path, self._key, read_only=read_only)
         try:
             self._load_extension(conn)
             vec1_info = str(conn.execute("SELECT vec1_info()").fetchone()[0])
@@ -112,13 +114,16 @@ class AiVec1Repository:
                 )
             self._initialize_schema(
                 conn, vec1_version, cancel_check=cancel_check, on_progress=on_progress,
+                read_only=read_only,
             )
-            with conn:
-                self._drain_pending_deletes(conn)
+            if not read_only:
+                with conn:
+                    self._drain_pending_deletes(conn)
         except BaseException:
             conn.close()
             raise
         self._conn = conn
+        self._read_only = read_only
 
     def _load_extension(self, conn: sqlcipher3.Connection) -> None:
         conn.enable_load_extension(True)
@@ -141,8 +146,10 @@ class AiVec1Repository:
         *,
         cancel_check: Callable[[], bool] | None = None,
         on_progress: Callable[[str], None] | None = None,
+        read_only: bool = False,
     ) -> None:
-        conn.execute("BEGIN IMMEDIATE")
+        if not read_only:
+            conn.execute("BEGIN IMMEDIATE")
         images_exist = conn.execute(
             "SELECT 1 FROM sqlite_master WHERE type='table' AND name='images'"
         ).fetchone()
@@ -167,6 +174,11 @@ class AiVec1Repository:
         }
         if existing_objects and existing_objects != schema_objects:
             raise AiVec1IndexError("The Vec1 schema is incomplete")
+        if read_only:
+            if not existing_objects:
+                raise AiVectorIndexMissingError("The Vec1 index has not been created")
+            self._validate_metadata(conn, vec1_version)
+            return
 
         with conn:
             conn.execute(
@@ -1025,6 +1037,7 @@ class AiVec1Repository:
         *,
         top_k: int | None = 800,
         threshold: float = 0.20,
+        stable_image_order: bool = False,
     ) -> list[tuple[str, float]]:
         if not allowed_paths:
             return []
@@ -1033,6 +1046,7 @@ class AiVec1Repository:
             allowed_paths=allowed_paths,
             top_k=top_k,
             threshold=threshold,
+            stable_image_order=stable_image_order,
         )
 
     def search_approximate(
@@ -1089,6 +1103,7 @@ class AiVec1Repository:
         allowed_paths: set[str] | None,
         top_k: int | None,
         threshold: float,
+        stable_image_order: bool = False,
     ) -> list[tuple[str, float]]:
         if top_k is not None and top_k <= 0:
             raise ValueError("top_k must be positive or None")
@@ -1098,7 +1113,8 @@ class AiVec1Repository:
         conn = self._connection()
 
         with conn:
-            self._drain_pending_deletes(conn)
+            if not self._read_only:
+                self._drain_pending_deletes(conn)
             source = """
                 FROM image_vectors
                 CROSS JOIN image_embedding_map
@@ -1125,6 +1141,7 @@ class AiVec1Repository:
                         JOIN _ai_vec1_scope_paths AS scope ON scope.path = images.path
                     """
 
+            tie_break = "image_id" if stable_image_order else "path"
             query_sql = f"""
                 WITH image_scores AS (
                     SELECT images.id AS image_id, images.path,
@@ -1136,7 +1153,7 @@ class AiVec1Repository:
                 SELECT path, 1.0 - distance AS score
                 FROM image_scores
                 WHERE distance <= ?
-                ORDER BY distance, path
+                ORDER BY distance, {tie_break}
             """
             parameters: tuple[object, ...] = (
                 query.tobytes(),

@@ -100,6 +100,7 @@ def open_encrypted_connection(
     *,
     cache_size_kb: int = 32_000,
     extra_pragmas: Iterable[str] = (),
+    read_only: bool = False,
 ) -> sqlcipher3.Connection:
     """Open a SQLCipher connection with the project's standard pragma set.
 
@@ -110,18 +111,23 @@ def open_encrypted_connection(
     """
     if key is None:
         raise ValueError("key must not be None; pass an explicit key")
-    if key and (not db_path.exists() or db_path.stat().st_size == 0):
-        validate_new_database_password(key)
-    db_path.parent.mkdir(parents=True, exist_ok=True)
-    if key and is_plaintext_database(db_path):
-        _migrate_plaintext_database(db_path, key)
-    conn = sqlcipher3.connect(str(db_path))
+    if read_only:
+        conn = sqlcipher3.connect(db_path.absolute().as_uri() + "?mode=ro", uri=True)
+    else:
+        if key and (not db_path.exists() or db_path.stat().st_size == 0):
+            validate_new_database_password(key)
+        db_path.parent.mkdir(parents=True, exist_ok=True)
+        if key and is_plaintext_database(db_path):
+            _migrate_plaintext_database(db_path, key)
+        conn = sqlcipher3.connect(str(db_path))
     try:
         if key:
             conn.execute(f"PRAGMA key={_passphrase_for_pragma(key)}")
             try:
                 conn.execute("SELECT count(*) FROM sqlite_master").fetchone()
             except sqlcipher3.DatabaseError:
+                if read_only:
+                    raise
                 conn.close()
                 conn = sqlcipher3.connect(str(db_path))
                 legacy_hex_key = _hex_for_pragma(key)
@@ -132,7 +138,8 @@ def open_encrypted_connection(
                 rekey_connection(conn, key)
                 conn.commit()
                 conn.execute("SELECT count(*) FROM sqlite_master").fetchone()
-        conn.execute("PRAGMA journal_mode=WAL;")
+        if not read_only:
+            conn.execute("PRAGMA journal_mode=WAL;")
         conn.execute("PRAGMA synchronous=NORMAL;")
         conn.execute("PRAGMA temp_store=MEMORY;")
         conn.execute(f"PRAGMA cache_size=-{int(cache_size_kb)};")

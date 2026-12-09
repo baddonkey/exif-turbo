@@ -21,6 +21,7 @@ from ..utils.preview_cache import preview_cache_name_from_stamp, preview_cache_p
 from ..utils.thumb_crypto import ThumbCrypto
 
 if TYPE_CHECKING:
+    import torch
     from PIL import Image
 
 _log = logging.getLogger(__name__)
@@ -208,6 +209,12 @@ class AiIndexerService:
         """Return a normalized float32 vector for *text* (for search)."""
         return self.encode_texts([text], batch_size=1)[0]
 
+    def encode_image(self, image: "Image.Image") -> "np.ndarray":
+        """Encode the oriented RGB full view without writing to the index."""
+        self._ensure_model_loaded(offline_only=True)
+        tensor = self._preprocess(image)  # type: ignore[misc]
+        return self._encode_image_tensors([tensor])[0]
+
     @property
     def profile(self) -> AiModelProfile:
         return self._profile
@@ -269,7 +276,7 @@ class AiIndexerService:
 
     # ── Internals ─────────────────────────────────────────────────────────
 
-    def _ensure_model_loaded(self) -> None:
+    def _ensure_model_loaded(self, *, offline_only: bool = False) -> None:
         global _cached_model, _cached_preprocess, _cached_profile_identifier
         if self._model is not None:
             return
@@ -299,6 +306,8 @@ class AiIndexerService:
                         **model_kwargs,
                     )
             except (FileNotFoundError, OSError, RuntimeError, ValueError):
+                if offline_only:
+                    raise
                 _log.info(
                     "AI model %s is not fully cached; allowing one online acquisition",
                     self._profile.identifier,
@@ -458,10 +467,6 @@ class AiIndexerService:
         stamps: dict[str, tuple[float, int]] | None = None,
     ) -> Tuple["np.ndarray", int, List[str], List[str], List[str]]:
         """Return view embeddings and image/row identities for *paths*."""
-        import torch  # noqa: PLC0415
-
-        from ..utils import ai_device  # noqa: PLC0415
-
         tensors = []
         successful: List[str] = []
         row_paths: List[str] = []
@@ -492,6 +497,13 @@ class AiIndexerService:
                 [],
             )
 
+        return self._encode_image_tensors(tensors), errors, successful, row_paths, view_ids
+
+    def _encode_image_tensors(self, tensors: "list[torch.Tensor]") -> "np.ndarray":
+        import torch  # noqa: PLC0415
+
+        from ..utils import ai_device  # noqa: PLC0415
+
         encoded_batches: list[np.ndarray] = []
         for start in range(0, len(tensors), _BATCH_SIZE):
             batch = torch.stack(tensors[start : start + _BATCH_SIZE])
@@ -515,7 +527,7 @@ class AiIndexerService:
         vecs_np = np.concatenate(encoded_batches, axis=0)
         norms = np.linalg.norm(vecs_np, axis=1, keepdims=True)
         vecs_np = vecs_np / np.where(norms > 0, norms, 1.0)
-        return vecs_np.astype(np.float32), errors, successful, row_paths, view_ids
+        return vecs_np.astype(np.float32)
 
     @staticmethod
     def _build_image_views(image: "Image.Image") -> tuple[tuple[str, "Image.Image"], ...]:
@@ -549,13 +561,19 @@ class AiIndexerService:
         *,
         stamp: tuple[float, int] | None = None,
     ) -> "Image.Image":
-        from PIL import Image, ImageOps  # noqa: PLC0415
+        from PIL import Image  # noqa: PLC0415
 
         preview = self._load_cached_preview(path, stamp=stamp)
         if preview is not None:
             return preview
         with Image.open(path) as img:
-            return ImageOps.exif_transpose(img).convert("RGB")
+            return self.oriented_rgb(img)
+
+    @staticmethod
+    def oriented_rgb(image: "Image.Image") -> "Image.Image":
+        from PIL import ImageOps  # noqa: PLC0415
+
+        return ImageOps.exif_transpose(image).convert("RGB")
 
     def _load_cached_preview(
         self,
