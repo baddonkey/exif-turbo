@@ -2087,6 +2087,7 @@ def test_unlock_explicit_plaintext_opt_in_opens_database(
     qtbot: QtBot,
     tmp_path: Path,
 ) -> None:
+    # Arrange
     controller = AppController(
         tmp_path / "plaintext.db",
         SearchListModel(cache_dir=tmp_path / "thumbs"),
@@ -2095,11 +2096,20 @@ def test_unlock_explicit_plaintext_opt_in_opens_database(
         allow_plaintext_db=True,
     )
 
-    with qtbot.waitSignal(controller.totalResultsChanged, timeout=5000):
-        controller.unlock("")
+    try:
+        # Act
+        with qtbot.waitSignal(
+            controller.isUnlockingChanged,
+            timeout=5000,
+            check_params_cb=lambda: not controller.isUnlocking,
+        ):
+            controller.unlock("")
 
-    assert not controller.isLocked
-    assert controller.unlockError == ""
+        # Assert
+        assert controller.unlockError == ""
+        assert not controller.isLocked
+    finally:
+        controller.close()
 
 
 def test_selectResult_thumb_source_updates_synchronously(
