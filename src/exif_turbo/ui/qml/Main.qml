@@ -311,14 +311,14 @@ ApplicationWindow {
     }
 
     function _findSimilar(imageId: int): void {
-        const wasAi = _aiSearchMode
-        _saveSearchModeDraft()
-        if (!controller.searchByPreview(_aiSearchPrecision, imageId))
+        const wasAi = root._aiSearchMode
+        root._saveSearchModeDraft()
+        if (!root._featureController.searchByPreview(root._aiSearchPrecision, imageId))
             return
-        _aiSearchMode = true
+        root._aiSearchMode = true
         if (!wasAi) {
-            _keepSearchModeDrafts = true
-            _restoreSearchModeDraft()
+            root._keepSearchModeDrafts = true
+            root._restoreSearchModeDraft()
         }
     }
     readonly property bool _actionsActive: _searchOrBrowseActive
@@ -1767,7 +1767,7 @@ ApplicationWindow {
                         aiSearchMode: root._aiSearchMode
                         hybridSearchMode: root._hybridSearchMode
                         aiSearchPrecision: root._aiSearchPrecision
-                        imageSearchController: controller
+                        imageSearchController: root._featureController
                         accentColor: root._accentColor
                         monoFontFamily: root.monoFont
                         onSearchRequested: (query) => root._hybridSearchMode
@@ -1803,31 +1803,36 @@ ApplicationWindow {
                             if (root._hybridSearchMode)
                                 controller.hybridSearch(searchToolbar.queryText, precision)
                             else if (root._aiSearchMode)
-                                controller.setImageSearchPrecision(precision)
+                                root._featureController.setImageSearchPrecision(precision)
                         }
                         onPreviewImageSearchRequested: root._findSimilar(0)
                     }
 
                     RowLayout {
+                        id: imageSearchStatus
+                        readonly property var app: root._featureController
+                        readonly property bool pending: app?.imageSearchPending ?? false
+                        readonly property string message: app?.imageSearchMessage ?? ""
+                        readonly property string action: app?.imageSearchAction ?? ""
                         Layout.fillWidth: true
                         Layout.leftMargin: 10
                         Layout.rightMargin: 10
                         visible: searchToolbar.imageSearchAvailable
-                                 && (controller.imageSearchPending || controller.imageSearchMessage !== "")
+                                 && (imageSearchStatus.pending || imageSearchStatus.message !== "")
                         Label {
                             Layout.fillWidth: true
                             wrapMode: Text.WordWrap
-                            text: controller.imageSearchPending ? qsTr("Searching by image…") : controller.imageSearchMessage
+                            text: imageSearchStatus.pending ? qsTr("Searching by image…") : imageSearchStatus.message
                         }
                         Button {
-                            visible: controller.imageSearchPending
+                            visible: imageSearchStatus.pending
                             text: qsTr("Cancel")
-                            onClicked: controller.cancelImageSearch()
+                            onClicked: imageSearchStatus.app.cancelImageSearch()
                         }
                         Button {
-                            visible: !controller.imageSearchPending && controller.imageSearchAction !== ""
-                            text: controller.imageSearchAction === "folders" ? qsTr("Indexed Folders") : qsTr("Settings")
-                            onClicked: mainTabBar.currentIndex = controller.imageSearchAction === "folders"
+                            visible: !imageSearchStatus.pending && imageSearchStatus.action !== ""
+                            text: imageSearchStatus.action === "folders" ? qsTr("Indexed Folders") : qsTr("Settings")
+                            onClicked: mainTabBar.currentIndex = imageSearchStatus.action === "folders"
                                        ? root.indexedFoldersTab : root.settingsTab
                         }
                     }
@@ -2465,7 +2470,8 @@ ApplicationWindow {
                             id: findSimilarButton
                             objectName: "findSimilarButton"
                             anchors { right: savePreviewBtn.left; rightMargin: 4; verticalCenter: parent.verticalCenter }
-                            visible: root._aiEnabled && _selectedImageSource !== "" && controller.canSearchByPreview
+                            visible: root._aiEnabled && root._selectedImageSource !== ""
+                                     && root._featureController.canSearchByPreview
                             compact: parent.width < 370
                             onClicked: root._findSimilar(0)
                         }
@@ -3644,10 +3650,11 @@ ApplicationWindow {
                             id: browseFindSimilarButton
                             objectName: "browseFindSimilarButton"
                             anchors { right: savePreviewBtn2.left; rightMargin: 4; verticalCenter: parent.verticalCenter }
-                            visible: root._aiEnabled && _selectedImageSource !== "" && controller.canSearchByPreview
+                            visible: root._aiEnabled && root._selectedImageSource !== ""
+                                     && root._featureController.canSearchByPreview
                             compact: parent.width < 370
                             onClicked: {
-                                const imageId = controller.previewImageSearchId()
+                                const imageId = root._featureController.previewImageSearchId()
                                 if (imageId <= 0)
                                     return
                                 mainTabBar.currentIndex = root.searchTab

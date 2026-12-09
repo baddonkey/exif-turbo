@@ -508,7 +508,12 @@ def _run_gui(
         print(f"  Thumbnails done ({ctrl._thumb_total}) -- waiting for preview to decode ...")
         if image_search_only:
             ctrl.search("010a")
-            _wait_for_preview(root, ctrl, step_image_search_input, prev_source=ctrl.selectedImageSource)
+            prev_source = ctrl.property("selectedImageSource")
+            if not isinstance(prev_source, str):
+                print("  ERROR: The preview source is not a string")
+                app.exit(1)
+                return
+            _wait_for_preview(root, ctrl, step_image_search_input, prev_source=prev_source)
             return
         if duplicates_only:
             QTimer.singleShot(400, step_duplicates_scan)
@@ -530,7 +535,12 @@ def _run_gui(
         ctrl.setAiEnabled(True)
         ctrl.setAiSearchMode(True)
         root.setProperty("_aiSearchMode", True)
-        image_search_reference_source = ctrl.selectedImageSource
+        source = ctrl.property("selectedImageSource")
+        if not isinstance(source, str):
+            print("  ERROR: The preview source is not a string")
+            app.exit(1)
+            return
+        image_search_reference_source = source
         camera = root.findChild(QObject, "searchByImageButton")
         if not ctrl.canSearchByPreview or camera is None or not QMetaObject.invokeMethod(camera, "clicked"):
             app.exit(1)
@@ -559,7 +569,9 @@ def _run_gui(
             return
 
         def capture() -> None:
-            if ctrl.totalResults < 2 or not ctrl.selectedImageSource:
+            total = ctrl.property("totalResults")
+            if not isinstance(total, int) or total < 2 or not ctrl.selectedImageSource:
+                print("  ERROR: Search by Image did not produce two matches and a preview")
                 app.exit(1)
                 return
             _grab(root, "21_search_by_image_results")

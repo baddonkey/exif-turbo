@@ -212,8 +212,18 @@ class AiIndexerService:
     def encode_image(self, image: "Image.Image") -> "np.ndarray":
         """Encode the oriented RGB full view without writing to the index."""
         self._ensure_model_loaded(offline_only=True)
-        tensor = self._preprocess(image)  # type: ignore[misc]
-        return self._encode_image_tensors([tensor])[0]
+        return self._encode_image_tensors([self._preprocess_image(image)])[0]
+
+    def _preprocess_image(self, image: "Image.Image") -> "torch.Tensor":
+        import torch  # noqa: PLC0415
+
+        preprocess = self._preprocess
+        if not callable(preprocess):
+            raise RuntimeError("AI image preprocessing is not loaded")
+        tensor = preprocess(image)
+        if not isinstance(tensor, torch.Tensor):
+            raise TypeError("AI image preprocessing did not return a tensor")
+        return tensor
 
     @property
     def profile(self) -> AiModelProfile:
@@ -477,9 +487,7 @@ class AiIndexerService:
             try:
                 img = self._load_rgb_image(path, stamp=stamps.get(path) if stamps else None)
                 views = self._build_image_views(img)
-                image_tensors = [
-                    self._preprocess(view) for _view_id, view in views  # type: ignore[misc]
-                ]
+                image_tensors = [self._preprocess_image(view) for _view_id, view in views]
                 tensors.extend(image_tensors)
                 row_paths.extend(path for _view_id, _view in views)
                 view_ids.extend(view_id for view_id, _view in views)

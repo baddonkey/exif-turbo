@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 from contextlib import closing
 from pathlib import Path
 from threading import Event
@@ -27,7 +28,6 @@ from exif_turbo.ui.providers.preview_image_provider import PreviewImageProvider
 from exif_turbo.ui.providers.raw_image_provider import RawImageProvider
 from exif_turbo.ui.providers.thumb_image_provider import ThumbnailImageProvider
 from exif_turbo.ui.view_models.app_controller import AppController
-from exif_turbo.utils.vec1_extension import bundled_vec1_extension
 from tests.ui.test_folder_management import (
     _PAUSE_MS,
     _QML_PATH,
@@ -97,10 +97,15 @@ def test_image_search_replacement_and_escape_preserve_committed_query(
     theme: str,
 ) -> None:
     # Arrange
-    try:
-        extension = bundled_vec1_extension()
-    except FileNotFoundError:
-        pytest.skip("Vec1 is not available")
+    extension_value = os.environ.get("EXIF_TURBO_VEC1_EXTENSION")
+    if not extension_value:
+        pytest.skip("EXIF_TURBO_VEC1_EXTENSION is not configured")
+    extension = Path(extension_value)
+    if not extension.is_file():
+        pytest.fail("EXIF_TURBO_VEC1_EXTENSION does not point to a file")
+    monkeypatch.setattr(
+        "exif_turbo.data.ai_search_session.bundled_vec1_extension", lambda: extension
+    )
     db_path, base, alpha_dir, beta_dir = folder_demo_db
     search_model = SearchListModel(cache_dir=base / "thumbs")
     exif_model = ExifListModel()
