@@ -79,16 +79,20 @@ def _normalize_search_value(value: str) -> str:
 
 
 class ImageIndexRepository:
-    def __init__(self, db_path: Path, key: str | None = None) -> None:
+    def __init__(
+        self, db_path: Path, key: str | None = None, *, read_only: bool = False
+    ) -> None:
         self.db_path = db_path
         self.conn = open_encrypted_connection(
             db_path,
             key,
             cache_size_kb=32_000,
             extra_pragmas=("PRAGMA mmap_size=268435456;",),
+            read_only=read_only,
         )
         self.conn.create_function("try_number", 1, _try_parse_number)
-        self.init_db()
+        if not read_only:
+            self.init_db()
 
     def change_password(self, new_password: str) -> None:
         """Re-encrypt the SQLCipher database under *new_password*.
@@ -2454,6 +2458,24 @@ class ImageIndexRepository:
             )
         }
 
+    def get_image_search_source(
+        self, path: Path, *, image_id: int | None
+    ) -> tuple[str, int, float] | None:
+        if image_id is not None:
+            row = self.conn.execute(
+                "SELECT path, size, mtime FROM images WHERE id = ? AND path = ?",
+                (image_id, str(path)),
+            ).fetchone()
+        else:
+            row = self.conn.execute(
+                "SELECT path, size, mtime FROM images WHERE path = ?", (str(path),),
+            ).fetchone()
+            if row is None:
+                row = self.conn.execute(
+                    "SELECT path, size, mtime FROM images WHERE path = ?", (str(path.resolve()),),
+                ).fetchone()
+        return (str(row[0]), int(row[1]), float(row[2])) if row is not None else None
+
     def get_images_by_paths(
         self,
         paths: List[str],
@@ -2504,19 +2526,21 @@ class ImageIndexRepository:
         date_from: int | None = None,
         date_to: int | None = None,
         image_set_id: int | None = None,
+        marked_only: bool = False,
     ) -> set[str]:
         """Return image paths matching the current search-related filters."""
         path_clause, path_args = self._build_path_clause(path_filter)
         ext_clause, ext_args = self._build_ext_clause(ext_filter)
         date_clause, date_args = self._build_date_clause(date_from, date_to)
         set_clause, set_args = self._build_image_set_clause(image_set_id)
+        marks_clause = "AND images.marked = 1" if marked_only else ""
         enabled_clause = (
             f" {self._ENABLED_CLAUSE}"
             if restrict_to_enabled_folders and self._has_indexed_folders_table()
             else ""
         )
         cur = self.conn.execute(
-            f"SELECT path FROM images WHERE 1=1 {path_clause} {ext_clause} {date_clause}{enabled_clause} {set_clause}",
+            f"SELECT path FROM images WHERE 1=1 {path_clause} {ext_clause} {date_clause}{enabled_clause} {set_clause} {marks_clause}",
             path_args + ext_args + date_args + set_args,
         )
         result: set[str] = set()

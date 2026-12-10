@@ -7,11 +7,14 @@ from typing import ClassVar
 
 import numpy as np
 import pytest
+from PIL import Image
 
 from exif_turbo.data.ai_search_session import AiSearchSession
 from exif_turbo.data.ai_vec1_repository import AiVec1Repository
 from exif_turbo.data.image_index_repository import ImageIndexRepository
 from exif_turbo.data.indexed_folder_repository import IndexedFolderRepository
+from exif_turbo.indexing.ai_indexer_service import AiIndexerService
+from exif_turbo.models.image_search_query import ImageSearchFile, ImageSearchPixels
 from exif_turbo.ui.workers.ai_search_worker import AiSearchWorker
 from tests.conftest import make_jpeg
 
@@ -157,6 +160,146 @@ def test_ai_search_worker_shared_session_returns_results_across_queries(
     assert len(emitted) == 2
     assert emitted[0] == emitted[1]
     assert [row[1] for row in emitted[0]] == [str(image)]
+
+
+def test_image_search_filters_before_limit_and_ranks_ties_by_image_id(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # Arrange
+    extension = _extension()
+    db_path = tmp_path / "search.db"
+    folder_id = _seed_folder(db_path, tmp_path, enabled=True)
+    names = ("source", "out-of-set", "z-tie", "a-tie", "normal", "broad", "unrelated")
+    scores = (1.0, 0.99, 0.95, 0.95, 0.85, 0.78, 0.73)
+    paths = {name: make_jpeg(tmp_path / f"{name}.jpg") for name in names}
+    vectors = np.zeros((len(scores), 512), dtype=np.float32)
+    vectors[:, 0] = scores
+    vectors[:, 1] = np.sqrt(1 - vectors[:, 0] ** 2)
+    for name in names:
+        _seed_image(db_path, paths[name], folder_id, "")
+    with closing(ImageIndexRepository(db_path, key="")) as metadata:
+        set_id = metadata.create_image_set("Allowed")
+        metadata.add_images_to_set(set_id, [str(paths[name]) for name in names[2:]])
+        source_id = metadata.conn.execute(
+            "SELECT id FROM images WHERE path = ?", (str(paths["source"]),)
+        ).fetchone()[0]
+    with closing(AiVec1Repository(db_path, "", extension)) as repository:
+        repository.load()
+        repository.add_images(vectors, [str(paths[name]) for name in names])
+        repository.add_images(
+            vectors[:1], [str(paths["z-tie"])], view_ids=["another-view"],
+        )
+        repository.upsert_images(
+            vectors[:1], [str(paths["a-tie"])], view_ids=["another-view"],
+        )
+        repository.save()
+    session = AiSearchSession(db_path, extension_resolver=lambda: extension)
+    calls: list[bytes] = []
+
+    def encode(_self: AiIndexerService, image: Image.Image) -> np.ndarray:
+        calls.append(image.tobytes())
+        return vectors[0]
+
+    monkeypatch.setattr(AiIndexerService, "encode_image", encode)
+    external = tmp_path / "query.png"
+    with Image.open(paths["source"]) as image:
+        image.save(external)
+        pixels = ImageSearchPixels(image.size, image.convert("RGBA").tobytes())
+
+    # Act
+    def run(worker: AiSearchWorker) -> list[str]:
+        rows: list[tuple] = []
+        errors: list[str] = []
+        worker.results_ready.connect(lambda hits, _total, _facets, _serial: rows.extend(hits))
+        worker.failed.connect(errors.append)
+        worker.run()
+        assert errors == []
+        return [Path(row[1]).stem for row in rows]
+
+    file_worker = AiSearchWorker(db_path, "", ImageSearchFile(external), 1, session=session, image_set_id=set_id)
+    file_hits = run(file_worker)
+    pasted_hits = run(AiSearchWorker(db_path, "", pixels, 2, session=session, image_set_id=set_id))
+    preview_hits = run(AiSearchWorker(
+        db_path, "", ImageSearchFile(paths["source"], source_id), 3, session=session,
+    ))
+    fine_hits = run(AiSearchWorker(
+        db_path, "", ImageSearchFile(external), 4, session=session, image_set_id=set_id,
+        precision="fine", encoded_image=file_worker.encoded_image,
+    ))
+    broad_hits = run(AiSearchWorker(
+        db_path, "", ImageSearchFile(external), 5, session=session, image_set_id=set_id,
+        precision="broad", encoded_image=file_worker.encoded_image,
+    ))
+    monkeypatch.setattr(AiSearchWorker, "_MAX_RESULTS", 1)
+    limited_hits = run(AiSearchWorker(
+        db_path, "", ImageSearchFile(external), 6, session=session, image_set_id=set_id,
+        encoded_image=file_worker.encoded_image,
+    ))
+    session.close()
+
+    # Assert
+    assert file_hits == pasted_hits == ["z-tie", "a-tie", "normal"]
+    assert preview_hits == ["z-tie", "a-tie", "out-of-set", "normal"]
+    assert fine_hits == ["z-tie", "a-tie"]
+    assert broad_hits == ["z-tie", "a-tie", "normal", "broad"]
+    assert limited_hits == ["z-tie"]
+    assert len(calls) == 2 and calls[0] == calls[1]
+
+
+def test_image_search_unreadable_reference_reports_input_error(
+    tmp_path: Path,
+) -> None:
+    # Arrange
+    unreadable = tmp_path / "not-an-image.png"
+    unreadable.write_text("This is not an image.", encoding="utf-8")
+    worker = AiSearchWorker(tmp_path / "search.db", "", ImageSearchFile(unreadable), 1)
+    failed: list[str] = []
+    worker.failed.connect(failed.append)
+
+    # Act
+    worker.run()
+
+    # Assert
+    assert failed == ["Choose one readable image file."]
+
+
+@pytest.mark.parametrize(
+    ("state", "message"),
+    [
+        ("missing", "Run AI-Scan in Indexed Folders to search by image."),
+        ("empty", "Run AI-Scan in Indexed Folders to search by image."),
+        (
+            "incompatible",
+            "The AI index is incompatible with the active model. Run AI Full Scan for the affected folders.",
+        ),
+    ],
+)
+def test_image_search_unusable_index_reports_scan_guidance(
+    tmp_path: Path, state: str, message: str,
+) -> None:
+    # Arrange
+    extension = _extension()
+    db_path = tmp_path / "search.db"
+    photo = make_jpeg(tmp_path / "photo.jpg")
+    _seed_image(db_path, photo, _seed_folder(db_path, tmp_path, enabled=True), "")
+    if state != "missing":
+        with closing(AiVec1Repository(db_path, "", extension)) as repository:
+            repository.load()
+        if state == "incompatible":
+            with closing(ImageIndexRepository(db_path, key="")) as metadata, metadata.conn:
+                metadata.conn.execute("UPDATE ai_vector_index_metadata SET model_identifier = 'old-model'")
+    session = AiSearchSession(db_path, extension_resolver=lambda: extension)
+    worker = AiSearchWorker(db_path, "", ImageSearchFile(photo), 1, session=session)
+    failed: list[str] = []
+    worker.failed.connect(failed.append)
+
+    # Act
+    worker.run()
+    session.close()
+
+    # Assert
+    assert failed == [message]
+    assert worker.image_error_action == "folders"
 
 
 def test_ai_search_worker_backend_changes_during_search_discards_results(

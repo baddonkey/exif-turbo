@@ -276,6 +276,7 @@ ApplicationWindow {
     Shortcut {
         sequence: "Space"
         enabled: controller && (mainTabBar.currentIndex === root.searchTab || mainTabBar.currentIndex === root.browseTab)
+                 && !searchToolbar.imageControlsFocused && !findSimilarButton.activeFocus && !browseFindSimilarButton.activeFocus
         onActivated: controller.toggleChecked(controller.currentResultRow)
     }
     Shortcut {
@@ -290,9 +291,36 @@ ApplicationWindow {
     property bool _aiSearchMode: false
     readonly property bool _hybridSearchMode: controller ? controller.isHybridSearchMode : false
     property string _aiSearchPrecision: "normal"
+    property var _searchModeDrafts: ({})
+    property bool _keepSearchModeDrafts: false
     readonly property bool _aiEnabled: controller ? controller.aiEnabled : true
     readonly property bool _searchOrBrowseActive:
         mainTabBar.currentIndex === root.searchTab || mainTabBar.currentIndex === root.browseTab
+
+    function _searchModeKey(): string {
+        return _aiSearchMode ? "ai" : _hybridSearchMode ? "hybrid" : "exif"
+    }
+
+    function _saveSearchModeDraft(): void {
+        _searchModeDrafts[_searchModeKey()] = searchToolbar.queryText
+    }
+
+    function _restoreSearchModeDraft(): void {
+        if (_keepSearchModeDrafts)
+            searchToolbar.queryText = _searchModeDrafts[_searchModeKey()] ?? ""
+    }
+
+    function _findSimilar(imageId: int): void {
+        const wasAi = root._aiSearchMode
+        root._saveSearchModeDraft()
+        if (!root._featureController.searchByPreview(root._aiSearchPrecision, imageId))
+            return
+        root._aiSearchMode = true
+        if (!wasAi) {
+            root._keepSearchModeDrafts = true
+            root._restoreSearchModeDraft()
+        }
+    }
     readonly property bool _actionsActive: _searchOrBrowseActive
         || (mainTabBar.currentIndex === root.setsTab && setsPage.selectedSet !== null
             && !controller.imageSetOperationRunning)
@@ -1739,6 +1767,7 @@ ApplicationWindow {
                         aiSearchMode: root._aiSearchMode
                         hybridSearchMode: root._hybridSearchMode
                         aiSearchPrecision: root._aiSearchPrecision
+                        imageSearchController: root._featureController
                         accentColor: root._accentColor
                         monoFontFamily: root.monoFont
                         onSearchRequested: (query) => root._hybridSearchMode
@@ -1747,25 +1776,64 @@ ApplicationWindow {
                                 ? controller.aiSearch(query, root._aiSearchPrecision)
                                 : controller.search(query)
                         onAiSearchModeRequested: (enabled) => {
+                            if (root._aiSearchMode === enabled && !root._hybridSearchMode)
+                                return
+                            root._saveSearchModeDraft()
                             var wasHybrid = root._hybridSearchMode
                             controller.setHybridSearchMode(false)
                             root._aiSearchMode = enabled
                             controller.setAiSearchMode(enabled)
+                            root._restoreSearchModeDraft()
                             if (wasHybrid) {
                                 if (enabled) controller.aiSearch(searchToolbar.queryText, root._aiSearchPrecision)
                                 else controller.search(searchToolbar.queryText)
                             }
                         }
                         onHybridSearchModeRequested: {
+                            if (!root._hybridSearchMode)
+                                root._saveSearchModeDraft()
                             root._aiSearchMode = false
                             controller.setAiSearchMode(false)
                             controller.setHybridSearchMode(true)
+                            root._restoreSearchModeDraft()
                             controller.hybridSearch(searchToolbar.queryText, root._aiSearchPrecision)
                         }
                         onAiSearchPrecisionRequested: (precision) => {
                             root._aiSearchPrecision = precision
                             if (root._hybridSearchMode)
                                 controller.hybridSearch(searchToolbar.queryText, precision)
+                            else if (root._aiSearchMode)
+                                root._featureController.setImageSearchPrecision(precision)
+                        }
+                        onPreviewImageSearchRequested: root._findSimilar(0)
+                    }
+
+                    RowLayout {
+                        id: imageSearchStatus
+                        readonly property var app: root._featureController
+                        readonly property bool pending: app?.imageSearchPending ?? false
+                        readonly property string message: app?.imageSearchMessage ?? ""
+                        readonly property string action: app?.imageSearchAction ?? ""
+                        Layout.fillWidth: true
+                        Layout.leftMargin: 10
+                        Layout.rightMargin: 10
+                        visible: searchToolbar.imageSearchAvailable
+                                 && (imageSearchStatus.pending || imageSearchStatus.message !== "")
+                        Label {
+                            Layout.fillWidth: true
+                            wrapMode: Text.WordWrap
+                            text: imageSearchStatus.pending ? qsTr("Searching by image…") : imageSearchStatus.message
+                        }
+                        Button {
+                            visible: imageSearchStatus.pending
+                            text: qsTr("Cancel")
+                            onClicked: imageSearchStatus.app.cancelImageSearch()
+                        }
+                        Button {
+                            visible: !imageSearchStatus.pending && imageSearchStatus.action !== ""
+                            text: imageSearchStatus.action === "folders" ? qsTr("Indexed Folders") : qsTr("Settings")
+                            onClicked: mainTabBar.currentIndex = imageSearchStatus.action === "folders"
+                                       ? root.indexedFoldersTab : root.settingsTab
                         }
                     }
 
@@ -2361,7 +2429,7 @@ ApplicationWindow {
                         Rectangle {
                             id: copyToClipboardBtn
                             anchors {
-                                right: savePreviewBtn.left
+                                right: findSimilarButton.visible ? findSimilarButton.left : savePreviewBtn.left
                                 rightMargin: 6
                                 verticalCenter: parent.verticalCenter
                             }
@@ -2396,6 +2464,16 @@ ApplicationWindow {
                             ToolTip.text: qsTr("Copy preview image to clipboard")
                             ToolTip.visible: copyBtnArea.containsMouse
                             ToolTip.delay: 400
+                        }
+
+                        FindSimilarButton {
+                            id: findSimilarButton
+                            objectName: "findSimilarButton"
+                            anchors { right: savePreviewBtn.left; rightMargin: 4; verticalCenter: parent.verticalCenter }
+                            visible: root._aiEnabled && root._selectedImageSource !== ""
+                                     && root._featureController.canSearchByPreview
+                            compact: parent.width < 370
+                            onClicked: root._findSimilar(0)
                         }
 
                         // ── Save preview button ───────────────────────────
@@ -3531,7 +3609,7 @@ ApplicationWindow {
                         Rectangle {
                             id: copyToClipboardBtn2
                             anchors {
-                                right: savePreviewBtn2.left
+                                right: browseFindSimilarButton.visible ? browseFindSimilarButton.left : savePreviewBtn2.left
                                 rightMargin: 6
                                 verticalCenter: parent.verticalCenter
                             }
@@ -3566,6 +3644,22 @@ ApplicationWindow {
                             ToolTip.text: qsTr("Copy preview image to clipboard")
                             ToolTip.visible: copyBtnArea2.containsMouse
                             ToolTip.delay: 400
+                        }
+
+                        FindSimilarButton {
+                            id: browseFindSimilarButton
+                            objectName: "browseFindSimilarButton"
+                            anchors { right: savePreviewBtn2.left; rightMargin: 4; verticalCenter: parent.verticalCenter }
+                            visible: root._aiEnabled && root._selectedImageSource !== ""
+                                     && root._featureController.canSearchByPreview
+                            compact: parent.width < 370
+                            onClicked: {
+                                const imageId = root._featureController.previewImageSearchId()
+                                if (imageId <= 0)
+                                    return
+                                mainTabBar.currentIndex = root.searchTab
+                                root._findSimilar(imageId)
+                            }
                         }
 
                         // ── Save preview button ───────────────────────────

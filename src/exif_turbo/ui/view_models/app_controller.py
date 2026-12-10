@@ -21,6 +21,7 @@ if TYPE_CHECKING:
     from ..providers.thumb_image_provider import ThumbnailImageProvider
 
 import sqlcipher3
+from PIL import Image
 from PySide6.QtCore import (
     Property,
     QObject,
@@ -36,6 +37,8 @@ from PySide6.QtCore import (
 from PySide6.QtGui import QCursor, QDesktopServices, QGuiApplication, QImage
 
 from ...data.ai_search_session import AiSearchSession
+from ...data.ai_index_revision import AiIndexRevision
+from ...data.ai_vector_backend import AiVectorIndexError
 from ...data.hybrid_search import HybridSearchResults
 from .search_coordinator import SearchCoordinator
 from ...data.image_index_repository import (
@@ -51,11 +54,14 @@ from ...indexing.ai_indexer_service import (
     CLIP_PRETRAINED,
     CLIP_VECTOR_DIMENSION,
 )
-from ...indexing.image_utils import RAW_EXTENSIONS
+from ...indexing.image_utils import RAW_EXTENSIONS, VIDEO_EXTENSIONS
 from ...models.indexed_folder import IndexedFolder
 from ...models.hybrid_search_state import HybridSearchState
 from ...models.derivative_export_flavour import DerivativeExportFlavour
 from ...models.search_result import SearchResult
+from ...models.image_search_query import (
+    EncodedImageSearch, ImageSearchFile, ImageSearchPixels, ImageSearchQuery,
+)
 from ...tagging.derivative_export_service import (
     extract_embedded_keyword_labels,
     extract_embedded_description,
@@ -129,6 +135,7 @@ class AppController(QObject):
     hybridSortByChanged = Signal()
     hybridSearchStateChanged = Signal()
     aiEnabledChanged = Signal()
+    imageSearchStateChanged = Signal()
     aiScanFolderIdChanged = Signal()
     aiScanFolderNameChanged = Signal()
     aiScanIsFullRescanChanged = Signal()
@@ -351,6 +358,16 @@ class AppController(QObject):
         self._ai_enabled: bool = self._settings.ai_enabled if self._settings else False
         self._ai_search_worker: AiSearchWorker | None = None
         self._ai_search_session = AiSearchSession(self._db_path)
+        self._image_search_query: ImageSearchQuery | None = None
+        self._image_search_encoded: EncodedImageSearch | None = None
+        self._image_search_message = ""
+        self._image_search_action = ""
+        self._image_search_precision = "normal"
+        self._image_search_generation: tuple[tuple[int, int] | None, tuple[str, int]] | None = None
+        self._pending_image_search_generation: tuple[tuple[int, int] | None, tuple[str, int]] | None = None
+        self._image_search_timer = QTimer(self)
+        self._image_search_timer.setInterval(1000)
+        self._image_search_timer.timeout.connect(self._check_image_search_generation)
         self._last_ai_query: str = ""
         self._last_ai_precision: str = "normal"
         self._has_ai_search_run: bool = False
@@ -654,8 +671,7 @@ class AppController(QObject):
             self._settings.setAiEnabled(value)
         # If AI is turned off while in AI mode, revert to EXIF mode.
         if not value and self._is_ai_search_mode:
-            self._is_ai_search_mode = False
-            self.isAiSearchModeChanged.emit()
+            self.setAiSearchMode(False)
         if not value and self._is_hybrid_search_mode:
             self.setHybridSearchMode(False)
             self._run_search()
@@ -2566,7 +2582,8 @@ class AppController(QObject):
         AI index or hydrating every indexed row at once.
         """
         return (
-            not self._last_ai_query.strip()
+            self._image_search_query is None
+            and not self._last_ai_query.strip()
             and self._date_from is None
             and self._date_to is None
             and not self._ext_filter
@@ -2603,6 +2620,8 @@ class AppController(QObject):
     def _rerun_ai_search_for_filter_change(self) -> bool:
         if not self._is_ai_search_mode:
             return False
+        if self._rerun_image_search():
+            return True
         if not self._has_ai_search_run or self._db_path is None:
             return False
         self._ai_select_first = True
@@ -2693,8 +2712,12 @@ class AppController(QObject):
             "was_hybrid_search_mode": self._is_hybrid_search_mode,
             "hybrid_results": self._hybrid_results,
             "current_image_id": self._search_model.get_image_id(self._current_result_row) or 0,
-            "ai_rows": list(self._ai_result_cache) if self._results_use_ai_pipeline() else None,
-            "ai_facet_paths": list(self._ai_facet_paths) if self._is_ai_search_mode else None,
+            "ai_rows": list(self._ai_result_cache) if (
+                self._results_use_ai_pipeline() and self._image_search_query is None
+            ) else None,
+            "ai_facet_paths": list(self._ai_facet_paths) if (
+                self._is_ai_search_mode and self._image_search_query is None
+            ) else None,
             "ai_total_results": self._total_results if self._is_ai_search_mode else 0,
             "ai_loaded_results": self._loaded_results if self._is_ai_search_mode else 0,
         }
@@ -2702,8 +2725,7 @@ class AppController(QObject):
         if self._is_hybrid_search_mode:
             self.setHybridSearchMode(False)
         if self._is_ai_search_mode:
-            self._is_ai_search_mode = False
-            self.isAiSearchModeChanged.emit()
+            self.setAiSearchMode(False)
         self._query_text = ""
         if self._search_image_set_id is not None:
             self._search_image_set_id = None
@@ -2879,6 +2901,8 @@ class AppController(QObject):
         if self._is_hybrid_search_mode:
             self._start_hybrid_search_worker(self._query_text, self._last_ai_precision)
             return
+        if self._is_ai_search_mode and self._rerun_image_search():
+            return
         self._clear_status_for_primary_action()
         path_filter = self._current_path_filter()
         params = dict(
@@ -2952,6 +2976,26 @@ class AppController(QObject):
         hybrid = isinstance(sender, HybridSearchWorker)
         if isinstance(sender, SearchWorker) and sender is not self._search_worker:
             return
+        image_ready = isinstance(sender, AiSearchWorker) and sender.image_query is not None
+        if image_ready:
+            assert isinstance(sender, AiSearchWorker)
+            if (
+                sender is not self._ai_search_worker or not self._search_coordinator.is_current(serial)
+                or not self._is_ai_search_mode or sender.encoded_image is None
+            ):
+                return
+            generation = self._current_image_search_generation()
+            if generation != self._pending_image_search_generation:
+                assert sender.image_query is not None
+                self._start_ai_search_worker(sender.image_query, self._image_search_precision)
+                return
+            self._image_search_query = sender.image_query
+            self._image_search_encoded = sender.encoded_image
+            self._image_search_generation = generation
+            self._image_search_message = "" if total else _("No similar photos found. Try Broad or widen the filters.")
+            self._image_search_timer.start()
+            self._ai_select_first = True
+            self._pending_restore_image_id = 0
         if self.sender() is self._ai_search_worker:
             ai_facet_paths = list(
                 getattr(self._ai_search_worker, "facet_paths", []) or []
@@ -3123,6 +3167,8 @@ class AppController(QObject):
             self._clear_details()
         self._search_shows_busy_ui = False
         self._set_search_busy_ui(False)
+        if image_ready:
+            self.imageSearchStateChanged.emit()
 
     def _schedule_year_counts_reload(self, serial: int) -> None:
         """Refresh year counts after the current search result has rendered."""
@@ -4470,6 +4516,8 @@ class AppController(QObject):
             self.setHybridSearchMode(False)
         if self._is_ai_search_mode == enabled:
             return
+        if not enabled:
+            self.removeImageSearch()
         self._is_ai_search_mode = enabled
         self.isAiSearchModeChanged.emit()
 
@@ -4638,6 +4686,8 @@ class AppController(QObject):
         query = query.strip()
         if self._db_path is None:
             return
+        if self._is_ai_search_mode and self._rerun_image_search(precision):
+            return
         self._last_ai_query = query
         self._last_ai_precision = precision
         self._has_ai_search_run = True
@@ -4647,8 +4697,206 @@ class AppController(QObject):
             return
         self._start_ai_search_worker(query, precision)
 
-    def _start_ai_search_worker(self, query: str, precision: str) -> None:
+    @Property(bool, notify=imageSearchStateChanged)
+    def imageSearchPending(self) -> bool:
+        return self._ai_search_worker is not None and self._ai_search_worker.image_query is not None
+
+    @Property(str, notify=imageSearchStateChanged)
+    def imageSearchLabel(self) -> str:
+        query = self._image_search_query
+        if query is None:
+            return ""
+        return query.path.name if isinstance(query, ImageSearchFile) else _("Pasted image")
+
+    @Property(str, notify=imageSearchStateChanged)
+    def imageSearchThumbnail(self) -> str:
+        return self._image_search_encoded.thumbnail if self._image_search_encoded is not None else ""
+
+    @Property(str, notify=imageSearchStateChanged)
+    def imageSearchMessage(self) -> str:
+        return self._image_search_message
+
+    @Property(str, notify=imageSearchStateChanged)
+    def imageSearchAction(self) -> str:
+        return self._image_search_action
+
+    @Slot(result=str)
+    def imageSearchFileFilter(self) -> str:
+        extensions = Image.registered_extensions()
+        globs = sorted(f"*{ext}" for ext, fmt in extensions.items() if fmt in Image.OPEN)
+        return _("Images ({formats})").format(formats=" ".join(globs))
+
+    def _preview_image_search_query(self, image_id: int = 0) -> ImageSearchFile | None:
+        if image_id and self._repo is not None:
+            path = self._repo.get_indexed_image_path(image_id)
+        else:
+            row = self._current_result_row
+            path = self._search_model.get_path(row)
+            image_id = self._search_model.get_image_id(row) or 0
+        if not path or not image_id or self._is_locked:
+            return None
+        file = Path(path)
+        suffix = file.suffix.lower()
+        if suffix in VIDEO_EXTENSIONS or suffix not in Image.registered_extensions():
+            return None
+        return ImageSearchFile(file, image_id)
+
+    @Property(bool, notify=currentResultRowChanged)
+    def canSearchByPreview(self) -> bool:
+        return self._preview_image_search_query() is not None
+
+    @Slot(result=int)
+    def previewImageSearchId(self) -> int:
+        query = self._preview_image_search_query()
+        return (query.image_id or 0) if query is not None else 0
+
+    @Slot("QVariantList", result=bool)
+    def searchByImageUrls(self, urls: list[QUrl]) -> bool:
+        if not self._is_ai_search_mode or not self._ai_enabled:
+            return False
+        if len(urls) == 1 and urls[0].isLocalFile() and not urls[0].host() and urls[0].toLocalFile():
+            self._start_ai_search_worker(ImageSearchFile(Path(urls[0].toLocalFile())), self._image_search_precision)
+            return True
+        self._report_invalid_image_search()
+        return False
+
+    @Slot(result=bool)
+    def pasteSearchImage(self) -> bool:
+        if not self._is_ai_search_mode or not self._ai_enabled:
+            return False
+        clipboard = QGuiApplication.clipboard()
+        mime = clipboard.mimeData()
+        if mime is None:
+            return False
+        if mime.hasImage():
+            image = clipboard.image()
+            if image.isNull() or image.width() * image.height() > (Image.MAX_IMAGE_PIXELS or 89_478_485):
+                self._report_invalid_image_search()
+                return True
+            rgba = image.convertToFormat(QImage.Format.Format_RGBA8888)
+            query = ImageSearchPixels((rgba.width(), rgba.height()), bytes(rgba.constBits()))
+            self._start_ai_search_worker(query, self._image_search_precision)
+            return True
+        if mime.hasUrls():
+            self.searchByImageUrls(mime.urls())
+            return True
+        return False
+
+    @Slot(str, result=bool)
+    @Slot(str, int, result=bool)
+    def searchByPreview(self, precision: str, image_id: int = 0) -> bool:
+        if not self._ai_enabled:
+            return False
+        query = self._preview_image_search_query(image_id)
+        if query is None:
+            return False
+        self.setAiSearchMode(True)
+        self._start_ai_search_worker(query, precision)
+        return True
+
+    @Slot(str)
+    def setImageSearchPrecision(self, precision: str) -> None:
+        self._image_search_precision = precision
+        self._rerun_image_search(precision)
+
+    def _report_invalid_image_search(self) -> None:
+        self.cancelImageSearch()
+        self._image_search_message = _("Choose one readable image file.")
+        self._image_search_action = ""
+        self.imageSearchStateChanged.emit()
+
+    @Slot()
+    def cancelImageSearch(self) -> None:
+        if not self.imageSearchPending:
+            return
+        assert self._ai_search_worker is not None
+        self._ai_search_worker.requestInterruption()
+        self._ai_search_worker = None
+        self._search_coordinator.begin_secondary_search()
+        self.imageSearchStateChanged.emit()
+
+    @Slot()
+    def removeImageSearch(self) -> None:
+        self.cancelImageSearch()
+        if self._image_search_query is not None:
+            self._image_search_query = None
+            self._image_search_encoded = None
+            self._image_search_timer.stop()
+            self._search_coordinator.begin_secondary_search()
+            self._clear_image_search_results()
+        self._image_search_message = ""
+        self._image_search_action = ""
+        self.imageSearchStateChanged.emit()
+
+    def _clear_image_search_results(self) -> None:
+        self._ai_result_cache = []
+        self._ai_facet_paths = []
+        self._total_results = self._loaded_results = self._loaded_offset = 0
+        self._loading = True
+        self._search_model.set_rows([])
+        self._recompute_checked_in_results()
+        self._year_counts = "[]"
+        self._clear_details()
+        self.yearCountsChanged.emit()
+        self.checkedCountChanged.emit()
+        self.totalResultsChanged.emit()
+        self.loadedResultsChanged.emit()
+        self._loading = False
+        self._consume_pending_load_more_request()
+
+    def _current_image_search_generation(self) -> tuple[tuple[int, int] | None, tuple[str, int]] | None:
+        if self._repo is None:
+            return None
+        try:
+            return self._ai_search_session.disk_generation(), AiIndexRevision.state_for_connection(self._repo.conn)
+        except AiVectorIndexError:
+            return None
+
+    def _check_image_search_generation(self) -> None:
+        if self._image_search_query is None or self.imageSearchPending:
+            return
+        generation = self._current_image_search_generation()
+        if generation != self._image_search_generation:
+            self._image_search_generation = generation
+            # Keep the committed results visible until the refresh succeeds.
+            self._rerun_image_search()
+
+    def _rerun_image_search(self, precision: str | None = None) -> bool:
+        pending = self._ai_search_worker
+        query = pending.image_query if pending is not None else None
+        if query is None:
+            query = self._image_search_query
+        if query is None:
+            return False
+        self._start_ai_search_worker(query, precision or self._image_search_precision)
+        return True
+
+    @Slot(str)
+    def _on_image_search_failed(self, error: str) -> None:
+        worker = self.sender()
+        if (
+            not isinstance(worker, AiSearchWorker) or worker is not self._ai_search_worker
+            or not self._search_coordinator.is_current(worker._serial) or self._app_closing
+        ):
+            return
+        self._ai_search_worker = None
+        self._image_search_message = error
+        self._image_search_action = worker.image_error_action
+        self.imageSearchStateChanged.emit()
+
+    def _start_ai_search_worker(self, query: str | ImageSearchQuery, precision: str) -> None:
         """Internal helper: create and start an AiSearchWorker."""
+        if self._db_path is None or self._is_locked or self._app_closing:
+            return
+        image_search = not isinstance(query, str)
+        if self._ai_search_worker is not None:
+            self._ai_search_worker.requestInterruption()
+        if image_search:
+            self._image_search_precision = precision
+            self._pending_image_search_generation = self._current_image_search_generation()
+            self._image_search_message = ""
+            self._image_search_action = ""
+            self._search_coordinator.clear()
         self._clear_status_for_primary_action()
         serial = self._search_coordinator.begin_secondary_search()
         worker = AiSearchWorker(
@@ -4663,15 +4911,19 @@ class AppController(QObject):
             date_from=self._date_from,
             date_to=self._date_to,
             image_set_id=self._search_image_set_id,
+            marked_only=image_search and self._checked_only_filter_active,
+            encoded_image=self._image_search_encoded if query is self._image_search_query else None,
         )
         worker.results_ready.connect(self._on_search_finished)
-        worker.failed.connect(self._on_search_failed)
+        worker.failed.connect(self._on_image_search_failed if image_search else self._on_search_failed)
         worker.finished.connect(self._on_search_worker_done)
         self._ai_search_worker = worker
         self._finishing_search_workers.add(worker)
-        self._search_shows_busy_ui = True
-        self._set_search_busy_ui(True)
+        self._search_shows_busy_ui = not image_search
+        self._set_search_busy_ui(not image_search)
         worker.start()
+        if image_search:
+            self.imageSearchStateChanged.emit()
 
     def _on_ai_scan_progress(self, done: int, total: int, path: str) -> None:
         self._ai_scan_current = done
@@ -6387,6 +6639,8 @@ class AppController(QObject):
 
     def close(self) -> None:
         self._app_closing = True
+        self._image_search_query = None
+        self._image_search_encoded = None
         self._duplicates.detach()
         self._recycle_bin.detach()
         self._search_coordinator.clear()

@@ -12,12 +12,13 @@ from .ai_vector_backend import AiVectorIndexError
 class AiIndexRevision:
     """Read the durable AI index revision."""
 
-    def __init__(self, db_path: Path, key: str) -> None:
+    def __init__(self, db_path: Path, key: str, *, read_only: bool = False) -> None:
         self._db_path = db_path
         self._key = key
+        self._read_only = read_only
 
     def state(self) -> tuple[str, int]:
-        conn = open_encrypted_connection(self._db_path, self._key)
+        conn = open_encrypted_connection(self._db_path, self._key, read_only=self._read_only)
         try:
             return self.state_for_connection(conn)
         finally:
