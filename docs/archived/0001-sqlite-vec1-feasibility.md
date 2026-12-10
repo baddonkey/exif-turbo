@@ -1,9 +1,29 @@
 # ADR 0001: SQLite Vec1 feasibility for encrypted vector storage
 
-- Status: **Windows x64 validated; Linux/macOS release-matrix validation pending**
+- Status: **Archived / accepted / implemented**
 - Date: 2026-11-26
+- Implementation completed: 2026-12-05
 - Scope: Phase A feasibility and initial Phase B repository for the proposed
   FAISS-to-Vec1 migration and initial Phase C exact-search evaluation
+
+## Implementation outcome
+
+The Vec1 migration is complete. The application now uses the bundled Vec1
+native library as its sole AI vector backend and stores vectors, mappings,
+model metadata and the trained index in the SQLCipher database.
+
+FAISS migration and activation code were not retained. Upgrading databases
+requires an AI full scan to rebuild the local index from the original images.
+Vec1 is packaged and smoke-tested on Windows x64, Linux x86_64/aarch64 and
+macOS arm64. The complete behavior, configuration and limitations are
+documented in [`ai-performance.md`](../ai-performance.md) and
+[`user-manual.md`](../user-manual.md). The original handoff is preserved in
+[`EXIF_TURBO_VEC1_IMPLEMENTATION_PLAN.md`](EXIF_TURBO_VEC1_IMPLEMENTATION_PLAN.md).
+
+The feasibility experiments and migration experiments in the sections below
+are retained as historical evidence. Statements in those sections that refer
+to future migration work or an active FAISS backend describe the state at the
+time they were written and are superseded by this implementation outcome.
 
 The feasibility and experiment sections below are historical records. The
 current decision is Vec1-only AI search with a full re-index, as described in
@@ -20,21 +40,21 @@ changing production storage.
 
 ## Audited baseline
 
-- [`_connection.py`](../../src/exif_turbo/data/_connection.py) opens the
+- [`_connection.py`](../../../src/exif_turbo/data/_connection.py) opens the
   application database with SQLCipher, enables WAL, sets `temp_store=MEMORY`,
   and enables foreign keys.
-- [`image_index_repository.py`](../../src/exif_turbo/data/image_index_repository.py)
+- [`image_index_repository.py`](../../../src/exif_turbo/data/image_index_repository.py)
   owns the `images` table, FTS5 indexes, foreign-key relationships, and the
   `completed_migrations` migration ledger.
 - At the baseline, AI vectors were held in a separate FAISS `IndexFlatIP`
   snapshot, not in the metadata database. The former vector repository used
   normalized float32 inner-product vectors, the configured model
   dimension, and path/view mappings. The default profile is 512-dimensional.
-- [`ai_indexer_service.py`](../../src/exif_turbo/indexing/ai_indexer_service.py)
+- [`ai_indexer_service.py`](../../../src/exif_turbo/indexing/ai_indexer_service.py)
   builds a full-image view plus four corner crops where the image supports
   cropping, and normalizes image and text vectors. Search pools views by the
   maximum similarity per image.
-- [`ai_search_worker.py`](../../src/exif_turbo/ui/workers/ai_search_worker.py)
+- [`ai_search_worker.py`](../../../src/exif_turbo/ui/workers/ai_search_worker.py)
   applies eligible-path restrictions before the display cap, returns exact
   threshold-qualified facet paths, and caps displayed AI results at 2,000.
   The existing AI mode remains available alongside Hybrid.
@@ -167,7 +187,7 @@ The current implementation uses scope-first for narrow scopes and vector-first
 for broad scopes; both retain exact pooling and filtering.
 
 An exploratory synthetic ANN run used
-[`benchmark_vec1_ann.py`](../../scripts/benchmark_vec1_ann.py) with the pinned
+[`benchmark_vec1_ann.py`](../../../scripts/benchmark_vec1_ann.py) with the pinned
 Windows DLL, an in-memory SQLCipher connection, 1,600 random 512-dimensional
 vectors, eight random queries, 16 buckets, no compression, 200 candidates and
 exact reranking to 100. On Windows 11 / Python 3.13.14 / FAISS 1.14.3:
