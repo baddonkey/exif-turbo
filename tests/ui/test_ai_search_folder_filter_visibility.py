@@ -1,27 +1,38 @@
 from __future__ import annotations
 
+import os
+from contextlib import closing
 from pathlib import Path
+from threading import Event
 from unittest.mock import patch
 
-from PySide6.QtCore import QPoint, QPointF, Qt, QUrl
+import numpy as np
+import pytest
+from PIL import Image
+from PySide6.QtCore import QCoreApplication, QMetaObject, QMimeData, QObject, QPoint, QPointF, Qt, QUrl
+from PySide6.QtGui import QDragEnterEvent, QDropEvent, QGuiApplication, QImage
 from PySide6.QtQml import QQmlApplicationEngine
 from PySide6.QtQuick import QQuickItem, QQuickWindow
 from PySide6.QtTest import QTest
 from pytestqt.qtbot import QtBot
 
+from exif_turbo.data.ai_vec1_repository import AiVec1Repository
 from exif_turbo.data.image_index_repository import ImageIndexRepository
+from exif_turbo.indexing.ai_indexer_service import AiIndexerService
+from exif_turbo.ui.models.checked_filter_proxy_model import CheckedFilterProxyModel
 from exif_turbo.ui.models.exif_list_model import ExifListModel
 from exif_turbo.ui.models.folder_list_model import FolderListModel
 from exif_turbo.ui.models.search_list_model import SearchListModel
 from exif_turbo.ui.models.settings_model import SettingsModel
 from exif_turbo.ui.providers.preview_image_provider import PreviewImageProvider
 from exif_turbo.ui.providers.raw_image_provider import RawImageProvider
+from exif_turbo.ui.providers.thumb_image_provider import ThumbnailImageProvider
 from exif_turbo.ui.view_models.app_controller import AppController
 from tests.ui.test_folder_management import (
     _PAUSE_MS,
     _QML_PATH,
     _wait_for_folder_idle,
-    folder_demo_db,
+    folder_demo_db,  # noqa: F401 - pytest fixture
 )
 
 
@@ -76,6 +87,194 @@ def test_ai_search_mode_keeps_folder_filter_visible(
 
     # Assert
     assert folder_combo.property("visible") is True
+
+
+@pytest.mark.parametrize("theme", ["light", "dark"])
+def test_image_search_replacement_and_escape_preserve_committed_query(
+    qtbot: QtBot,
+    folder_demo_db: tuple[Path, Path, Path, Path],
+    monkeypatch: pytest.MonkeyPatch,
+    theme: str,
+) -> None:
+    # Arrange
+    extension_value = os.environ.get("EXIF_TURBO_VEC1_EXTENSION")
+    if not extension_value:
+        pytest.skip("EXIF_TURBO_VEC1_EXTENSION is not configured")
+    extension = Path(extension_value)
+    if not extension.is_file():
+        pytest.fail("EXIF_TURBO_VEC1_EXTENSION does not point to a file")
+    monkeypatch.setattr(
+        "exif_turbo.data.ai_search_session.bundled_vec1_extension", lambda: extension
+    )
+    db_path, base, alpha_dir, beta_dir = folder_demo_db
+    search_model = SearchListModel(cache_dir=base / "thumbs")
+    exif_model = ExifListModel()
+    folder_model = FolderListModel()
+    controller = AppController(db_path, search_model, exif_model, folder_model)
+    filter_proxy = CheckedFilterProxyModel()
+    filter_proxy.setSourceModel(search_model)
+    controller.set_filter_proxy(filter_proxy)
+    settings_model = SettingsModel(base / "settings.json")
+    settings_model._theme = theme
+    engine = QQmlApplicationEngine()
+    engine.addImageProvider("preview", PreviewImageProvider())
+    engine.addImageProvider("raw", RawImageProvider())
+    for name, value in (
+        ("controller", controller), ("searchModel", search_model), ("exifModel", exif_model),
+        ("folderListModel", folder_model), ("settingsModel", settings_model),
+        ("filteredSearchModel", filter_proxy),
+        ("thirdPartyLicensesHtml", ""), ("userManualUrl", ""),
+    ):
+        engine.rootContext().setContextProperty(name, value)
+    engine.addImageProvider("thumb", ThumbnailImageProvider())
+    engine.load(QUrl.fromLocalFile(str(_QML_PATH)))
+    root = engine.rootObjects()[0]
+    assert isinstance(root, QQuickWindow)
+    root.resize(root.minimumWidth(), root.minimumHeight())
+    started, release = Event(), Event()
+
+    def encode(_self: AiIndexerService, image: Image.Image) -> np.ndarray:
+        pixel = image.getpixel((0, 0))
+        vector = np.zeros(512, dtype=np.float32)
+        if pixel == (255, 0, 0):
+            started.set()
+            if not release.wait(10):
+                raise RuntimeError("Timed out waiting for simulated inference")
+        vector[int(pixel == (0, 0, 255))] = 1
+        return vector
+
+    monkeypatch.setattr(AiIndexerService, "encode_image", encode)
+    try:
+        with qtbot.waitSignal(controller.totalResultsChanged, timeout=5000):
+            controller.unlock("")
+        for folder in (alpha_dir, beta_dir):
+            with qtbot.waitSignal(controller.indexedFoldersChanged, timeout=5000):
+                controller.addIndexedFolder(QUrl.fromLocalFile(str(folder)).toString())
+        _wait_for_folder_idle(qtbot, controller)
+        first, second = alpha_dir / "canon_0.jpg", beta_dir / "nikon_1.jpg"
+        with closing(AiVec1Repository(db_path, "", extension)) as vectors:
+            vectors.load()
+            vectors.add_images(np.eye(2, 512, dtype=np.float32), [str(first), str(second)])
+            vectors.save()
+
+        red, blue = base / "red.png", base / "blue.png"
+        Image.new("RGB", (8, 8), "red").save(red)
+        Image.new("RGB", (8, 8), "blue").save(blue)
+        controller.setAiEnabled(True)
+        controller.setAiSearchMode(True)
+        root.setProperty("_aiSearchMode", True)
+        camera = root.findChild(QQuickItem, "searchByImageButton")
+        field = root.findChild(QQuickItem, "searchField")
+        remove = root.findChild(QQuickItem, "removeImageSearchButton")
+        popup = root.findChild(QObject, "searchByImagePopup")
+        assert camera is not None and field is not None and remove is not None and popup is not None
+        root.requestActivate()
+        camera.forceActiveFocus()
+        qtbot.waitUntil(camera.hasActiveFocus)
+        QTest.keyClick(root, Qt.Key.Key_Space)
+        qtbot.waitUntil(lambda: popup.property("opened") is True)
+        assert 0 <= popup.property("x") <= root.width() - popup.property("width")
+        QTest.keyClick(root, Qt.Key.Key_Escape)
+        qtbot.waitUntil(lambda: not popup.property("opened") and camera.hasActiveFocus())
+
+        field.forceActiveFocus()
+        QGuiApplication.clipboard().setText("prior AI draft")
+        QTest.keyClick(root, Qt.Key.Key_V, Qt.KeyboardModifier.ControlModifier)
+        assert field.property("text") == "prior AI draft"
+        assert controller.searchByImageUrls([QUrl.fromLocalFile(str(first))])
+        qtbot.waitUntil(lambda: controller.imageSearchLabel == first.name)
+        assert controller.totalResults == 0
+        assert "No similar photos found." in controller.imageSearchMessage
+        assert not controller.searchByImageUrls([QUrl("https://example.invalid/photo.jpg")])
+        assert not controller.searchByImageUrls([QUrl.fromLocalFile(str(red)), QUrl.fromLocalFile(str(blue))])
+        assert controller.imageSearchLabel == first.name
+
+        # Act
+        if theme == "dark":
+            camera.forceActiveFocus()
+            QTest.keyClick(root, Qt.Key.Key_Space)
+            qtbot.waitUntil(lambda: popup.property("opened") is True)
+            pos = QPointF(
+                popup.property("x") + popup.property("width") / 2,
+                popup.property("y") + popup.property("height") / 2,
+            )
+        else:
+            pos = camera.mapToScene(QPointF(2, 2))
+        mime = QMimeData()
+        mime.setUrls([QUrl.fromLocalFile(str(red))])
+        enter = QDragEnterEvent(
+            pos.toPoint(), Qt.DropAction.CopyAction, mime,
+            Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier,
+        )
+        QCoreApplication.sendEvent(root, enter)
+        assert enter.isAccepted()
+        drop = QDropEvent(
+            pos, Qt.DropAction.CopyAction, mime,
+            Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier,
+        )
+        QCoreApplication.sendEvent(root, drop)
+        assert drop.isAccepted()
+        qtbot.waitUntil(started.is_set)
+        if theme == "light":
+            controller.cancelImageSearch()
+            assert not controller.imageSearchPending
+        assert controller.imageSearchLabel == first.name
+        camera.forceActiveFocus()
+        QTest.keyClick(root, Qt.Key.Key_Space)
+        qtbot.waitUntil(lambda: popup.property("opened") is True)
+        QGuiApplication.clipboard().setImage(QImage(str(blue)))
+        QTest.keyClick(root, Qt.Key.Key_V, Qt.KeyboardModifier.ControlModifier)
+        qtbot.waitUntil(lambda: controller.imageSearchPending and not popup.property("opened"))
+        release.set()
+        qtbot.waitUntil(lambda: controller.imageSearchLabel == "Pasted image", timeout=5000)
+        assert controller.totalResults == 1 and search_model.get_path(0) == str(second)
+        if theme == "light":
+            visible_counts: list[int] = []
+
+            def record_count() -> None:
+                visible_counts.append(search_model.rowCount())
+
+            with closing(AiVec1Repository(db_path, "", extension)) as vectors:
+                vectors.load()
+                vectors.upsert_images(np.eye(2, 512, dtype=np.float32)[1:], [str(first)])
+                vectors.save()
+            search_model.modelReset.connect(record_count)
+            try:
+                controller._image_search_timer.timeout.emit()
+                qtbot.waitUntil(lambda: not controller.imageSearchPending and controller.totalResults == 2)
+            finally:
+                search_model.modelReset.disconnect(record_count)
+            assert visible_counts == [2]
+        assert remove.isVisible()
+        assert QMetaObject.invokeMethod(remove, "clicked")
+
+        # Assert
+        assert controller.imageSearchLabel == ""
+        assert controller.totalResults == 0
+        assert field.property("text") == "prior AI draft"
+
+        if theme == "dark":
+            tabs = root.findChild(QQuickItem, "mainTabBar")
+            browse_button = root.findChild(QQuickItem, "browseFindSimilarButton")
+            assert tabs is not None and browse_button is not None
+            tabs.setProperty("currentIndex", root.property("browseTab"))
+            with qtbot.waitSignal(controller.totalResultsChanged, timeout=5000):
+                controller.browseFolder(str(beta_dir))
+            with closing(ImageIndexRepository(db_path, key="")) as metadata:
+                image_id = metadata.conn.execute(
+                    "SELECT id FROM images WHERE path = ?", (str(second),)
+                ).fetchone()[0]
+            assert controller.selectResultById(image_id) >= 0
+            qtbot.waitUntil(browse_button.isVisible)
+            assert QMetaObject.invokeMethod(browse_button, "clicked")
+            qtbot.waitUntil(lambda: controller.imageSearchLabel == second.name)
+            assert tabs.property("currentIndex") == root.property("searchTab")
+            assert field.property("text") == "prior AI draft"
+    finally:
+        release.set()
+        QGuiApplication.clipboard().clear()
+        controller.close()
+        engine.deleteLater()
 
 
 def test_ai_search_folder_filter_change_keeps_search_field_text(

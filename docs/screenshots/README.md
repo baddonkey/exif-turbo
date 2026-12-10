@@ -23,6 +23,8 @@ license](https://creativecommons.org/licenses/by-sa/4.0/):
 - `16_derivative_export_dialog.png`
 - `17_duplicates_overview.png`
 - `19_duplicates_apply_reviewed.png`
+- `20_search_by_image_input.png`
+- `21_search_by_image_results.png`
 - `exif-turbo-demo-poster.png`
 - `exif-turbo-demo.mp4`
 

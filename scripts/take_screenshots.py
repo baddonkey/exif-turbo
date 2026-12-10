@@ -46,6 +46,8 @@ Output files:
     17_duplicates_overview.png -- Three-image group, top strip and bottom actions
     18_duplicates_settings.png -- Duplicates and shared Recycle Bin settings
     19_duplicates_apply_reviewed.png -- Apply reviewed confirmation (not accepted)
+    20_search_by_image_input.png -- Camera popover (--image-search-only CACHE_DIR)
+    21_search_by_image_results.png -- Image query and ranked matches (same selector)
     demo_indexed_folders.png -- indexed folders in a taller demo window
     demo_exif_results.png    -- broad EXIF search with bottom metadata visible
     demo_ai_mode.png         -- AI search with bottom metadata visible
@@ -132,6 +134,8 @@ _STEPS = [
     "17_duplicates_overview",
     "18_duplicates_settings",
     "19_duplicates_apply_reviewed",
+    "20_search_by_image_input",
+    "21_search_by_image_results",
 ]
 
 _TAB_SEARCH = "searchTab"
@@ -395,6 +399,7 @@ def _run_gui(
     tagged_sample: Path | None = None,
     derivative_only: bool = False,
     duplicates_only: bool = False,
+    image_search_only: bool = False,
 ) -> None:
     app = QGuiApplication(sys.argv)
     app.setApplicationName("Exif-Turbo")
@@ -475,6 +480,7 @@ def _run_gui(
     root.setProperty("_demoMode", demo_only)
     root.setProperty("width", 1920 if demo_only else 1200)
     root.setProperty("height", 1080 if demo_only else 800)
+    image_search_reference_source = ""
 
     def switch_tab(tab_property: str) -> None:
         """Switch the main tab bar by objectName."""
@@ -488,7 +494,7 @@ def _run_gui(
     # -- Step 0: lock screen ---------------------------------------------------
     def step_0_lock() -> None:
         switch_tab(_TAB_SEARCH)
-        if not demo_only and not derivative_only and not duplicates_only:
+        if not demo_only and not derivative_only and not duplicates_only and not image_search_only:
             _grab(root, "01_lock_screen")
         ctrl.unlock("")
         ctrl._start_auto_thumbs()  # not triggered automatically on a pre-built DB
@@ -500,6 +506,15 @@ def _run_gui(
             QTimer.singleShot(100, step_0_wait_thumbs)
             return
         print(f"  Thumbnails done ({ctrl._thumb_total}) -- waiting for preview to decode ...")
+        if image_search_only:
+            ctrl.search("010a")
+            prev_source = ctrl.property("selectedImageSource")
+            if not isinstance(prev_source, str):
+                print("  ERROR: The preview source is not a string")
+                app.exit(1)
+                return
+            _wait_for_preview(root, ctrl, step_image_search_input, prev_source=prev_source)
+            return
         if duplicates_only:
             QTimer.singleShot(400, step_duplicates_scan)
             return
@@ -511,6 +526,58 @@ def _run_gui(
             return
         ctrl.selectResult(0)  # same fix as Browse tab: explicitly trigger the load
         _wait_for_preview(root, ctrl, step_1_search_all, prev_source="")
+
+    def step_image_search_input() -> None:
+        nonlocal image_search_reference_source
+        from PySide6.QtCore import QMetaObject, QObject, Qt
+        from PySide6.QtTest import QTest
+
+        ctrl.setAiEnabled(True)
+        ctrl.setAiSearchMode(True)
+        root.setProperty("_aiSearchMode", True)
+        source = ctrl.property("selectedImageSource")
+        if not isinstance(source, str):
+            print("  ERROR: The preview source is not a string")
+            app.exit(1)
+            return
+        image_search_reference_source = source
+        camera = root.findChild(QObject, "searchByImageButton")
+        if not ctrl.canSearchByPreview or camera is None or not QMetaObject.invokeMethod(camera, "clicked"):
+            app.exit(1)
+            return
+
+        def capture_and_search() -> None:
+            popup = root.findChild(QObject, "searchByImagePopup")
+            if popup is None or not popup.property("opened"):
+                app.exit(1)
+                return
+            _grab(root, "20_search_by_image_input")
+            QTest.keyClick(root, Qt.Key.Key_Escape)
+            ctrl.imageSearchStateChanged.connect(step_image_search_results)
+            if not ctrl.searchByPreview("normal"):
+                app.exit(1)
+
+        QTimer.singleShot(300, capture_and_search)
+
+    def step_image_search_results() -> None:
+        if ctrl.imageSearchPending:
+            return
+        ctrl.imageSearchStateChanged.disconnect(step_image_search_results)
+        if not ctrl.imageSearchLabel:
+            print(ctrl.imageSearchMessage)
+            app.exit(1)
+            return
+
+        def capture() -> None:
+            total = ctrl.property("totalResults")
+            if not isinstance(total, int) or total < 2 or not ctrl.selectedImageSource:
+                print("  ERROR: Search by Image did not produce two matches and a preview")
+                app.exit(1)
+                return
+            _grab(root, "21_search_by_image_results")
+            app.quit()
+
+        _wait_for_preview(root, ctrl, capture, prev_source=image_search_reference_source)
 
     def step_demo_folders() -> None:
         switch_tab(_TAB_INDEXED_FOLDERS)
@@ -1044,16 +1111,55 @@ def _run_gui(
 
     if duplicates_only:
         QTimer.singleShot(120_000, lambda: duplicate_failure("GUI deadline exceeded"))
+    if image_search_only:
+        QTimer.singleShot(120_000, lambda: app.exit(1))
 
     # Kick off after a settle delay (QML init + window paint)
     QTimer.singleShot(800, step_0_lock)
 
     result = app.exec()
+    if image_search_only:
+        ctrl.close()
     if result:
         raise SystemExit(result)
 
 
 def main() -> None:
+    global DB_PATH, THUMB_CACHE
+    if "--image-search-only" in sys.argv:
+        from contextlib import closing
+
+        import torch
+        from exif_turbo.data.ai_vec1_repository import AiVec1Repository
+        from exif_turbo.indexing.ai_indexer_service import AiIndexerService
+        from exif_turbo.utils.vec1_extension import bundled_vec1_extension
+
+        if len(sys.argv) != 3 or not Path(sys.argv[2]).is_dir():
+            raise SystemExit("Usage: take_screenshots.py --image-search-only OPEN_CLIP_CACHE")
+        cache = Path(sys.argv[2]).resolve()
+        del sys.argv[1:]
+        torch.set_num_threads(4)
+        SCREENSHOTS_DIR.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(prefix="image-search-", dir=SCREENSHOTS_DIR) as temp:
+            folder = Path(temp)
+            DB_PATH = folder / "demo.db"
+            THUMB_CACHE = folder / "thumbs"
+            tagged_folder = folder / "sample"
+            tagged_folder.mkdir()
+            shutil.copy2(TAGGING_SAMPLE_SOURCE, tagged_folder / TAGGING_SAMPLE_SOURCE.name)
+            build_demo_db([tagged_folder], schweiz_only=True)
+            build_thumbs_and_previews()
+            with closing(ImageIndexRepository(DB_PATH, key="")) as metadata:
+                stamps = metadata.get_enabled_stamps()
+            with closing(AiVec1Repository(DB_PATH, "", bundled_vec1_extension())) as vectors:
+                vectors.load()
+                service = AiIndexerService(vectors, cache_dir=cache)
+                service._ensure_model_loaded(offline_only=True)
+                indexed, errors = service.build_index(list(stamps), stamps)
+                if indexed != len(stamps) or errors:
+                    raise RuntimeError("Could not build a complete demo AI index")
+            _run_gui(image_search_only=True)
+        return
     duplicates_only = "--duplicates-only" in sys.argv
     if duplicates_only:
         sys.argv.remove("--duplicates-only")

@@ -84,6 +84,8 @@ are distributed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/
 | `docs/screenshots/12_tagging_drawer.png` | `schweiz/Wildlife/014 Wild Red Deer Switzerland Photo by Giles Laurent.jpg` |
 | `docs/screenshots/13_copy_tags_and_descriptions.png` | `schweiz/Wildlife/014 Wild Red Deer Switzerland Photo by Giles Laurent.jpg` |
 | `docs/screenshots/14_set_action_menu.png` | `schweiz/Wildlife/014 Wild Red Deer Switzerland Photo by Giles Laurent.jpg` |
+| `docs/screenshots/20_search_by_image_input.png` | `schweiz/Wildlife/Birds/010a Wild Bearded Vulture in flight at Pfyn-Finges (Switzerland) Photo by Giles Laurent.jpg` |
+| `docs/screenshots/21_search_by_image_results.png` | `schweiz/Wildlife/Birds/010a Wild Bearded Vulture in flight at Pfyn-Finges (Switzerland) Photo by Giles Laurent.jpg`; `schweiz/Wildlife/Birds/011 Wild Bearded Vulture in flight at Pfyn-Finges (Switzerland) Photo by Giles Laurent.jpg` |
 | `docs/screenshots/08_gps_location_bar.png` | `gps/Xenakis_UPIC_system_computer_unit_2.jpg` (CC0) |
 
 `01_lock_screen.png`, `06_indexed_folders_basic.png`,

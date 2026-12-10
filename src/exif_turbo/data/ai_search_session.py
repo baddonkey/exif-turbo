@@ -8,7 +8,7 @@ from threading import RLock
 from ..utils.vec1_extension import bundled_vec1_extension
 from .ai_index_revision import AiIndexRevision
 from .ai_vec1_repository import AiVec1Repository
-from .ai_vector_backend import AiVectorBackend, AiVectorIndexError
+from .ai_vector_backend import AiVectorBackend, AiVectorIndexChangedError
 
 
 class AiSearchSession:
@@ -31,19 +31,23 @@ class AiSearchSession:
         return (stat.st_dev, stat.st_ino)
 
     @contextmanager
-    def repository(self, key: str) -> Generator[AiVectorBackend]:
+    def repository(self, key: str, *, read_only: bool = False) -> Generator[AiVectorBackend]:
         with self._lock:
             if self._closed:
                 raise RuntimeError("AI search session is closed")
             resolver = self._extension_resolver or bundled_vec1_extension
             candidate = AiVec1Repository(self._db_path, key, resolver())
-            candidate.load()
+            generation = self.disk_generation()
+            if read_only:
+                candidate.load(read_only=True)
+            else:
+                candidate.load()
             try:
-                revision = AiIndexRevision(self._db_path, key)
+                revision = AiIndexRevision(self._db_path, key, read_only=read_only)
                 state = revision.state()
                 yield candidate
-                if revision.state() != state:
-                    raise AiVectorIndexError("AI index changed during search; retry the search")
+                if self.disk_generation() != generation or revision.state() != state:
+                    raise AiVectorIndexChangedError("AI index changed during search; retry the search")
             finally:
                 candidate.close()
 

@@ -426,6 +426,64 @@ Note for macOS Intel users: AI features are unavailable on macOS Intel (x86_64)
 targets and are shown disabled in **Settings**. This is due to PyTorch support
 for Python 3.13+ on that platform.
 
+### Search by image
+
+Use a photo instead of a text description to find visually similar photos in
+your local AI index.
+
+1. On the **Search** tab, switch to **AI** and select the camera button
+   (**Search by image**). Choose one still image, drop it onto the popover or
+   query field, or paste an image or one local image file with **Ctrl+V**
+   (**Command+V** on macOS). Pasting plain text into the text field still edits it.
+2. To use the selected photo instead, choose **Use preview** in the popover
+   or **Find similar** next to **Copy** in Preview. **Find similar** switches
+   from EXIF or Hybrid search to AI without overwriting that mode's text.
+   In **Browse**, it uses the selected photo and opens the **Search** tab.
+3. The search starts immediately. Selecting a match only changes its preview
+   and metadata; the reference thumbnail stays fixed. Choose **Find similar**
+   again to search from that match. The indexed source itself is excluded when
+   known, but separate copies can appear.
+4. Press **Enter** in the query field or choose **Search** to repeat the search.
+   Change precision or filters to refine it. Choose **Cancel** during a search
+   to keep the previous query and results. The remove button restores your AI
+   text draft without running it. **Esc** closes the camera popover and returns
+   focus to the camera.
+
+![Search by image camera popover with file and preview actions](screenshots/20_search_by_image_input.png)
+
+*Photos: © [Giles Laurent](https://gileslaurent.com), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).*
+
+![An image reference and its ranked results in the Search tab](screenshots/21_search_by_image_results.png)
+
+*Photos: © [Giles Laurent](https://gileslaurent.com), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).*
+
+Search by image never imports or uploads your reference. It uses the local AI
+index and respects the active folder, set, date, and other search filters.
+If the AI index is empty, use **AI-Scan** in **Indexed Folders**. If it was
+built with an incompatible model, use **AI Full Scan** for the affected folders.
+If there are no matches, try **Broad** or widen the filters.
+
+**Image precision.** The cutoffs are separate from the ones for text. A
+similarity score measures closeness under the model; it is not a probability.
+These cutoffs were checked with the bundled sample photos using the
+multilingual OpenCLIP model, taking the best score across each candidate's
+full view and four corner views:
+
+| Precision | Minimum cosine similarity | Recompressed/resized copies | Tight crops | Other views of the bearded vulture |
+| --- | ---: | ---: | ---: | ---: |
+| Fine | 0.88 | 2/2 | 0/2 | 1/4 |
+| Normal (default) | 0.82 | 2/2 | 2/2 | 4/4 |
+| Broad | 0.75 | 2/2 | 2/2 | 4/4 |
+
+The references were Chillon Castle (fixture `001`) and a bearded vulture
+(`010a`). Copies were resized to 640 × 480 or cropped to the upper-left 70%
+of each axis, then saved as JPEG at quality 70. The other vulture views were
+`010c`, `010d`, `010e`, and `011`. Broad returned the similar-looking Gruyères
+castle (0.785), not another view of Chillon. Two golden eagle photographs
+scored 0.859–0.874 against the vulture, so both appeared at Normal but not Fine.
+The tested unrelated scenes scored at most 0.692 and did not appear. This
+small fixture is a calibration check, not a guarantee about different collections.
+
 ### Hybrid search
 
 Choose **Hybrid** to search metadata and image content together. For example,
