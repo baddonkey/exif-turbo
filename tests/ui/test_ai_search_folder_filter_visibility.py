@@ -542,3 +542,79 @@ def test_search_field_context_menu_pastes_text_and_image(
     assert pasted_text == "red deer"
     qtbot.waitUntil(lambda: controller.imageSearchLabel == "Pasted image" or controller.imageSearchMessage != "")
     controller.close()
+
+
+def _find_items(item: QQuickItem, object_name: str) -> list[QQuickItem]:
+    """Return descendants by objectName, including ListView delegates findChildren misses."""
+    found: list[QQuickItem] = []
+    for child in item.childItems():
+        if child.objectName() == object_name:
+            found.append(child)
+        found.extend(_find_items(child, object_name))
+    return found
+
+
+def test_browse_button_after_image_search_opens_target_folder(
+    qtbot: QtBot,
+    folder_demo_db: tuple[Path, Path, Path, Path],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # Arrange
+    extension_value = os.environ.get("EXIF_TURBO_VEC1_EXTENSION")
+    if not extension_value:
+        pytest.skip("EXIF_TURBO_VEC1_EXTENSION is not configured")
+    extension = Path(extension_value)
+    monkeypatch.setattr("exif_turbo.data.ai_search_session.bundled_vec1_extension", lambda: extension)
+    db_path, base, alpha_dir, beta_dir = folder_demo_db
+    search_model = SearchListModel(cache_dir=base / "thumbs")
+    controller = AppController(db_path, search_model, ExifListModel(), FolderListModel())
+    filter_proxy = CheckedFilterProxyModel()
+    filter_proxy.setSourceModel(search_model)
+    controller.set_filter_proxy(filter_proxy)
+    engine = QQmlApplicationEngine()
+    engine.addImageProvider("thumb", ThumbnailImageProvider())
+    for name, value in (
+        ("controller", controller), ("searchModel", search_model), ("filteredSearchModel", filter_proxy),
+        ("exifModel", ExifListModel()), ("folderListModel", FolderListModel()),
+        ("settingsModel", SettingsModel(base / "settings.json")),
+        ("thirdPartyLicensesHtml", ""), ("userManualUrl", ""),
+    ):
+        engine.rootContext().setContextProperty(name, value)
+    engine.load(QUrl.fromLocalFile(str(_QML_PATH)))
+    root = engine.rootObjects()[0]
+    assert isinstance(root, QQuickWindow)
+    with qtbot.waitSignal(controller.totalResultsChanged, timeout=5000):
+        controller.unlock("")
+    for folder in (alpha_dir, beta_dir):
+        with qtbot.waitSignal(controller.indexedFoldersChanged, timeout=5000):
+            controller.addIndexedFolder(QUrl.fromLocalFile(str(folder)).toString())
+    _wait_for_folder_idle(qtbot, controller)
+    images = sorted(alpha_dir.glob("*.jpg")) + sorted(beta_dir.glob("*.jpg"))
+    vectors = np.zeros((len(images), 512), dtype=np.float32)
+    vectors[:, 0] = 1
+    with closing(AiVec1Repository(db_path, "", extension)) as repository:
+        repository.load()
+        repository.add_images(vectors, [str(path) for path in images])
+        repository.save()
+    controller.setAiEnabled(True)
+    controller.setAiSearchMode(True)
+    root.setProperty("_aiSearchMode", True)
+    qtbot.waitExposed(root)
+    controller.selectResult(0)
+    assert controller.searchByPreview("normal", search_model.get_image_id(0))
+    qtbot.waitUntil(lambda: not controller.imageSearchPending and controller.totalResults > 0, timeout=5000)
+    qtbot.wait(_PAUSE_MS)
+    target_id = search_model.get_image_id(1)
+    target_folder = str(Path(search_model.get_path(1)).parent)
+    nav_areas = _find_items(root.contentItem(), "browseNavArea")
+    assert len(nav_areas) > 1
+
+    # Act
+    QMetaObject.invokeMethod(nav_areas[1], "navigateToBrowse")
+
+    # Assert
+    qtbot.waitUntil(lambda: root.property("_browseJumpLoading") is False, timeout=5000)
+    assert controller._folder_filter == target_folder
+    assert controller.totalResults > 0
+    assert search_model.get_image_id(controller._current_result_row) == target_id
+    controller.close()
