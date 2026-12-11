@@ -5398,3 +5398,48 @@ msgstr "Quasi identic (0,9999)"
 #: QML
 msgid "Nearly identical (0.999)"
 msgstr "Quasi identic (0,999)"
+
+msgid "Choose one readable image file."
+msgstr "Tscherna ina datoteca da maletg legibla."
+
+msgid "The original file isn't available. Connect its drive and try again."
+msgstr "La datoteca originala n'è betg disponibla. Collia ses disc ed emprova anc ina giada."
+
+msgid "Run AI-Scan in Indexed Folders to search by image."
+msgstr "Exequescha in scan IA en «Cartellas indexadas» per tschertgar tenor maletg."
+
+msgid "The AI index changed during the search. Try the search again."
+msgstr "L'index IA è sa midà durant la tschertga. Repeta la tschertga."
+
+msgid "The AI index is incompatible with the active model. Run AI Full Scan for the affected folders."
+msgstr "L'index IA n'è betg cumpatibel cun il model activ. Exequescha ina scannada IA cumplaina per las cartellas pertutgadas."
+
+msgid "The AI model is unavailable. Check AI search setup in Settings, then run AI-Scan."
+msgstr "Il model IA n'è betg disponibel. Controllescha la configuraziun da la tschertga IA en Parameters ed exequescha lura in scan IA."
+
+msgid "Search by image failed. Try the search again."
+msgstr "La tschertga tenor maletg n'è betg reussida. Repeta la tschertga."
+
+msgid "Pasted image"
+msgstr "Maletg encollà"
+
+msgid "Images ({formats})"
+msgstr "Maletgs ({formats})"
+
+msgid "Partial"
+msgstr "Parzial"
+
+msgid "Include partial matches"
+msgstr "Includer correspundenzas parzialas"
+
+msgid "Also find photos that match part of this image, e.g. a close-up of someone in a group shot"
+msgstr "Chatta er fotografias che correspundan ad ina part da quest maletg, p.ex. in maletg da datiers d'ina persuna d'ina fotografia da gruppa"
+
+msgid "Cut"
+msgstr "Tagliar"
+
+msgid "Paste"
+msgstr "Encollar"
+
+msgid "Paste image"
+msgstr "Encollar il maletg"

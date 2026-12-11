@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+from collections.abc import Callable
 from contextlib import closing
 from pathlib import Path
 from typing import ClassVar
@@ -9,6 +10,7 @@ import numpy as np
 import pytest
 from PIL import Image
 
+from exif_turbo.config import thumb_cache_dir
 from exif_turbo.data.ai_search_session import AiSearchSession
 from exif_turbo.data.ai_vec1_repository import AiVec1Repository
 from exif_turbo.data.image_index_repository import ImageIndexRepository
@@ -16,6 +18,8 @@ from exif_turbo.data.indexed_folder_repository import IndexedFolderRepository
 from exif_turbo.indexing.ai_indexer_service import AiIndexerService
 from exif_turbo.models.image_search_query import ImageSearchFile, ImageSearchPixels
 from exif_turbo.ui.workers.ai_search_worker import AiSearchWorker
+from exif_turbo.utils.preview_cache import preview_cache_name_from_stamp, preview_dir
+from exif_turbo.utils.thumb_cache import thumb_cache_name_from_stamp
 from tests.conftest import make_jpeg
 
 
@@ -252,6 +256,7 @@ def test_image_search_unreadable_reference_reports_input_error(
     # Arrange
     unreadable = tmp_path / "not-an-image.png"
     unreadable.write_text("This is not an image.", encoding="utf-8")
+    ImageIndexRepository(tmp_path / "search.db", key="").close()
     worker = AiSearchWorker(tmp_path / "search.db", "", ImageSearchFile(unreadable), 1)
     failed: list[str] = []
     worker.failed.connect(failed.append)
@@ -261,6 +266,273 @@ def test_image_search_unreadable_reference_reports_input_error(
 
     # Assert
     assert failed == ["Choose one readable image file."]
+
+
+def test_image_search_unreadable_reference_logs_underlying_cause(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture,
+) -> None:
+    # Arrange
+    unreadable = tmp_path / "not-an-image.png"
+    unreadable.write_text("This is not an image.", encoding="utf-8")
+    ImageIndexRepository(tmp_path / "search.db", key="").close()
+    worker = AiSearchWorker(tmp_path / "search.db", "", ImageSearchFile(unreadable), 1)
+
+    # Act
+    with caplog.at_level("WARNING", logger="exif_turbo.ui.workers.ai_search_worker"):
+        worker.run()
+
+    # Assert
+    assert "UnidentifiedImageError" in caplog.text
+
+
+def _unit_vectors(count: int) -> np.ndarray:
+    vectors = np.zeros((count, 512), dtype=np.float32)
+    vectors[:, 0] = 1.0
+    return vectors
+
+
+def _image_id(db_path: Path, path: Path) -> int:
+    with closing(ImageIndexRepository(db_path, key="")) as metadata:
+        return int(metadata.conn.execute("SELECT id FROM images WHERE path = ?", (str(path),)).fetchone()[0])
+
+
+def _corrupt_keeping_stamp(path: Path) -> None:
+    """Make *path* undecodable while its size and mtime still match the index."""
+    before = path.stat()
+    path.write_bytes(b"\0" * before.st_size)
+    os.utime(path, ns=(before.st_atime_ns, before.st_mtime_ns))
+
+
+def _run_image_search(
+    db_path: Path, query: ImageSearchFile, extension: Path,
+) -> tuple[AiSearchWorker, list[str], list[str]]:
+    session = AiSearchSession(db_path, extension_resolver=lambda: extension)
+    worker = AiSearchWorker(db_path, "", query, 1, session=session)
+    hits: list[str] = []
+    failed: list[str] = []
+    worker.results_ready.connect(lambda rows, _total, _facets, _serial: hits.extend(Path(r[1]).stem for r in rows))
+    worker.failed.connect(failed.append)
+    worker.run()
+    session.close()
+    return worker, hits, failed
+
+
+def test_image_search_mpo_reference_encodes_first_frame(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # Arrange
+    extension = _extension()
+    db_path = tmp_path / "search.db"
+    neighbor = make_jpeg(tmp_path / "neighbor.jpg")
+    _seed_image(db_path, neighbor, _seed_folder(db_path, tmp_path, enabled=True), "")
+    with closing(AiVec1Repository(db_path, "", extension)) as repository:
+        repository.load()
+        repository.add_images(_unit_vectors(1), [str(neighbor)])
+        repository.save()
+    reference = tmp_path / "iphone.jpeg"
+    Image.new("RGB", (40, 30), "red").save(
+        reference, "MPO", save_all=True, append_images=[Image.new("RGB", (8, 6), "blue")],
+    )
+    encoded_sizes: list[tuple[int, int]] = []
+
+    def encode(_self: AiIndexerService, image: Image.Image) -> np.ndarray:
+        encoded_sizes.append(image.size)
+        return _unit_vectors(1)[0]
+
+    monkeypatch.setattr(AiIndexerService, "encode_image", encode)
+
+    # Act
+    _worker, hits, failed = _run_image_search(db_path, ImageSearchFile(reference), extension)
+
+    # Assert
+    assert failed == []
+    assert hits == ["neighbor"]
+    assert encoded_sizes == [(40, 30)]
+
+
+@pytest.mark.parametrize("make_original_unusable", [_corrupt_keeping_stamp, Path.unlink], ids=["undecodable", "offline"])
+@pytest.mark.parametrize("dropped", [False, True], ids=["find-similar", "dropped-file"])
+def test_image_search_indexed_reference_with_stored_vector_skips_original(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, make_original_unusable: Callable[[Path], None], dropped: bool,
+) -> None:
+    # Arrange
+    extension = _extension()
+    db_path = tmp_path / "search.db"
+    folder_id = _seed_folder(db_path, tmp_path, enabled=True)
+    source = make_jpeg(tmp_path / "source.jpg")
+    neighbor = make_jpeg(tmp_path / "neighbor.jpg")
+    for path in (source, neighbor):
+        _seed_image(db_path, path, folder_id, "")
+    with closing(AiVec1Repository(db_path, "", extension)) as repository:
+        repository.load()
+        repository.add_images(_unit_vectors(2), [str(source), str(neighbor)])
+        repository.save()
+    stamp = source.stat()
+    thumbs = thumb_cache_dir(db_path)
+    thumbs.mkdir(parents=True)
+    Image.new("RGB", (16, 16), "green").save(
+        thumbs / thumb_cache_name_from_stamp(str(source), stamp.st_mtime, stamp.st_size),
+    )
+    make_original_unusable(source)
+
+    def encode(_self: AiIndexerService, _image: Image.Image) -> np.ndarray:
+        raise AssertionError("stored vector must be reused")
+
+    monkeypatch.setattr(AiIndexerService, "encode_image", encode)
+    query = ImageSearchFile(source) if dropped else ImageSearchFile(source, _image_id(db_path, source))
+
+    # Act
+    worker, hits, failed = _run_image_search(db_path, query, extension)
+
+    # Assert
+    assert failed == []
+    assert hits == ["neighbor"]
+    assert worker.encoded_image is not None and worker.encoded_image.thumbnail.startswith("data:image/png")
+
+
+def test_image_search_indexed_reference_without_vector_encodes_cached_preview(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # Arrange
+    extension = _extension()
+    db_path = tmp_path / "search.db"
+    folder_id = _seed_folder(db_path, tmp_path, enabled=True)
+    source = make_jpeg(tmp_path / "source.jpg")
+    neighbor = make_jpeg(tmp_path / "neighbor.jpg")
+    for path in (source, neighbor):
+        _seed_image(db_path, path, folder_id, "")
+    with closing(AiVec1Repository(db_path, "", extension)) as repository:
+        repository.load()
+        repository.add_images(_unit_vectors(1), [str(neighbor)])
+        repository.save()
+    stamp = source.stat()
+    previews = preview_dir(thumb_cache_dir(db_path))
+    previews.mkdir(parents=True)
+    Image.new("RGB", (30, 20), "green").save(
+        previews / preview_cache_name_from_stamp(str(source), stamp.st_mtime, stamp.st_size), "JPEG",
+    )
+    _corrupt_keeping_stamp(source)
+    encoded_sizes: list[tuple[int, int]] = []
+
+    def encode(_self: AiIndexerService, image: Image.Image) -> np.ndarray:
+        encoded_sizes.append(image.size)
+        return _unit_vectors(1)[0]
+
+    monkeypatch.setattr(AiIndexerService, "encode_image", encode)
+
+    # Act
+    _worker, hits, failed = _run_image_search(
+        db_path, ImageSearchFile(source, _image_id(db_path, source)), extension,
+    )
+
+    # Assert
+    assert failed == []
+    assert hits == ["neighbor"]
+    assert encoded_sizes == [(30, 20)]
+
+
+@pytest.mark.parametrize(("partial", "expected"), [(False, []), (True, ["closeup"])])
+def test_image_search_partial_matches_finds_full_views_matching_reference_crops(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, partial: bool, expected: list[str],
+) -> None:
+    # Arrange
+    extension = _extension()
+    db_path = tmp_path / "search.db"
+    folder_id = _seed_folder(db_path, tmp_path, enabled=True)
+    paths = {name: make_jpeg(tmp_path / f"{name}.jpg") for name in ("group", "closeup", "crop-only")}
+    for path in paths.values():
+        _seed_image(db_path, path, folder_id, "")
+    axes = np.eye(7, 512, dtype=np.float32)
+    group_views = ["full", "top_left", "top_right", "bottom_left", "bottom_right"]
+    with closing(AiVec1Repository(db_path, "", extension)) as repository:
+        repository.load()
+        repository.add_images(axes[:5], [str(paths["group"])] * 5, view_ids=group_views)
+        repository.add_images(axes[1:2], [str(paths["closeup"])])
+        repository.add_images(
+            axes[[5, 2]], [str(paths["crop-only"])] * 2, view_ids=["full", "top_left"],
+        )
+        repository.save()
+
+    def encode(_self: AiIndexerService, _image: Image.Image) -> np.ndarray:
+        raise AssertionError("stored views must be reused")
+
+    monkeypatch.setattr(AiIndexerService, "encode_image", encode)
+    session = AiSearchSession(db_path, extension_resolver=lambda: extension)
+    query = ImageSearchFile(paths["group"], _image_id(db_path, paths["group"]))
+    worker = AiSearchWorker(db_path, "", query, 1, session=session, partial_matches=partial)
+    hits: list[str] = []
+    failed: list[str] = []
+    worker.results_ready.connect(lambda rows, _total, _facets, _serial: hits.extend(Path(r[1]).stem for r in rows))
+    worker.failed.connect(failed.append)
+
+    # Act
+    worker.run()
+    session.close()
+
+    # Assert
+    assert failed == []
+    assert hits == expected
+
+
+def test_image_search_raw_reference_without_cache_renders_original(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # Arrange
+    extension = _extension()
+    db_path = tmp_path / "search.db"
+    neighbor = make_jpeg(tmp_path / "neighbor.jpg")
+    _seed_image(db_path, neighbor, _seed_folder(db_path, tmp_path, enabled=True), "")
+    with closing(AiVec1Repository(db_path, "", extension)) as repository:
+        repository.load()
+        repository.add_images(_unit_vectors(1), [str(neighbor)])
+        repository.save()
+    raw = tmp_path / "IMG_0001.CR2"
+    raw.write_bytes(b"not decodable by Pillow")
+    rendered: list[str] = []
+
+    def render(path: str, _edge: int) -> Image.Image:
+        rendered.append(path)
+        return Image.new("RGB", (36, 24), "green")
+
+    monkeypatch.setattr("exif_turbo.ui.workers.ai_search_worker.render_preview", render)
+    encoded_sizes: list[tuple[int, int]] = []
+
+    def encode(_self: AiIndexerService, image: Image.Image) -> np.ndarray:
+        encoded_sizes.append(image.size)
+        return _unit_vectors(1)[0]
+
+    monkeypatch.setattr(AiIndexerService, "encode_image", encode)
+
+    # Act
+    _worker, hits, failed = _run_image_search(db_path, ImageSearchFile(raw), extension)
+
+    # Assert
+    assert failed == []
+    assert hits == ["neighbor"]
+    assert rendered == [str(raw)]
+    assert encoded_sizes == [(36, 24)]
+
+
+def test_image_search_offline_original_without_cache_reports_unavailable(
+    tmp_path: Path,
+) -> None:
+    # Arrange
+    extension = _extension()
+    db_path = tmp_path / "search.db"
+    source = make_jpeg(tmp_path / "source.jpg")
+    _seed_image(db_path, source, _seed_folder(db_path, tmp_path, enabled=True), "")
+    with closing(AiVec1Repository(db_path, "", extension)) as repository:
+        repository.load()
+        repository.add_images(_unit_vectors(1), [str(source)])
+        repository.save()
+    image_id = _image_id(db_path, source)
+    source.unlink()
+
+    # Act
+    _worker, _hits, failed = _run_image_search(db_path, ImageSearchFile(source, image_id), extension)
+
+    # Assert
+    assert failed == ["The original file isn't available. Connect its drive and try again."]
 
 
 @pytest.mark.parametrize(

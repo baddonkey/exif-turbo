@@ -580,6 +580,28 @@ def test_unlock_existing_database_leaves_obsolete_ai_artifacts_untouched(
     controller.close()
 
 
+@pytest.mark.parametrize("name", ["IMG_0001.CR2", "clip.MOV"])
+def test_preview_image_search_query_raw_and_video_are_searchable(
+    qtbot: QtBot, tmp_path: Path, name: str,
+) -> None:
+    # Arrange
+    controller = AppController(tmp_path / "index.db", SearchListModel(cache_dir=tmp_path / "thumbs"),
+                               ExifListModel(), FolderListModel())
+    controller._do_unlock(_TEST_PASSWORD)
+    raw = tmp_path / name
+    assert controller._repo is not None
+    controller._repo.upsert_image(str(raw), raw.name, 1.0, 10, {}, "")
+    controller._repo.commit()
+    image_id = controller._repo.conn.execute("SELECT id FROM images").fetchone()[0]
+
+    # Act
+    query = controller._preview_image_search_query(image_id)
+    controller.close()
+
+    # Assert
+    assert query is not None and query.path == raw
+
+
 def test_close_unlocked_controller_releases_password(qtbot: QtBot, tmp_path: Path) -> None:
     # Arrange
     controller = AppController(tmp_path / "index.db", SearchListModel(cache_dir=tmp_path / "thumbs"),

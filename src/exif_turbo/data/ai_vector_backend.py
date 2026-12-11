@@ -114,4 +114,5 @@ class AiVectorBackend(Protocol):
         top_k: int | None = 800,
         threshold: float = 0.20,
         stable_image_order: bool = False,
+        view_key: str | None = None,
     ) -> List[tuple[str, float]]: ...

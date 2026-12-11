@@ -229,6 +229,65 @@ Rectangle {
                     if (searchToolbar.imageSearchAvailable && event.matches(StandardKey.Paste))
                         event.accepted = searchToolbar.imageSearchController.pasteSearchImage()
                 }
+                TapHandler {
+                    acceptedButtons: Qt.RightButton
+                    onTapped: searchFieldMenu.openFor(searchField)
+                }
+            }
+
+            Menu {
+                id: searchFieldMenu
+                objectName: "searchFieldMenu"
+                property bool imagePasteAvailable: false
+                readonly property bool textMode: searchField.visible
+
+                function openFor(item) {
+                    imagePasteAvailable = searchToolbar.imageSearchAvailable
+                        && searchToolbar.imageSearchController.canPasteSearchImage()
+                    item.forceActiveFocus()
+                    popup()
+                }
+
+                MenuItem {
+                    text: qsTr("Cut")
+                    visible: searchFieldMenu.textMode
+                    height: visible ? implicitHeight : 0
+                    enabled: searchField.selectedText.length > 0
+                    onTriggered: searchField.cut()
+                }
+                MenuItem {
+                    text: qsTr("Copy")
+                    visible: searchFieldMenu.textMode
+                    height: visible ? implicitHeight : 0
+                    enabled: searchField.selectedText.length > 0
+                    onTriggered: searchField.copy()
+                }
+                MenuItem {
+                    objectName: "searchFieldPasteItem"
+                    text: searchFieldMenu.imagePasteAvailable ? qsTr("Paste image") : qsTr("Paste")
+                    enabled: searchFieldMenu.imagePasteAvailable || (searchFieldMenu.textMode && searchField.canPaste)
+                    onTriggered: {
+                        if (!searchFieldMenu.imagePasteAvailable
+                                || !searchToolbar.imageSearchController.pasteSearchImage())
+                            searchField.paste()
+                    }
+                }
+                MenuItem {
+                    text: qsTr("Select All")
+                    visible: searchFieldMenu.textMode
+                    height: visible ? implicitHeight : 0
+                    enabled: searchField.text.length > 0
+                    onTriggered: searchField.selectAll()
+                }
+                MenuItem {
+                    text: qsTr("Remove image reference")
+                    visible: !searchFieldMenu.textMode
+                    height: visible ? implicitHeight : 0
+                    onTriggered: {
+                        searchToolbar.imageSearchController.removeImageSearch()
+                        searchToolbar.focusQuery()
+                    }
+                }
             }
 
             RowLayout {
@@ -242,6 +301,10 @@ Rectangle {
                 Keys.onPressed: (event) => {
                     if (event.matches(StandardKey.Paste))
                         event.accepted = searchToolbar.imageSearchController.pasteSearchImage()
+                }
+                TapHandler {
+                    acceptedButtons: Qt.RightButton
+                    onTapped: searchFieldMenu.openFor(imageChip)
                 }
                 spacing: 5
                 Image {
@@ -257,6 +320,23 @@ Rectangle {
                     text: searchToolbar.imageLabel
                     elide: Text.ElideRight
                     font.pixelSize: 13
+                }
+                ToolButton {
+                    objectName: "partialMatchesButton"
+                    Layout.preferredHeight: 26
+                    checkable: true
+                    checked: parent.visible && searchToolbar.imageSearchController.imageSearchPartialMatches
+                    text: qsTr("Partial")
+                    font.pixelSize: 11
+                    font.bold: checked
+                    highlighted: checked
+                    topPadding: 0; bottomPadding: 0
+                    leftPadding: 6; rightPadding: 6
+                    Accessible.name: qsTr("Include partial matches")
+                    ToolTip.text: qsTr("Also find photos that match part of this image, e.g. a close-up of someone in a group shot")
+                    ToolTip.visible: hovered
+                    ToolTip.delay: 600
+                    onToggled: searchToolbar.imageSearchController.setImageSearchPartialMatches(checked)
                 }
             }
 

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import base64
 import html as html_lib
 import io
 import json
@@ -54,7 +55,7 @@ from ...indexing.ai_indexer_service import (
     CLIP_PRETRAINED,
     CLIP_VECTOR_DIMENSION,
 )
-from ...indexing.image_utils import RAW_EXTENSIONS, VIDEO_EXTENSIONS
+from ...indexing.image_utils import needs_rendered_decode
 from ...models.indexed_folder import IndexedFolder
 from ...models.hybrid_search_state import HybridSearchState
 from ...models.derivative_export_flavour import DerivativeExportFlavour
@@ -122,6 +123,18 @@ def _pyinstaller_clean_env() -> dict[str, str]:
     else:
         env.pop("LD_LIBRARY_PATH", None)
     return env
+
+
+
+def _qimage_thumbnail(image: QImage) -> str:
+    """Return a small PNG data URL for *image*, shown while its search runs."""
+    small = image.scaled(
+        64, 64, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation,
+    ).convertToFormat(QImage.Format.Format_RGBA8888)
+    pixels = Image.frombytes("RGBA", (small.width(), small.height()), bytes(small.constBits()))
+    buf = io.BytesIO()
+    pixels.save(buf, format="PNG")
+    return "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode("ascii")
 
 
 class AppController(QObject):
@@ -363,6 +376,7 @@ class AppController(QObject):
         self._image_search_message = ""
         self._image_search_action = ""
         self._image_search_precision = "normal"
+        self._image_search_partial = False
         self._image_search_generation: tuple[tuple[int, int] | None, tuple[str, int]] | None = None
         self._pending_image_search_generation: tuple[tuple[int, int] | None, tuple[str, int]] | None = None
         self._image_search_timer = QTimer(self)
@@ -4703,13 +4717,20 @@ class AppController(QObject):
 
     @Property(str, notify=imageSearchStateChanged)
     def imageSearchLabel(self) -> str:
-        query = self._image_search_query
+        # A pending reference is shown right away so the user sees what is being searched.
+        worker = self._ai_search_worker
+        query = worker.image_query if worker is not None and worker.image_query is not None else None
+        if query is None:
+            query = self._image_search_query
         if query is None:
             return ""
         return query.path.name if isinstance(query, ImageSearchFile) else _("Pasted image")
 
     @Property(str, notify=imageSearchStateChanged)
     def imageSearchThumbnail(self) -> str:
+        worker = self._ai_search_worker
+        if worker is not None and worker.image_query is not None:
+            return worker.pending_thumbnail
         return self._image_search_encoded.thumbnail if self._image_search_encoded is not None else ""
 
     @Property(str, notify=imageSearchStateChanged)
@@ -4736,8 +4757,7 @@ class AppController(QObject):
         if not path or not image_id or self._is_locked:
             return None
         file = Path(path)
-        suffix = file.suffix.lower()
-        if suffix in VIDEO_EXTENSIONS or suffix not in Image.registered_extensions():
+        if not needs_rendered_decode(file) and file.suffix.lower() not in Image.registered_extensions():
             return None
         return ImageSearchFile(file, image_id)
 
@@ -4761,6 +4781,14 @@ class AppController(QObject):
         return False
 
     @Slot(result=bool)
+    def canPasteSearchImage(self) -> bool:
+        """Return whether the clipboard holds something Paste would use as an image reference."""
+        if not self._is_ai_search_mode or not self._ai_enabled:
+            return False
+        mime = QGuiApplication.clipboard().mimeData()
+        return mime is not None and (mime.hasImage() or mime.hasUrls())
+
+    @Slot(result=bool)
     def pasteSearchImage(self) -> bool:
         if not self._is_ai_search_mode or not self._ai_enabled:
             return False
@@ -4775,7 +4803,9 @@ class AppController(QObject):
                 return True
             rgba = image.convertToFormat(QImage.Format.Format_RGBA8888)
             query = ImageSearchPixels((rgba.width(), rgba.height()), bytes(rgba.constBits()))
-            self._start_ai_search_worker(query, self._image_search_precision)
+            self._start_ai_search_worker(
+                query, self._image_search_precision, thumbnail=_qimage_thumbnail(image),
+            )
             return True
         if mime.hasUrls():
             self.searchByImageUrls(mime.urls())
@@ -4798,6 +4828,18 @@ class AppController(QObject):
     def setImageSearchPrecision(self, precision: str) -> None:
         self._image_search_precision = precision
         self._rerun_image_search(precision)
+
+    @Property(bool, notify=imageSearchStateChanged)
+    def imageSearchPartialMatches(self) -> bool:
+        return self._image_search_partial
+
+    @Slot(bool)
+    def setImageSearchPartialMatches(self, enabled: bool) -> None:
+        if enabled == self._image_search_partial:
+            return
+        self._image_search_partial = enabled
+        self.imageSearchStateChanged.emit()
+        self._rerun_image_search()
 
     def _report_invalid_image_search(self) -> None:
         self.cancelImageSearch()
@@ -4884,7 +4926,9 @@ class AppController(QObject):
         self._image_search_action = worker.image_error_action
         self.imageSearchStateChanged.emit()
 
-    def _start_ai_search_worker(self, query: str | ImageSearchQuery, precision: str) -> None:
+    def _start_ai_search_worker(
+        self, query: str | ImageSearchQuery, precision: str, *, thumbnail: str = "",
+    ) -> None:
         """Internal helper: create and start an AiSearchWorker."""
         if self._db_path is None or self._is_locked or self._app_closing:
             return
@@ -4912,8 +4956,12 @@ class AppController(QObject):
             date_to=self._date_to,
             image_set_id=self._search_image_set_id,
             marked_only=image_search and self._checked_only_filter_active,
+            partial_matches=image_search and self._image_search_partial,
             encoded_image=self._image_search_encoded if query is self._image_search_query else None,
         )
+        if image_search:
+            committed = self._image_search_encoded if query is self._image_search_query else None
+            worker.pending_thumbnail = thumbnail or (committed.thumbnail if committed is not None else "")
         worker.results_ready.connect(self._on_search_finished)
         worker.failed.connect(self._on_image_search_failed if image_search else self._on_search_failed)
         worker.finished.connect(self._on_search_worker_done)

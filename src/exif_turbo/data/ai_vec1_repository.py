@@ -1038,6 +1038,7 @@ class AiVec1Repository:
         top_k: int | None = 800,
         threshold: float = 0.20,
         stable_image_order: bool = False,
+        view_key: str | None = None,
     ) -> list[tuple[str, float]]:
         if not allowed_paths:
             return []
@@ -1047,6 +1048,7 @@ class AiVec1Repository:
             top_k=top_k,
             threshold=threshold,
             stable_image_order=stable_image_order,
+            view_key=view_key,
         )
 
     def search_approximate(
@@ -1104,6 +1106,7 @@ class AiVec1Repository:
         top_k: int | None,
         threshold: float,
         stable_image_order: bool = False,
+        view_key: str | None = None,
     ) -> list[tuple[str, float]]:
         if top_k is not None and top_k <= 0:
             raise ValueError("top_k must be positive or None")
@@ -1142,12 +1145,14 @@ class AiVec1Repository:
                     """
 
             tie_break = "image_id" if stable_image_order else "path"
+            view_filter = "WHERE image_embedding_map.view_key = ?" if view_key is not None else ""
             query_sql = f"""
                 WITH image_scores AS (
                     SELECT images.id AS image_id, images.path,
                            MIN(vec1_cos_distance(image_vectors.embedding, ?))
                                AS distance
                     {source}
+                    {view_filter}
                     GROUP BY images.id, images.path
                 )
                 SELECT path, 1.0 - distance AS score
@@ -1157,6 +1162,7 @@ class AiVec1Repository:
             """
             parameters: tuple[object, ...] = (
                 query.tobytes(),
+                *((view_key,) if view_key is not None else ()),
                 1.0 - threshold,
             )
             if top_k is not None:

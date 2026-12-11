@@ -9,7 +9,7 @@ from unittest.mock import patch
 import numpy as np
 import pytest
 from PIL import Image
-from PySide6.QtCore import QCoreApplication, QMetaObject, QMimeData, QObject, QPoint, QPointF, Qt, QUrl
+from PySide6.QtCore import QCoreApplication, QMetaObject, QMimeData, QObject, QPoint, QPointF, QSize, Qt, QUrl
 from PySide6.QtGui import QDragEnterEvent, QDropEvent, QGuiApplication, QImage
 from PySide6.QtQml import QQmlApplicationEngine
 from PySide6.QtQuick import QQuickItem, QQuickWindow
@@ -182,7 +182,8 @@ def test_image_search_replacement_and_escape_preserve_committed_query(
         QTest.keyClick(root, Qt.Key.Key_V, Qt.KeyboardModifier.ControlModifier)
         assert field.property("text") == "prior AI draft"
         assert controller.searchByImageUrls([QUrl.fromLocalFile(str(first))])
-        qtbot.waitUntil(lambda: controller.imageSearchLabel == first.name)
+        assert controller.imageSearchLabel == first.name
+        qtbot.waitUntil(lambda: not controller.imageSearchPending)
         assert controller.totalResults == 0
         assert "No similar photos found." in controller.imageSearchMessage
         assert not controller.searchByImageUrls([QUrl("https://example.invalid/photo.jpg")])
@@ -218,15 +219,18 @@ def test_image_search_replacement_and_escape_preserve_committed_query(
         if theme == "light":
             controller.cancelImageSearch()
             assert not controller.imageSearchPending
-        assert controller.imageSearchLabel == first.name
+        assert controller.imageSearchLabel == (first.name if theme == "light" else red.name)
         camera.forceActiveFocus()
         QTest.keyClick(root, Qt.Key.Key_Space)
         qtbot.waitUntil(lambda: popup.property("opened") is True)
         QGuiApplication.clipboard().setImage(QImage(str(blue)))
         QTest.keyClick(root, Qt.Key.Key_V, Qt.KeyboardModifier.ControlModifier)
         qtbot.waitUntil(lambda: controller.imageSearchPending and not popup.property("opened"))
+        assert controller.imageSearchLabel == "Pasted image"
+        assert controller.imageSearchThumbnail.startswith("data:image/png;base64,")
         release.set()
-        qtbot.waitUntil(lambda: controller.imageSearchLabel == "Pasted image", timeout=5000)
+        qtbot.waitUntil(lambda: not controller.imageSearchPending, timeout=5000)
+        assert controller.imageSearchLabel == "Pasted image"
         assert controller.totalResults == 1 and search_model.get_path(0) == str(second)
         if theme == "light":
             visible_counts: list[int] = []
@@ -487,3 +491,130 @@ def test_clear_search_button_in_ai_mode_triggers_empty_ai_search(
     controller.close()
     engine.deleteLater()
     qtbot.wait(200)
+
+def test_search_field_context_menu_pastes_text_and_image(
+    qtbot: QtBot,
+    folder_demo_db: tuple[Path, Path, Path, Path],
+) -> None:
+    # Arrange
+    db_path, base, _alpha_dir, _beta_dir = folder_demo_db
+    search_model = SearchListModel(cache_dir=base / "thumbs")
+    controller = AppController(db_path, search_model, ExifListModel(), FolderListModel())
+    engine = QQmlApplicationEngine()
+    engine.addImageProvider("preview", PreviewImageProvider())
+    engine.addImageProvider("raw", RawImageProvider())
+    for name, value in (
+        ("controller", controller), ("searchModel", search_model), ("exifModel", ExifListModel()),
+        ("folderListModel", FolderListModel()), ("settingsModel", SettingsModel(base / "settings.json")),
+        ("thirdPartyLicensesHtml", ""), ("userManualUrl", ""),
+    ):
+        engine.rootContext().setContextProperty(name, value)
+    engine.load(QUrl.fromLocalFile(str(_QML_PATH)))
+    qtbot.waitUntil(lambda: bool(engine.rootObjects()), timeout=5000)
+    root = engine.rootObjects()[0]
+    with qtbot.waitSignal(controller.totalResultsChanged, timeout=3000):
+        controller.unlock("")
+    field = root.findChild(QQuickItem, "searchField")
+    menu = root.findChild(QObject, "searchFieldMenu")
+    paste = root.findChild(QObject, "searchFieldPasteItem")
+    assert field is not None and menu is not None and paste is not None
+    controller.setAiEnabled(True)
+    controller.setAiSearchMode(True)
+    root.setProperty("_aiSearchMode", True)
+    qtbot.waitExposed(root)
+    qtbot.wait(_PAUSE_MS)
+
+    def choose_paste() -> None:
+        QTest.mouseClick(root, Qt.MouseButton.RightButton, pos=field.mapToScene(QPointF(5, 5)).toPoint())
+        qtbot.waitUntil(lambda: menu.property("opened") is True)
+        QMetaObject.invokeMethod(paste, "triggered")
+        menu.close()
+        qtbot.waitUntil(lambda: menu.property("visible") is False)
+
+    # Act
+    QGuiApplication.clipboard().setText("red deer")
+    choose_paste()
+    pasted_text = field.property("text")
+    QGuiApplication.clipboard().setImage(QImage(QSize(8, 8), QImage.Format.Format_RGB32))
+    choose_paste()
+
+    # Assert
+    assert pasted_text == "red deer"
+    qtbot.waitUntil(lambda: controller.imageSearchLabel == "Pasted image" or controller.imageSearchMessage != "")
+    controller.close()
+
+
+def _find_items(item: QQuickItem, object_name: str) -> list[QQuickItem]:
+    """Return descendants by objectName, including ListView delegates findChildren misses."""
+    found: list[QQuickItem] = []
+    for child in item.childItems():
+        if child.objectName() == object_name:
+            found.append(child)
+        found.extend(_find_items(child, object_name))
+    return found
+
+
+def test_browse_button_after_image_search_opens_target_folder(
+    qtbot: QtBot,
+    folder_demo_db: tuple[Path, Path, Path, Path],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # Arrange
+    extension_value = os.environ.get("EXIF_TURBO_VEC1_EXTENSION")
+    if not extension_value:
+        pytest.skip("EXIF_TURBO_VEC1_EXTENSION is not configured")
+    extension = Path(extension_value)
+    monkeypatch.setattr("exif_turbo.data.ai_search_session.bundled_vec1_extension", lambda: extension)
+    db_path, base, alpha_dir, beta_dir = folder_demo_db
+    search_model = SearchListModel(cache_dir=base / "thumbs")
+    controller = AppController(db_path, search_model, ExifListModel(), FolderListModel())
+    filter_proxy = CheckedFilterProxyModel()
+    filter_proxy.setSourceModel(search_model)
+    controller.set_filter_proxy(filter_proxy)
+    engine = QQmlApplicationEngine()
+    engine.addImageProvider("thumb", ThumbnailImageProvider())
+    for name, value in (
+        ("controller", controller), ("searchModel", search_model), ("filteredSearchModel", filter_proxy),
+        ("exifModel", ExifListModel()), ("folderListModel", FolderListModel()),
+        ("settingsModel", SettingsModel(base / "settings.json")),
+        ("thirdPartyLicensesHtml", ""), ("userManualUrl", ""),
+    ):
+        engine.rootContext().setContextProperty(name, value)
+    engine.load(QUrl.fromLocalFile(str(_QML_PATH)))
+    root = engine.rootObjects()[0]
+    assert isinstance(root, QQuickWindow)
+    with qtbot.waitSignal(controller.totalResultsChanged, timeout=5000):
+        controller.unlock("")
+    for folder in (alpha_dir, beta_dir):
+        with qtbot.waitSignal(controller.indexedFoldersChanged, timeout=5000):
+            controller.addIndexedFolder(QUrl.fromLocalFile(str(folder)).toString())
+    _wait_for_folder_idle(qtbot, controller)
+    images = sorted(alpha_dir.glob("*.jpg")) + sorted(beta_dir.glob("*.jpg"))
+    vectors = np.zeros((len(images), 512), dtype=np.float32)
+    vectors[:, 0] = 1
+    with closing(AiVec1Repository(db_path, "", extension)) as repository:
+        repository.load()
+        repository.add_images(vectors, [str(path) for path in images])
+        repository.save()
+    controller.setAiEnabled(True)
+    controller.setAiSearchMode(True)
+    root.setProperty("_aiSearchMode", True)
+    qtbot.waitExposed(root)
+    controller.selectResult(0)
+    assert controller.searchByPreview("normal", search_model.get_image_id(0))
+    qtbot.waitUntil(lambda: not controller.imageSearchPending and controller.totalResults > 0, timeout=5000)
+    qtbot.wait(_PAUSE_MS)
+    target_id = search_model.get_image_id(1)
+    target_folder = str(Path(search_model.get_path(1)).parent)
+    nav_areas = _find_items(root.contentItem(), "browseNavArea")
+    assert len(nav_areas) > 1
+
+    # Act
+    QMetaObject.invokeMethod(nav_areas[1], "navigateToBrowse")
+
+    # Assert
+    qtbot.waitUntil(lambda: root.property("_browseJumpLoading") is False, timeout=5000)
+    assert controller._folder_filter == target_folder
+    assert controller.totalResults > 0
+    assert search_model.get_image_id(controller._current_result_row) == target_id
+    controller.close()

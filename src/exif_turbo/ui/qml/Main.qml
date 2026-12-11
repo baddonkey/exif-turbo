@@ -653,6 +653,19 @@ ApplicationWindow {
         })
     }
 
+    // Runs on the window, not the result card: switching tabs can reset the
+    // result model (e.g. leaving an image search), which destroys the card
+    // and would abort a script still running in its context.
+    function _browseToResult(row, targetId, folder) {
+        // Select this card BEFORE switching tabs so enterBrowseTab snapshots
+        // the row of this image (not the previously selected card) for
+        // restoration on return.
+        controller.selectResult(row)
+        root._pendingBrowseTargetId = targetId
+        mainTabBar.currentIndex = root.browseTab
+        controller.browseFolder(folder, targetId)
+    }
+
     function _applyPendingBrowseJump() {
         if (mainTabBar.currentIndex !== root.browseTab || root._pendingBrowseTargetId === -1)
             return
@@ -2382,15 +2395,8 @@ ApplicationWindow {
                                     hoverEnabled:  true
                                     cursorShape:   Qt.PointingHandCursor
                                     function navigateToBrowse() {
-                                        var targetId = model.imageId
-                                        var folder = model.path.replace(/[/\\][^/\\]*$/, "")
-                                        // Select this card BEFORE switching tabs so enterBrowseTab
-                                        // snapshots the row of this image (not the previously
-                                        // selected card) for restoration on return.
-                                        controller.selectResult(index)
-                                        root._pendingBrowseTargetId = targetId
-                                        mainTabBar.currentIndex = root.browseTab
-                                        controller.browseFolder(folder, targetId)
+                                        root._browseToResult(index, model.imageId,
+                                                             model.path.replace(/[/\\][^/\\]*$/, ""))
                                     }
                                     onClicked: navigateToBrowse()
                                 }

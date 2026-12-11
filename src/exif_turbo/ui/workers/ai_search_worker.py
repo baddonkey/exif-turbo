@@ -11,6 +11,7 @@ import numpy as np
 from PIL import Image
 from PySide6.QtCore import QThread, Signal
 
+from ...config import thumb_cache_dir
 from ...data.ai_search_session import AiSearchSession
 from ...data.ai_vector_backend import (
     AiVectorBackend,
@@ -20,18 +21,27 @@ from ...data.ai_vector_backend import (
 )
 from ...data.image_index_repository import ImageIndexRepository
 from ...i18n import _
-from ...indexing.ai_indexer_service import AiIndexerService
+from ...indexing.ai_indexer_service import RENDERED_SOURCE_EDGE, AiIndexerService
+from ...indexing.image_utils import needs_rendered_decode
 from ...models.image_search_query import (
     EncodedImageSearch,
     ImageSearchFile,
     ImageSearchQuery,
 )
+from ...utils.preview_cache import CachedPreviewReader
+from ...utils.preview_render import render_preview
 
 _log = logging.getLogger(__name__)
+
+_CROP_VIEWS = ("top_left", "top_right", "bottom_left", "bottom_right")
 
 
 class ImageSearchInputError(ValueError):
     """The submitted reference does not contain a readable still image."""
+
+
+class ImageSearchOriginalUnavailableError(ImageSearchInputError):
+    """The reference's original file is missing, e.g. its drive is not connected."""
 
 
 class ImageSearchModelError(RuntimeError):
@@ -90,6 +100,7 @@ class AiSearchWorker(QThread):
         session: AiSearchSession | None = None,
         encoded_image: EncodedImageSearch | None = None,
         marked_only: bool = False,
+        partial_matches: bool = False,
     ) -> None:
         super().__init__()
         self._db_path = db_path
@@ -98,10 +109,13 @@ class AiSearchWorker(QThread):
         self._query_text = query_text if isinstance(query_text, str) else ""
         self.encoded_image = encoded_image
         self.image_error_action = ""
+        # Reference thumbnail shown while the search runs (set by the controller).
+        self.pending_thumbnail = ""
         self._serial = serial
         thresholds = self._IMAGE_THRESHOLD if self.image_query is not None else self._PRECISION_THRESHOLD
         self._threshold = thresholds.get(precision, thresholds["normal"])
         self._marked_only = marked_only
+        self._partial_matches = partial_matches
         self._path_filter = path_filter
         self._ext_filter = ext_filter
         self._date_from = date_from
@@ -119,18 +133,30 @@ class AiSearchWorker(QThread):
         self.setStackSize(64 * 1024 * 1024)
 
     def run(self) -> None:
+        image_repo: ImageIndexRepository | None = None
         try:
             if self.isInterruptionRequested():
                 return
+            image_repo = ImageIndexRepository(
+                self._db_path, key=self._key, read_only=self.image_query is not None,
+            )
             if self.image_query is not None:
-                image = self._decode_reference(self.image_query) if self.encoded_image is None else None
+                image_repo.conn.execute("BEGIN")
+                source_row = self._source_row(image_repo)
+                # Indexed references resolve from the stored vector or cached
+                # previews inside the lease; only others are decoded up front.
+                image = (
+                    self._decode_reference(self.image_query)
+                    if self.encoded_image is None and source_row is None
+                    else None
+                )
                 with self._session.repository(self._key, read_only=True) as vector_repo:
                     if self.isInterruptionRequested():
                         return
-                    rows = self._search(vector_repo, image)
+                    rows = self._search(vector_repo, image_repo, image, source_row)
             else:
                 with self._session.repository(self._key) as vector_repo:
-                    rows = self._search(vector_repo)
+                    rows = self._search(vector_repo, image_repo)
             if not self.isInterruptionRequested():
                 self.results_ready.emit(rows, len(rows), [], self._serial)
         except Exception as exc:  # noqa: BLE001
@@ -140,11 +166,24 @@ class AiSearchWorker(QThread):
                 else:
                     self.failed.emit(self._image_error(exc))
         finally:
+            if image_repo is not None:
+                image_repo.close()
             if self._owns_session:
                 self._session.close()
             self._key = ""
 
+    def _source_row(self, image_repo: ImageIndexRepository) -> tuple[str, int, float] | None:
+        query = self.image_query
+        if not isinstance(query, ImageSearchFile):
+            return None
+        return image_repo.get_image_search_source(query.path, image_id=query.image_id)
+
     def _image_error(self, error: Exception) -> str:
+        if isinstance(error, ImageSearchInputError):
+            cause = error.__cause__ or error
+            _log.warning("Image search reference unusable (%s): %s", type(cause).__name__, cause)
+        if isinstance(error, ImageSearchOriginalUnavailableError):
+            return _("The original file isn't available. Connect its drive and try again.")
         if isinstance(error, ImageSearchInputError):
             return _("Choose one readable image file.")
         if isinstance(error, AiVectorIndexMissingError):
@@ -169,18 +208,52 @@ class AiSearchWorker(QThread):
             if isinstance(query, ImageSearchFile):
                 before = query.path.stat()
                 if not stat.S_ISREG(before.st_mode):
-                    raise ImageSearchInputError
-                with Image.open(query.path) as original:
-                    if getattr(original, "is_animated", False):
-                        raise ImageSearchInputError
-                    image = AiIndexerService.oriented_rgb(original)
+                    raise ImageSearchInputError("not a regular file")
+                if needs_rendered_decode(query.path):
+                    # Pillow cannot read RAW/video; render like the preview cache does.
+                    image = render_preview(str(query.path), RENDERED_SOURCE_EDGE).convert("RGB")
+                else:
+                    with Image.open(query.path) as original:
+                        # MPO is a still JPEG with extra embedded frames (e.g. iPhone
+                        # depth/gain maps); its first frame is the photo itself.
+                        if getattr(original, "is_animated", False) and original.format != "MPO":
+                            raise ImageSearchInputError("animated image")
+                        image = AiIndexerService.oriented_rgb(original)
                 after = query.path.stat()
                 if (after.st_mtime_ns, after.st_size) != (before.st_mtime_ns, before.st_size):
-                    raise ImageSearchInputError
+                    raise ImageSearchInputError("file changed while reading")
                 return image, (after.st_size, after.st_mtime)
             return Image.frombytes("RGBA", query.size, query.rgba).convert("RGB"), None
-        except (OSError, ValueError, Image.DecompressionBombError) as exc:
+        except ImageSearchInputError:
+            raise
+        except FileNotFoundError as exc:
+            raise ImageSearchOriginalUnavailableError from exc
+        except (OSError, ValueError, RuntimeError, Image.DecompressionBombError) as exc:
             raise ImageSearchInputError from exc
+
+    @staticmethod
+    def _index_still_valid(query: ImageSearchQuery, source_row: tuple[str, int, float]) -> bool:
+        """Return whether indexed data may stand in for the original, without reading it.
+
+        True when the original still matches its stored stamp, or when it is
+        unreachable (e.g. an unmounted drive) so the index is the best copy.
+        """
+        if not isinstance(query, ImageSearchFile):
+            return False
+        try:
+            current = query.path.stat()
+        except OSError:
+            return True
+        return stat.S_ISREG(current.st_mode) and (current.st_size, current.st_mtime) == source_row[1:]
+
+    def _cached_reference(
+        self, source_row: tuple[str, int, float], *, thumbnail_suffices: bool,
+    ) -> Image.Image | None:
+        """Load the cached thumbnail or preview AI-Scan would use, if present."""
+        path, size, mtime = source_row
+        reader = CachedPreviewReader(thumb_cache_dir(self._db_path), self._key)
+        image = reader.load_thumb(path, mtime, size) if thumbnail_suffices else None
+        return image if image is not None else reader.load(path, mtime, size)
 
     def _encode_reference(
         self,
@@ -190,114 +263,145 @@ class AiSearchWorker(QThread):
         vector_repo: AiVectorBackend,
     ) -> EncodedImageSearch | None:
         cached = self.encoded_image
-        if cached is not None and cached.profile_id == vector_repo.profile.identifier:
+        if (
+            cached is not None
+            and cached.profile_id == vector_repo.profile.identifier
+            and (cached.crop_vectors or not self._partial_matches)
+        ):
             return cached
-        image, stamp = decoded if decoded is not None else self._decode_reference(query)
+        image: Image.Image | None = None
+        stored: dict[str, np.ndarray] = {}
+        if decoded is None and source_row is not None and self._index_still_valid(query, source_row):
+            stored = vector_repo.get_view_vectors(source_row[0])
+            image = self._cached_reference(source_row, thumbnail_suffices="full" in stored)
+        if image is None:
+            image, stamp = decoded if decoded is not None else self._decode_reference(query)
+            if not stored and source_row is not None and stamp == source_row[1:]:
+                stored = vector_repo.get_view_vectors(source_row[0])
         if self.isInterruptionRequested():
             return None
-        vector = None
-        if source_row is not None and stamp == source_row[1:]:
-            vector = vector_repo.get_view_vectors(source_row[0]).get("full")
-        if vector is None:
-            try:
-                vector = AiIndexerService(vector_repo, profile=vector_repo.profile).encode_image(image)
-            except (ImportError, OSError, RuntimeError, ValueError) as exc:
-                raise ImageSearchModelError from exc
-        if not np.isfinite(vector).all() or not np.any(vector):
-            raise ImageSearchModelError("The model returned an invalid image embedding")
+        vector = stored.get("full")
+        crop_vectors: tuple[np.ndarray, ...] = ()
+        if self._partial_matches:
+            crop_vectors = tuple(stored[view] for view in _CROP_VIEWS if view in stored)
+        try:
+            encoder = AiIndexerService(vector_repo, profile=vector_repo.profile)
+            if vector is None:
+                vector = encoder.encode_image(image)
+            if self._partial_matches and len(crop_vectors) != len(_CROP_VIEWS):
+                crops = AiIndexerService.build_image_views(image)[1:]
+                crop_vectors = tuple(encoder.encode_image(crop) for _view, crop in crops)
+        except (ImportError, OSError, RuntimeError, ValueError) as exc:
+            raise ImageSearchModelError from exc
+        for candidate in (vector, *crop_vectors):
+            if not np.isfinite(candidate).all() or not np.any(candidate):
+                raise ImageSearchModelError("The model returned an invalid image embedding")
         if self.isInterruptionRequested():
             return None
         buf = BytesIO()
         image.thumbnail((64, 64))
-        image.save(buf, format="PNG")
+        image.convert("RGB").save(buf, format="PNG")
         thumbnail = "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode("ascii")
-        return EncodedImageSearch(vector_repo.profile.identifier, vector, thumbnail)
+        return EncodedImageSearch(vector_repo.profile.identifier, vector, thumbnail, crop_vectors)
+
+    def _search_partial(
+        self,
+        vector_repo: AiVectorBackend,
+        hits: list[tuple[str, float]],
+        allowed_paths: set[str],
+    ) -> list[tuple[str, float]]:
+        """Add photos that match one of the reference's crops, keeping each photo's best score."""
+        assert self.encoded_image is not None
+        best = dict(hits)
+        order = {path: index for index, (path, _score) in enumerate(hits)}
+        for crop in self.encoded_image.crop_vectors:
+            # Crops are compared with full views only; crop-vs-crop mostly matches backgrounds.
+            for path, score in vector_repo.search_filtered(
+                crop, allowed_paths, top_k=None, threshold=self._threshold, view_key="full",
+            ):
+                if score > best.get(path, -1.0):
+                    best[path] = score
+                order.setdefault(path, len(order))
+        return sorted(best.items(), key=lambda hit: (-hit[1], order[hit[0]]))
 
     def _search(
         self,
         vector_repo: AiVectorBackend,
+        image_repo: ImageIndexRepository,
         decoded: tuple[Image.Image, tuple[int, float] | None] | None = None,
+        source_row: tuple[str, int, float] | None = None,
     ) -> list[tuple[int, str, str, str, int, float]]:
         image_query = self.image_query
         if image_query is not None and not vector_repo.get_vector_count():
             raise AiVectorIndexMissingError
-        image_repo = ImageIndexRepository(self._db_path, key=self._key, read_only=image_query is not None)
-        try:
-            if image_query is not None:
-                image_repo.conn.execute("BEGIN")
-            source_row: tuple[str, int, float] | None = None
-            if isinstance(image_query, ImageSearchFile):
-                source_row = image_repo.get_image_search_source(
-                    image_query.path, image_id=image_query.image_id,
-                )
-            if image_query is not None:
-                self.encoded_image = self._encode_reference(image_query, decoded, source_row, vector_repo)
-                if self.encoded_image is None:
-                    return []
-            # Facet scope excludes dates so selecting a year keeps the timeline.
-            facet_allowed_paths = image_repo.get_filtered_paths(
-                path_filter=self._path_filter,
-                ext_filter=self._ext_filter,
-                restrict_to_enabled_folders=True,
-                image_set_id=self._image_set_id,
-                marked_only=self._marked_only,
-            )
-            if not facet_allowed_paths:
-                self.facet_paths = []
+        if image_query is not None:
+            self.encoded_image = self._encode_reference(image_query, decoded, source_row, vector_repo)
+            if self.encoded_image is None:
                 return []
+        # Facet scope excludes dates so selecting a year keeps the timeline.
+        facet_allowed_paths = image_repo.get_filtered_paths(
+            path_filter=self._path_filter,
+            ext_filter=self._ext_filter,
+            restrict_to_enabled_folders=True,
+            image_set_id=self._image_set_id,
+            marked_only=self._marked_only,
+        )
+        if not facet_allowed_paths:
+            self.facet_paths = []
+            return []
 
-            display_allowed_paths = facet_allowed_paths
-            if self._date_from is not None or self._date_to is not None:
-                display_allowed_paths = image_repo.get_filtered_paths(
-                    path_filter=self._path_filter,
-                    ext_filter=self._ext_filter,
-                    restrict_to_enabled_folders=True,
-                    date_from=self._date_from,
-                    date_to=self._date_to,
-                    image_set_id=self._image_set_id,
-                    marked_only=self._marked_only,
-                )
-
-            query_text = self._query_text.strip()
-            if image_query is not None or query_text:
-                if image_query is not None:
-                    if source_row is not None:
-                        facet_allowed_paths.discard(source_row[0])
-                    assert self.encoded_image is not None
-                    query_vec = self.encoded_image.vector
-                else:
-                    if not vector_repo.get_vector_count():
-                        raise RuntimeError(_(
-                            "AI index is empty. Run AI Full Scan for every indexed folder."
-                        ))
-                    query_vec = AiIndexerService(vector_repo).encode_text(query_text)
-                order: _SearchOrder = {"stable_image_order": True} if image_query is not None else {}
-                hits = vector_repo.search_filtered(
-                    query_vec,
-                    facet_allowed_paths,
-                    top_k=None,
-                    threshold=self._threshold,
-                    **order,
-                )
-                ranked_facet_paths = [path for path, _ in hits]
-                ranked_paths = [
-                    path for path in ranked_facet_paths if path in display_allowed_paths
-                ][:self._MAX_RESULTS]
-            else:
-                ranked_facet_paths = sorted(facet_allowed_paths)
-                ranked_paths = [path for path in ranked_facet_paths if path in display_allowed_paths]
-
-            self.facet_paths = list(ranked_facet_paths)
-
-            rows = image_repo.get_images_by_paths(
-                ranked_paths,
+        display_allowed_paths = facet_allowed_paths
+        if self._date_from is not None or self._date_to is not None:
+            display_allowed_paths = image_repo.get_filtered_paths(
                 path_filter=self._path_filter,
                 ext_filter=self._ext_filter,
                 restrict_to_enabled_folders=True,
                 date_from=self._date_from,
                 date_to=self._date_to,
                 image_set_id=self._image_set_id,
+                marked_only=self._marked_only,
             )
-        finally:
-            image_repo.close()
+
+        query_text = self._query_text.strip()
+        if image_query is not None or query_text:
+            if image_query is not None:
+                if source_row is not None:
+                    facet_allowed_paths.discard(source_row[0])
+                assert self.encoded_image is not None
+                query_vec = self.encoded_image.vector
+            else:
+                if not vector_repo.get_vector_count():
+                    raise RuntimeError(_(
+                        "AI index is empty. Run AI Full Scan for every indexed folder."
+                    ))
+                query_vec = AiIndexerService(vector_repo).encode_text(query_text)
+            order: _SearchOrder = {"stable_image_order": True} if image_query is not None else {}
+            hits = vector_repo.search_filtered(
+                query_vec,
+                facet_allowed_paths,
+                top_k=None,
+                threshold=self._threshold,
+                **order,
+            )
+            if image_query is not None and self._partial_matches:
+                hits = self._search_partial(vector_repo, hits, facet_allowed_paths)
+            ranked_facet_paths = [path for path, _ in hits]
+            ranked_paths = [
+                path for path in ranked_facet_paths if path in display_allowed_paths
+            ][:self._MAX_RESULTS]
+        else:
+            ranked_facet_paths = sorted(facet_allowed_paths)
+            ranked_paths = [path for path in ranked_facet_paths if path in display_allowed_paths]
+
+        self.facet_paths = list(ranked_facet_paths)
+
+        rows = image_repo.get_images_by_paths(
+            ranked_paths,
+            path_filter=self._path_filter,
+            ext_filter=self._ext_filter,
+            restrict_to_enabled_folders=True,
+            date_from=self._date_from,
+            date_to=self._date_to,
+            image_set_id=self._image_set_id,
+        )
         return rows

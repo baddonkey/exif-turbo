@@ -19,6 +19,7 @@ from ..data.ai_vector_backend import AiVectorBackend
 from ..models.ai_model_profile import AiModelProfile, DEFAULT_AI_MODEL_PROFILE
 from ..utils.preview_cache import preview_cache_name_from_stamp, preview_cache_path, preview_dir
 from ..utils.thumb_crypto import ThumbCrypto
+from .image_utils import needs_rendered_decode
 
 if TYPE_CHECKING:
     import torch
@@ -27,6 +28,9 @@ if TYPE_CHECKING:
 _log = logging.getLogger(__name__)
 
 _BATCH_SIZE = 32
+# Long edge for RAW/video renders when no cached preview exists; CLIP works at
+# 224 px, so this keeps detail for the 70 % crops without full-size decodes.
+RENDERED_SOURCE_EDGE = 1024
 CLIP_MODEL_NAME = DEFAULT_AI_MODEL_PROFILE.model_name
 CLIP_PRETRAINED = DEFAULT_AI_MODEL_PROFILE.pretrained
 CLIP_VECTOR_DIMENSION = DEFAULT_AI_MODEL_PROFILE.dimension
@@ -486,7 +490,7 @@ class AiIndexerService:
         for path in paths:
             try:
                 img = self._load_rgb_image(path, stamp=stamps.get(path) if stamps else None)
-                views = self._build_image_views(img)
+                views = self.build_image_views(img)
                 image_tensors = [self._preprocess_image(view) for _view_id, view in views]
                 tensors.extend(image_tensors)
                 row_paths.extend(path for _view_id, _view in views)
@@ -538,7 +542,7 @@ class AiIndexerService:
         return vecs_np.astype(np.float32)
 
     @staticmethod
-    def _build_image_views(image: "Image.Image") -> tuple[tuple[str, "Image.Image"], ...]:
+    def build_image_views(image: "Image.Image") -> tuple[tuple[str, "Image.Image"], ...]:
         size = image.size
         if (
             not isinstance(size, tuple)
@@ -574,6 +578,10 @@ class AiIndexerService:
         preview = self._load_cached_preview(path, stamp=stamp)
         if preview is not None:
             return preview
+        if needs_rendered_decode(path):
+            from ..utils.preview_render import render_preview  # noqa: PLC0415
+
+            return render_preview(path, RENDERED_SOURCE_EDGE).convert("RGB")
         with Image.open(path) as img:
             return self.oriented_rgb(img)
 
