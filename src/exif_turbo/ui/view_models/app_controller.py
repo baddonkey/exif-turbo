@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import base64
 import html as html_lib
 import io
 import json
@@ -25,7 +26,6 @@ from PIL import Image
 from PySide6.QtCore import (
     Property,
     QObject,
-    QBuffer,
     QByteArray,
     QMimeData,
     Qt,
@@ -128,11 +128,14 @@ def _pyinstaller_clean_env() -> dict[str, str]:
 
 def _qimage_thumbnail(image: QImage) -> str:
     """Return a small PNG data URL for *image*, shown while its search runs."""
-    small = image.scaled(64, 64, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation)
-    buffer = QBuffer()
-    buffer.open(QBuffer.OpenModeFlag.WriteOnly)
-    small.save(buffer, "PNG")
-    return "data:image/png;base64," + bytes(buffer.data().toBase64()).decode("ascii")
+    small = image.scaled(
+        64, 64, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation,
+    ).convertToFormat(QImage.Format.Format_RGBA8888)
+    pixels = Image.frombytes("RGBA", (small.width(), small.height()), bytes(small.constBits()))
+    buf = io.BytesIO()
+    pixels.save(buf, format="PNG")
+    return "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode("ascii")
+
 
 class AppController(QObject):
     statusTextChanged = Signal()

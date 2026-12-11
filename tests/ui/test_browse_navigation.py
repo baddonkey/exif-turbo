@@ -51,6 +51,9 @@ from exif_turbo.ui.view_models.app_controller import AppController
 from exif_turbo.tagging.custom_tag_migration import CustomTagMigrationService
 from tests.ui.conftest import _retire_controllers
 
+# Unlock opens SQLCipher and loads the first page; slow Windows CI runners
+# have exceeded 3 s here.
+_UNLOCK_TIMEOUT_MS = 15000
 _PAUSE_MS = 300
 _QML_PATH = (
     Path(__file__).resolve().parents[2]
@@ -114,7 +117,7 @@ def controller_with_images(
         tmp_path / "test.db", search_model, exif_model, folder_model, settings
     )
 
-    with qtbot.waitSignal(controller.totalResultsChanged, timeout=3000):
+    with qtbot.waitSignal(controller.totalResultsChanged, timeout=_UNLOCK_TIMEOUT_MS):
         controller.unlock("")
     qtbot.wait(_PAUSE_MS)
 
