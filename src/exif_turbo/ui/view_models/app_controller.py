@@ -54,7 +54,7 @@ from ...indexing.ai_indexer_service import (
     CLIP_PRETRAINED,
     CLIP_VECTOR_DIMENSION,
 )
-from ...indexing.image_utils import RAW_EXTENSIONS, VIDEO_EXTENSIONS
+from ...indexing.image_utils import needs_rendered_decode
 from ...models.indexed_folder import IndexedFolder
 from ...models.hybrid_search_state import HybridSearchState
 from ...models.derivative_export_flavour import DerivativeExportFlavour
@@ -363,6 +363,7 @@ class AppController(QObject):
         self._image_search_message = ""
         self._image_search_action = ""
         self._image_search_precision = "normal"
+        self._image_search_partial = False
         self._image_search_generation: tuple[tuple[int, int] | None, tuple[str, int]] | None = None
         self._pending_image_search_generation: tuple[tuple[int, int] | None, tuple[str, int]] | None = None
         self._image_search_timer = QTimer(self)
@@ -4736,8 +4737,7 @@ class AppController(QObject):
         if not path or not image_id or self._is_locked:
             return None
         file = Path(path)
-        suffix = file.suffix.lower()
-        if suffix in VIDEO_EXTENSIONS or suffix not in Image.registered_extensions():
+        if not needs_rendered_decode(file) and file.suffix.lower() not in Image.registered_extensions():
             return None
         return ImageSearchFile(file, image_id)
 
@@ -4798,6 +4798,18 @@ class AppController(QObject):
     def setImageSearchPrecision(self, precision: str) -> None:
         self._image_search_precision = precision
         self._rerun_image_search(precision)
+
+    @Property(bool, notify=imageSearchStateChanged)
+    def imageSearchPartialMatches(self) -> bool:
+        return self._image_search_partial
+
+    @Slot(bool)
+    def setImageSearchPartialMatches(self, enabled: bool) -> None:
+        if enabled == self._image_search_partial:
+            return
+        self._image_search_partial = enabled
+        self.imageSearchStateChanged.emit()
+        self._rerun_image_search()
 
     def _report_invalid_image_search(self) -> None:
         self.cancelImageSearch()
@@ -4912,6 +4924,7 @@ class AppController(QObject):
             date_to=self._date_to,
             image_set_id=self._search_image_set_id,
             marked_only=image_search and self._checked_only_filter_active,
+            partial_matches=image_search and self._image_search_partial,
             encoded_image=self._image_search_encoded if query is self._image_search_query else None,
         )
         worker.results_ready.connect(self._on_search_finished)

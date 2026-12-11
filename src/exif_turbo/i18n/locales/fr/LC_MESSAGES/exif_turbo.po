@@ -5396,3 +5396,39 @@ msgstr "Quasi identique (0,9999)"
 #: QML
 msgid "Nearly identical (0.999)"
 msgstr "Quasi identique (0,999)"
+
+msgid "Choose one readable image file."
+msgstr "Choisissez un fichier image lisible."
+
+msgid "The original file isn't available. Connect its drive and try again."
+msgstr "Le fichier original n'est pas disponible. Connectez son disque et réessayez."
+
+msgid "Run AI-Scan in Indexed Folders to search by image."
+msgstr "Lancez une analyse IA dans « Dossiers indexés » pour rechercher par image."
+
+msgid "The AI index changed during the search. Try the search again."
+msgstr "L'index IA a changé pendant la recherche. Relancez la recherche."
+
+msgid "The AI index is incompatible with the active model. Run AI Full Scan for the affected folders."
+msgstr "L'index IA est incompatible avec le modèle actif. Lancez une analyse IA complète pour les dossiers concernés."
+
+msgid "The AI model is unavailable. Check AI search setup in Settings, then run AI-Scan."
+msgstr "Le modèle IA n'est pas disponible. Vérifiez la configuration de la recherche IA dans Paramètres, puis lancez une analyse IA."
+
+msgid "Search by image failed. Try the search again."
+msgstr "La recherche par image a échoué. Relancez la recherche."
+
+msgid "Pasted image"
+msgstr "Image collée"
+
+msgid "Images ({formats})"
+msgstr "Images ({formats})"
+
+msgid "Partial"
+msgstr "Partiel"
+
+msgid "Include partial matches"
+msgstr "Inclure les correspondances partielles"
+
+msgid "Also find photos that match part of this image, e.g. a close-up of someone in a group shot"
+msgstr "Trouve aussi les photos qui correspondent à une partie de cette image, p. ex. un gros plan d'une personne d'une photo de groupe"

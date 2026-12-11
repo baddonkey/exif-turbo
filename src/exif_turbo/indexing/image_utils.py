@@ -43,6 +43,12 @@ def is_image_file(path: Path) -> bool:
     return path.suffix.lower() in IMAGE_EXTENSIONS
 
 
+def needs_rendered_decode(path: Path | str) -> bool:
+    """Return whether *path* is RAW or video, which Pillow cannot open directly."""
+    suffix = Path(path).suffix.lower()
+    return suffix in RAW_EXTENSIONS or suffix in VIDEO_EXTENSIONS
+
+
 # LibRaw flip field values → Pillow transpose operations.
 # The flip field in rawpy's raw.sizes.flip encodes the orientation of the
 # RAW sensor data / embedded JPEG relative to the correct display orientation.

@@ -349,6 +349,47 @@ def test_ai_indexer_service_build_index_falls_back_to_original_when_preview_is_i
     assert seen_sizes == [(40, 25), (28, 18), (28, 18), (28, 18), (28, 18)]
 
 
+@pytest.mark.parametrize("name", ["IMG_0001.CR2", "clip.mov"])
+def test_ai_indexer_service_build_index_renders_raw_and_video_without_preview(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    name: str,
+) -> None:
+    # Arrange
+    import torch
+    from PIL import Image
+
+    source_path = tmp_path / "photos" / name
+    source_path.parent.mkdir(parents=True)
+    source_path.write_bytes(b"not decodable by Pillow")
+    rendered: list[str] = []
+
+    def _fake_render(path: str, _edge: int) -> Image.Image:
+        rendered.append(path)
+        return Image.new("RGB", (30, 20))
+
+    seen_sizes: list[tuple[int, int]] = []
+
+    def _fake_preprocess(img):  # type: ignore[no-untyped-def]
+        seen_sizes.append(img.size)
+        return torch.zeros(3, 224, 224)
+
+    fake_model = MagicMock()
+    fake_model.encode_image.side_effect = _fake_image_vectors
+    monkeypatch.setattr("exif_turbo.utils.preview_render.render_preview", _fake_render)
+    monkeypatch.setattr("exif_turbo.indexing.ai_indexer_service._cached_model", fake_model)
+    monkeypatch.setattr("exif_turbo.indexing.ai_indexer_service._cached_preprocess", _fake_preprocess)
+    service = AiIndexerService(_make_repo(tmp_path), preview_cache_dir=tmp_path / "thumbs")
+
+    # Act
+    indexed, errors = service.build_index([str(source_path)])
+
+    # Assert
+    assert (indexed, errors) == (1, 0)
+    assert rendered == [str(source_path)]
+    assert seen_sizes[0] == (30, 20)
+
+
 # ── cancel ────────────────────────────────────────────────────────────────────
 
 def test_ai_indexer_service_build_index_stops_on_cancel(

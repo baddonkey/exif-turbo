@@ -406,7 +406,11 @@ In AI mode:
 
 AI search requires CLIP vectors to exist for the target images.
 Build them with **AI-Scan** (or **AI Full Scan**) in the
-**Indexed Folders** tab.
+**Indexed Folders** tab. AI-Scan uses each image's cached preview when one
+exists. Otherwise it reads the original, rendering RAW photos from their
+embedded preview and videos from a representative frame. RAW photos and videos
+that an earlier version skipped get their AI data the next time **AI-Scan**
+runs for their folder.
 
 AI vector indexes are tied to the model that created them. If the application
 reports missing or incompatible AI index metadata after an upgrade, run
@@ -439,6 +443,8 @@ your local AI index.
    or **Find similar** next to **Copy** in Preview. **Find similar** switches
    from EXIF or Hybrid search to AI without overwriting that mode's text.
    In **Browse**, it uses the selected photo and opens the **Search** tab.
+   **Find similar** also works for RAW photos (CR2, NEF, ARW, DNG, …) and
+   videos, which are compared using a representative frame.
 3. The search starts immediately. Selecting a match only changes its preview
    and metadata; the reference thumbnail stays fixed. Choose **Find similar**
    again to search from that match. The indexed source itself is excluded when
@@ -462,6 +468,21 @@ index and respects the active folder, set, date, and other search filters.
 If the AI index is empty, use **AI-Scan** in **Indexed Folders**. If it was
 built with an incompatible model, use **AI Full Scan** for the affected folders.
 If there are no matches, try **Broad** or widen the filters.
+
+**Photos on disconnected drives.** For photos that are already indexed,
+Search by image uses the stored AI data and the cached thumbnail or preview,
+so **Find similar** still works when the photo's drive is not connected. The
+original file is only read when nothing usable is cached or the file has
+changed since indexing. If the drive is disconnected and nothing is cached,
+the search asks you to connect the drive and try again.
+
+**Partial matches.** While an image reference is active, the **Partial**
+button appears next to its name. Turn it on to also find photos that match
+part of the reference — for example, a close-up of one person from a group
+shot. Each of the reference's four corner views (70% of each side) is
+compared with the other photos' full images, and every photo keeps its best
+score. The precision controls apply as usual. Partial matches can add loosely
+related results and make the search slower, so the option is off by default.
 
 **Image precision.** The cutoffs are separate from the ones for text. A
 similarity score measures closeness under the model; it is not a probability.

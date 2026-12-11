@@ -26,3 +26,4 @@ class EncodedImageSearch:
     profile_id: str
     vector: np.ndarray = field(repr=False)
     thumbnail: str = field(repr=False)
+    crop_vectors: tuple[np.ndarray, ...] = field(default=(), repr=False)

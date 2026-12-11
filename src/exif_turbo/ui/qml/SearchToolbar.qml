@@ -258,6 +258,23 @@ Rectangle {
                     elide: Text.ElideRight
                     font.pixelSize: 13
                 }
+                ToolButton {
+                    objectName: "partialMatchesButton"
+                    Layout.preferredHeight: 26
+                    checkable: true
+                    checked: parent.visible && searchToolbar.imageSearchController.imageSearchPartialMatches
+                    text: qsTr("Partial")
+                    font.pixelSize: 11
+                    font.bold: checked
+                    highlighted: checked
+                    topPadding: 0; bottomPadding: 0
+                    leftPadding: 6; rightPadding: 6
+                    Accessible.name: qsTr("Include partial matches")
+                    ToolTip.text: qsTr("Also find photos that match part of this image, e.g. a close-up of someone in a group shot")
+                    ToolTip.visible: hovered
+                    ToolTip.delay: 600
+                    onToggled: searchToolbar.imageSearchController.setImageSearchPartialMatches(checked)
+                }
             }
 
             ToolButton {
