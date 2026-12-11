@@ -4778,6 +4778,14 @@ class AppController(QObject):
         return False
 
     @Slot(result=bool)
+    def canPasteSearchImage(self) -> bool:
+        """Return whether the clipboard holds something Paste would use as an image reference."""
+        if not self._is_ai_search_mode or not self._ai_enabled:
+            return False
+        mime = QGuiApplication.clipboard().mimeData()
+        return mime is not None and (mime.hasImage() or mime.hasUrls())
+
+    @Slot(result=bool)
     def pasteSearchImage(self) -> bool:
         if not self._is_ai_search_mode or not self._ai_enabled:
             return False

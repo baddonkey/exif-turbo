@@ -9,7 +9,7 @@ from unittest.mock import patch
 import numpy as np
 import pytest
 from PIL import Image
-from PySide6.QtCore import QCoreApplication, QMetaObject, QMimeData, QObject, QPoint, QPointF, Qt, QUrl
+from PySide6.QtCore import QCoreApplication, QMetaObject, QMimeData, QObject, QPoint, QPointF, QSize, Qt, QUrl
 from PySide6.QtGui import QDragEnterEvent, QDropEvent, QGuiApplication, QImage
 from PySide6.QtQml import QQmlApplicationEngine
 from PySide6.QtQuick import QQuickItem, QQuickWindow
@@ -491,3 +491,54 @@ def test_clear_search_button_in_ai_mode_triggers_empty_ai_search(
     controller.close()
     engine.deleteLater()
     qtbot.wait(200)
+
+def test_search_field_context_menu_pastes_text_and_image(
+    qtbot: QtBot,
+    folder_demo_db: tuple[Path, Path, Path, Path],
+) -> None:
+    # Arrange
+    db_path, base, _alpha_dir, _beta_dir = folder_demo_db
+    search_model = SearchListModel(cache_dir=base / "thumbs")
+    controller = AppController(db_path, search_model, ExifListModel(), FolderListModel())
+    engine = QQmlApplicationEngine()
+    engine.addImageProvider("preview", PreviewImageProvider())
+    engine.addImageProvider("raw", RawImageProvider())
+    for name, value in (
+        ("controller", controller), ("searchModel", search_model), ("exifModel", ExifListModel()),
+        ("folderListModel", FolderListModel()), ("settingsModel", SettingsModel(base / "settings.json")),
+        ("thirdPartyLicensesHtml", ""), ("userManualUrl", ""),
+    ):
+        engine.rootContext().setContextProperty(name, value)
+    engine.load(QUrl.fromLocalFile(str(_QML_PATH)))
+    qtbot.waitUntil(lambda: bool(engine.rootObjects()), timeout=5000)
+    root = engine.rootObjects()[0]
+    with qtbot.waitSignal(controller.totalResultsChanged, timeout=3000):
+        controller.unlock("")
+    field = root.findChild(QQuickItem, "searchField")
+    menu = root.findChild(QObject, "searchFieldMenu")
+    paste = root.findChild(QObject, "searchFieldPasteItem")
+    assert field is not None and menu is not None and paste is not None
+    controller.setAiEnabled(True)
+    controller.setAiSearchMode(True)
+    root.setProperty("_aiSearchMode", True)
+    qtbot.waitExposed(root)
+    qtbot.wait(_PAUSE_MS)
+
+    def choose_paste() -> None:
+        QTest.mouseClick(root, Qt.MouseButton.RightButton, pos=field.mapToScene(QPointF(5, 5)).toPoint())
+        qtbot.waitUntil(lambda: menu.property("opened") is True)
+        QMetaObject.invokeMethod(paste, "triggered")
+        menu.close()
+        qtbot.waitUntil(lambda: menu.property("visible") is False)
+
+    # Act
+    QGuiApplication.clipboard().setText("red deer")
+    choose_paste()
+    pasted_text = field.property("text")
+    QGuiApplication.clipboard().setImage(QImage(QSize(8, 8), QImage.Format.Format_RGB32))
+    choose_paste()
+
+    # Assert
+    assert pasted_text == "red deer"
+    qtbot.waitUntil(lambda: controller.imageSearchLabel == "Pasted image" or controller.imageSearchMessage != "")
+    controller.close()

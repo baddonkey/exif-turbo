@@ -5431,3 +5431,12 @@ msgstr "Includi corrispondenze parziali"
 
 msgid "Also find photos that match part of this image, e.g. a close-up of someone in a group shot"
 msgstr "Trova anche le foto che corrispondono a una parte di questa immagine, ad es. un primo piano di una persona in una foto di gruppo"
+
+msgid "Cut"
+msgstr "Taglia"
+
+msgid "Paste"
+msgstr "Incolla"
+
+msgid "Paste image"
+msgstr "Incolla immagine"

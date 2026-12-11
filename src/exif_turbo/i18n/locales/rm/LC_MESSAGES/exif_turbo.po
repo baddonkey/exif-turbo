@@ -5434,3 +5434,12 @@ msgstr "Includer correspundenzas parzialas"
 
 msgid "Also find photos that match part of this image, e.g. a close-up of someone in a group shot"
 msgstr "Chatta er fotografias che correspundan ad ina part da quest maletg, p.ex. in maletg da datiers d'ina persuna d'ina fotografia da gruppa"
+
+msgid "Cut"
+msgstr "Tagliar"
+
+msgid "Paste"
+msgstr "Encollar"
+
+msgid "Paste image"
+msgstr "Encollar il maletg"

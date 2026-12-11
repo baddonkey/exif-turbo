@@ -5432,3 +5432,12 @@ msgstr "Inclure les correspondances partielles"
 
 msgid "Also find photos that match part of this image, e.g. a close-up of someone in a group shot"
 msgstr "Trouve aussi les photos qui correspondent à une partie de cette image, p. ex. un gros plan d'une personne d'une photo de groupe"
+
+msgid "Cut"
+msgstr "Couper"
+
+msgid "Paste"
+msgstr "Coller"
+
+msgid "Paste image"
+msgstr "Coller l'image"

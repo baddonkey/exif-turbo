@@ -5432,3 +5432,12 @@ msgstr "Teilübereinstimmungen einbeziehen"
 
 msgid "Also find photos that match part of this image, e.g. a close-up of someone in a group shot"
 msgstr "Findet auch Fotos, die einem Teil dieses Bildes entsprechen, z. B. eine Nahaufnahme einer Person aus einem Gruppenfoto"
+
+msgid "Cut"
+msgstr "Ausschneiden"
+
+msgid "Paste"
+msgstr "Einfügen"
+
+msgid "Paste image"
+msgstr "Bild einfügen"
