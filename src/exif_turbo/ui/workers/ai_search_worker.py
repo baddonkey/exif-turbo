@@ -109,6 +109,8 @@ class AiSearchWorker(QThread):
         self._query_text = query_text if isinstance(query_text, str) else ""
         self.encoded_image = encoded_image
         self.image_error_action = ""
+        # Reference thumbnail shown while the search runs (set by the controller).
+        self.pending_thumbnail = ""
         self._serial = serial
         thresholds = self._IMAGE_THRESHOLD if self.image_query is not None else self._PRECISION_THRESHOLD
         self._threshold = thresholds.get(precision, thresholds["normal"])

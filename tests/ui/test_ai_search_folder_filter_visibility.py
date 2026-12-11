@@ -182,7 +182,8 @@ def test_image_search_replacement_and_escape_preserve_committed_query(
         QTest.keyClick(root, Qt.Key.Key_V, Qt.KeyboardModifier.ControlModifier)
         assert field.property("text") == "prior AI draft"
         assert controller.searchByImageUrls([QUrl.fromLocalFile(str(first))])
-        qtbot.waitUntil(lambda: controller.imageSearchLabel == first.name)
+        assert controller.imageSearchLabel == first.name
+        qtbot.waitUntil(lambda: not controller.imageSearchPending)
         assert controller.totalResults == 0
         assert "No similar photos found." in controller.imageSearchMessage
         assert not controller.searchByImageUrls([QUrl("https://example.invalid/photo.jpg")])
@@ -218,15 +219,18 @@ def test_image_search_replacement_and_escape_preserve_committed_query(
         if theme == "light":
             controller.cancelImageSearch()
             assert not controller.imageSearchPending
-        assert controller.imageSearchLabel == first.name
+        assert controller.imageSearchLabel == (first.name if theme == "light" else red.name)
         camera.forceActiveFocus()
         QTest.keyClick(root, Qt.Key.Key_Space)
         qtbot.waitUntil(lambda: popup.property("opened") is True)
         QGuiApplication.clipboard().setImage(QImage(str(blue)))
         QTest.keyClick(root, Qt.Key.Key_V, Qt.KeyboardModifier.ControlModifier)
         qtbot.waitUntil(lambda: controller.imageSearchPending and not popup.property("opened"))
+        assert controller.imageSearchLabel == "Pasted image"
+        assert controller.imageSearchThumbnail.startswith("data:image/png;base64,")
         release.set()
-        qtbot.waitUntil(lambda: controller.imageSearchLabel == "Pasted image", timeout=5000)
+        qtbot.waitUntil(lambda: not controller.imageSearchPending, timeout=5000)
+        assert controller.imageSearchLabel == "Pasted image"
         assert controller.totalResults == 1 and search_model.get_path(0) == str(second)
         if theme == "light":
             visible_counts: list[int] = []

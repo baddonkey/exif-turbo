@@ -25,6 +25,7 @@ from PIL import Image
 from PySide6.QtCore import (
     Property,
     QObject,
+    QBuffer,
     QByteArray,
     QMimeData,
     Qt,
@@ -123,6 +124,15 @@ def _pyinstaller_clean_env() -> dict[str, str]:
         env.pop("LD_LIBRARY_PATH", None)
     return env
 
+
+
+def _qimage_thumbnail(image: QImage) -> str:
+    """Return a small PNG data URL for *image*, shown while its search runs."""
+    small = image.scaled(64, 64, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation)
+    buffer = QBuffer()
+    buffer.open(QBuffer.OpenModeFlag.WriteOnly)
+    small.save(buffer, "PNG")
+    return "data:image/png;base64," + bytes(buffer.data().toBase64()).decode("ascii")
 
 class AppController(QObject):
     statusTextChanged = Signal()
@@ -4704,13 +4714,20 @@ class AppController(QObject):
 
     @Property(str, notify=imageSearchStateChanged)
     def imageSearchLabel(self) -> str:
-        query = self._image_search_query
+        # A pending reference is shown right away so the user sees what is being searched.
+        worker = self._ai_search_worker
+        query = worker.image_query if worker is not None and worker.image_query is not None else None
+        if query is None:
+            query = self._image_search_query
         if query is None:
             return ""
         return query.path.name if isinstance(query, ImageSearchFile) else _("Pasted image")
 
     @Property(str, notify=imageSearchStateChanged)
     def imageSearchThumbnail(self) -> str:
+        worker = self._ai_search_worker
+        if worker is not None and worker.image_query is not None:
+            return worker.pending_thumbnail
         return self._image_search_encoded.thumbnail if self._image_search_encoded is not None else ""
 
     @Property(str, notify=imageSearchStateChanged)
@@ -4775,7 +4792,9 @@ class AppController(QObject):
                 return True
             rgba = image.convertToFormat(QImage.Format.Format_RGBA8888)
             query = ImageSearchPixels((rgba.width(), rgba.height()), bytes(rgba.constBits()))
-            self._start_ai_search_worker(query, self._image_search_precision)
+            self._start_ai_search_worker(
+                query, self._image_search_precision, thumbnail=_qimage_thumbnail(image),
+            )
             return True
         if mime.hasUrls():
             self.searchByImageUrls(mime.urls())
@@ -4896,7 +4915,9 @@ class AppController(QObject):
         self._image_search_action = worker.image_error_action
         self.imageSearchStateChanged.emit()
 
-    def _start_ai_search_worker(self, query: str | ImageSearchQuery, precision: str) -> None:
+    def _start_ai_search_worker(
+        self, query: str | ImageSearchQuery, precision: str, *, thumbnail: str = "",
+    ) -> None:
         """Internal helper: create and start an AiSearchWorker."""
         if self._db_path is None or self._is_locked or self._app_closing:
             return
@@ -4927,6 +4948,9 @@ class AppController(QObject):
             partial_matches=image_search and self._image_search_partial,
             encoded_image=self._image_search_encoded if query is self._image_search_query else None,
         )
+        if image_search:
+            committed = self._image_search_encoded if query is self._image_search_query else None
+            worker.pending_thumbnail = thumbnail or (committed.thumbnail if committed is not None else "")
         worker.results_ready.connect(self._on_search_finished)
         worker.failed.connect(self._on_image_search_failed if image_search else self._on_search_failed)
         worker.finished.connect(self._on_search_worker_done)
