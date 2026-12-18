@@ -5,8 +5,8 @@ from pathlib import Path
 import pytest
 from PIL import Image
 
-import exif_turbo.ui.workers.thumb_worker as thumb_worker
-from exif_turbo.utils.preview_render import VIPS_ROUTE_SOURCE_PX
+import donkeylens.ui.workers.thumb_worker as thumb_worker
+from donkeylens.utils.preview_render import VIPS_ROUTE_SOURCE_PX
 
 
 def test_open_image_large_source_delegates_to_render_preview(
@@ -53,13 +53,13 @@ def test_open_image_small_source_decodes_from_disk(tmp_path: Path) -> None:
     [
         (
             "clip.mp4",
-            "exif_turbo.utils.video_frame",
+            "donkeylens.utils.video_frame",
             "extract_video_frame",
             lambda path: (path, 144),
         ),
         (
             "raw.cr2",
-            "exif_turbo.utils.preview_render",
+            "donkeylens.utils.preview_render",
             "_load_raw",
             lambda path: (path, (144, 144)),
         ),

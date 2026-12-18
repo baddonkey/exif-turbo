@@ -1,10 +1,10 @@
-"""Build a self-contained Linux distribution for exif-turbo.
+"""Build a self-contained Linux distribution for donkeylens.
 
 Produces:
-    dist/exif-turbo-linux/                        — onedir bundle (GUI + CLI)
-    dist/exif-turbo-<version>-linux-amd64.deb     — Debian/Ubuntu package
-    dist/exif-turbo-<version>-linux-arm64.deb     — Debian/Ubuntu package
-    dist/exif-turbo-<version>-linux-x86_64.rpm    — RPM package (Fedora/RHEL/openSUSE)
+    dist/donkeylens-linux/                        — onedir bundle (GUI + CLI)
+    dist/donkeylens-<version>-linux-amd64.deb     — Debian/Ubuntu package
+    dist/donkeylens-<version>-linux-arm64.deb     — Debian/Ubuntu package
+    dist/donkeylens-<version>-linux-x86_64.rpm    — RPM package (Fedora/RHEL/openSUSE)
 
 Requirements:
     pip install uv==0.13.10
@@ -72,7 +72,7 @@ def find_tool(name: str, venv_subpath: str | None = None) -> str:
 
 
 def read_version() -> str:
-    init_file = REPO_ROOT / "src" / "exif_turbo" / "__init__.py"
+    init_file = REPO_ROOT / "src" / "donkeylens" / "__init__.py"
     match = re.search(r"__version__\s*=\s*[\"']([^\"']+)[\"']", init_file.read_text())
     if not match:
         fail(f"Could not read __version__ from {init_file}")
@@ -82,7 +82,7 @@ def read_version() -> str:
 def compile_translations() -> None:
     print("  Compiling translation catalogs ...")
     pybabel = find_tool("pybabel", venv_subpath=".venv/bin/pybabel")
-    locales_dir = REPO_ROOT / "src" / "exif_turbo" / "i18n" / "locales"
+    locales_dir = REPO_ROOT / "src" / "donkeylens" / "i18n" / "locales"
     for po in locales_dir.rglob("*.po"):
         mo = po.with_suffix(".mo")
         run([pybabel, "compile", "-i", str(po), "-o", str(mo)])
@@ -103,7 +103,7 @@ def rpm_arch() -> str:
 def _find_icon() -> Path | None:
     for candidate in (
         REPO_ROOT / "assets" / "icon.png",
-        REPO_ROOT / "src" / "exif_turbo" / "assets" / "logo.png",
+        REPO_ROOT / "src" / "donkeylens" / "assets" / "logo.png",
     ):
         if candidate.exists():
             return candidate
@@ -113,10 +113,10 @@ def _find_icon() -> Path | None:
 def _write_desktop_file(path: Path, version: str) -> None:
     path.write_text(
         "[Desktop Entry]\n"
-        "Name=exif-turbo\n"
+        "Name=DonkeyLens\n"
         "Comment=Fast EXIF full-text image search\n"
-        "Exec=exif-turbo\n"
-        "Icon=exif-turbo\n"
+        "Exec=donkeylens\n"
+        "Icon=donkeylens\n"
         "Terminal=false\n"
         "Type=Application\n"
         "Categories=Graphics;Viewer;\n"
@@ -143,12 +143,12 @@ def _normalize_package_permissions(
 
 def create_package_staging(bundle_dir: Path, version: str, staging: Path) -> bool:
     """Populate *staging* with the standard /usr layout. Returns True if an icon was installed."""
-    lib_dir = staging / "usr" / "lib" / "exif-turbo"
+    lib_dir = staging / "usr" / "lib" / "donkeylens"
     bin_dir = staging / "usr" / "bin"
     apps_dir = staging / "usr" / "share" / "applications"
     icon_dir = staging / "usr" / "share" / "icons" / "hicolor" / "256x256" / "apps"
     metainfo_dir = staging / "usr" / "share" / "metainfo"
-    doc_dir = staging / "usr" / "share" / "doc" / "exif-turbo"
+    doc_dir = staging / "usr" / "share" / "doc" / "donkeylens"
 
     for d in (lib_dir, bin_dir, apps_dir, icon_dir, metainfo_dir, doc_dir):
         d.mkdir(parents=True, exist_ok=True)
@@ -166,19 +166,19 @@ def create_package_staging(bundle_dir: Path, version: str, staging: Path) -> boo
         encoding="utf-8",
     )
 
-    wrapper = bin_dir / "exif-turbo"
-    wrapper.write_text('#!/bin/sh\nexec /usr/lib/exif-turbo/exif-turbo "$@"\n')
+    wrapper = bin_dir / "donkeylens"
+    wrapper.write_text('#!/bin/sh\nexec /usr/lib/donkeylens/donkeylens "$@"\n')
     wrapper.chmod(0o755)
 
-    _write_desktop_file(apps_dir / "exif-turbo.desktop", version)
+    _write_desktop_file(apps_dir / "donkeylens.desktop", version)
 
-    metainfo_src = REPO_ROOT / "installer" / "com.exifturbo.app.metainfo.xml"
+    metainfo_src = REPO_ROOT / "installer" / "com.donkeylens.app.metainfo.xml"
     if metainfo_src.exists():
-        shutil.copy2(metainfo_src, metainfo_dir / "com.exifturbo.app.metainfo.xml")
+        shutil.copy2(metainfo_src, metainfo_dir / "com.donkeylens.app.metainfo.xml")
 
     icon_src = _find_icon()
     if icon_src:
-        shutil.copy2(icon_src, icon_dir / "exif-turbo.png")
+        shutil.copy2(icon_src, icon_dir / "donkeylens.png")
     _normalize_package_permissions(staging, lib_dir, {wrapper})
     return icon_src is not None
 
@@ -190,7 +190,7 @@ def build_deb(
     deb_arch_override: str | None = None,
 ) -> Path:
     arch = deb_arch(deb_arch_override)
-    deb_out = REPO_ROOT / "dist" / f"exif-turbo-{version}-linux-{arch}.deb"
+    deb_out = REPO_ROOT / "dist" / f"donkeylens-{version}-linux-{arch}.deb"
     print(f"  Building DEB package ({arch}) ...")
 
     with tempfile.TemporaryDirectory() as tmp:
@@ -245,10 +245,10 @@ def build_deb(
         debian_dir = staging / "DEBIAN"
         debian_dir.mkdir()
         (debian_dir / "control").write_text(
-            f"Package: exif-turbo\n"
+            f"Package: donkeylens\n"
             f"Version: {version}\n"
             f"Architecture: {arch}\n"
-            f"Maintainer: exif-turbo contributors\n"
+            f"Maintainer: donkeylens contributors\n"
             f"Installed-Size: {installed_kb}\n"
             f"Depends: {_deb_depends}\n"
             f"Description: Fast EXIF full-text image search\n"
@@ -264,7 +264,7 @@ def build_deb(
 
 def build_rpm(bundle_dir: Path, version: str) -> Path:
     arch = rpm_arch()
-    rpm_out = REPO_ROOT / "dist" / f"exif-turbo-{version}-linux-{arch}.rpm"
+    rpm_out = REPO_ROOT / "dist" / f"donkeylens-{version}-linux-{arch}.rpm"
     print(f"  Building RPM package ({arch}) ...")
 
     with tempfile.TemporaryDirectory() as tmp:
@@ -277,20 +277,20 @@ def build_rpm(bundle_dir: Path, version: str) -> Path:
         audit_release_payload(staging, verify_native_hashes=False)
 
         icon_files_line = (
-            "/usr/share/icons/hicolor/256x256/apps/exif-turbo.png" if has_icon else ""
+            "/usr/share/icons/hicolor/256x256/apps/donkeylens.png" if has_icon else ""
         )
 
         spec_content = textwrap.dedent(f"""\
             %global __strip /bin/true
             %global __brp_strip_lto /bin/true
             %global __brp_strip_static_archive /bin/true
-            Name:           exif-turbo
+            Name:           donkeylens
             Version:        {version}
             Release:        1
             Summary:        Fast EXIF full-text image search
             License:        MIT
             AutoReqProv:    no
-            Obsoletes:      exif-turbo < %{{version}}
+            Obsoletes:      donkeylens < %{{version}}
             Requires:       mesa-libGL, mesa-libEGL, libglvnd-opengl
             Requires:       nss, libXfixes, libxkbfile, libxkbcommon, libxkbcommon-x11
             Requires:       xcb-util, xcb-util-wm, xcb-util-image, xcb-util-keysyms, xcb-util-renderutil, xcb-util-cursor
@@ -309,17 +309,17 @@ def build_rpm(bundle_dir: Path, version: str) -> Path:
 
             %files
             %defattr(-,root,root,-)
-            /usr/bin/exif-turbo
-            /usr/lib/exif-turbo
-            /usr/share/applications/exif-turbo.desktop
-            /usr/share/metainfo/com.exifturbo.app.metainfo.xml
-            %license /usr/share/doc/exif-turbo
+            /usr/bin/donkeylens
+            /usr/lib/donkeylens
+            /usr/share/applications/donkeylens.desktop
+            /usr/share/metainfo/com.donkeylens.app.metainfo.xml
+            %license /usr/share/doc/donkeylens
             {icon_files_line}
 
             %changelog
         """)
 
-        spec_file = tmp_path / "SPECS" / "exif-turbo.spec"
+        spec_file = tmp_path / "SPECS" / "donkeylens.spec"
         spec_file.write_text(spec_content)
 
         run([
@@ -367,7 +367,7 @@ def main() -> None:
         find_tool("rpmbuild")
 
     version = read_version()
-    print(f"Building exif-turbo {version} for Linux ...")
+    print(f"Building donkeylens {version} for Linux ...")
 
     compile_translations()
 
@@ -378,25 +378,25 @@ def main() -> None:
         env.pop(STAGE_ENV, None)
         env[STAGE_ENV] = str(vec1_stage)
         if not args.rpm_only:
-            run([pyinstaller, "--noconfirm", "--clean", "exif-turbo-deb.spec"], env=env)
+            run([pyinstaller, "--noconfirm", "--clean", "donkeylens-deb.spec"], env=env)
             print("  PyInstaller DEB build complete.")
-            deb_bundle = REPO_ROOT / "dist" / "exif-turbo-deb"
+            deb_bundle = REPO_ROOT / "dist" / "donkeylens-deb"
             verify_staged_binary(
-                vec1_stage, deb_bundle / "_internal" / "exif_turbo" / "assets" / "native" / "vec1.so"
+                vec1_stage, deb_bundle / "_internal" / "donkeylens" / "assets" / "native" / "vec1.so"
             )
-            smoke_release(deb_bundle / "exif-turbo")
+            smoke_release(deb_bundle / "donkeylens")
             artifacts.append(deb_bundle)
             deb_out = build_deb(deb_bundle, version, deb_arch_override=args.deb_arch)
             artifacts.append(deb_out)
 
         if not args.deb_only:
-            run([pyinstaller, "--noconfirm", "--clean", "exif-turbo-rpm.spec"], env=env)
+            run([pyinstaller, "--noconfirm", "--clean", "donkeylens-rpm.spec"], env=env)
             print("  PyInstaller RPM build complete.")
-            rpm_bundle = REPO_ROOT / "dist" / "exif-turbo-rpm"
+            rpm_bundle = REPO_ROOT / "dist" / "donkeylens-rpm"
             verify_staged_binary(
-                vec1_stage, rpm_bundle / "_internal" / "exif_turbo" / "assets" / "native" / "vec1.so"
+                vec1_stage, rpm_bundle / "_internal" / "donkeylens" / "assets" / "native" / "vec1.so"
             )
-            smoke_release(rpm_bundle / "exif-turbo")
+            smoke_release(rpm_bundle / "donkeylens")
             artifacts.append(rpm_bundle)
             rpm_out = build_rpm(rpm_bundle, version)
             artifacts.append(rpm_out)

@@ -3,7 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 
 
-_QML_DIR = Path(__file__).resolve().parents[2] / "src" / "exif_turbo" / "ui" / "qml"
+_QML_DIR = Path(__file__).resolve().parents[2] / "src" / "donkeylens" / "ui" / "qml"
 _NEIGHBOR_HELP = (
     "Distinct candidate images per query image considered before applying "
     "the similarity threshold."

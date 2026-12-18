@@ -27,25 +27,25 @@ from PySide6.QtQml import QQmlApplicationEngine, qmlEngine
 from PySide6.QtTest import QTest
 from pytestqt.qtbot import QtBot
 
-from exif_turbo.config import database_data_dir
-from exif_turbo.data.duplicate_review_repository import (
+from donkeylens.config import database_data_dir
+from donkeylens.data.duplicate_review_repository import (
     DuplicateReviewRepository, ReviewFile, SavedReviewGroup,
 )
-from exif_turbo.data.image_index_repository import ImageIndexRepository
-from exif_turbo.models.image_sidecar import ImageSidecar, SidecarSource
-from exif_turbo.models.image_tag import ImageTag, TagProvenance
-from exif_turbo.tagging.sidecar_repository import FilesystemSidecarRepository
-from exif_turbo.ui.models.checked_filter_proxy_model import CheckedFilterProxyModel
-from exif_turbo.ui.models.exif_list_model import ExifListModel
-from exif_turbo.ui.models.folder_list_model import FolderListModel
-from exif_turbo.ui.models.search_list_model import SearchListModel
-from exif_turbo.ui.models.settings_model import SettingsModel
-from exif_turbo.ui.providers.preview_image_provider import PreviewImageProvider
-from exif_turbo.ui.providers.raw_image_provider import RawImageProvider
-from exif_turbo.ui.view_models.app_controller import AppController
-from exif_turbo.ui.workers.ai_search_worker import AiSearchWorker
-from exif_turbo.ui.workers.bulk_op_worker import BulkOpWorker
-from exif_turbo.ui.workers.image_set_membership_worker import ImageSetMembershipWorker
+from donkeylens.data.image_index_repository import ImageIndexRepository
+from donkeylens.models.image_sidecar import ImageSidecar, SidecarSource
+from donkeylens.models.image_tag import ImageTag, TagProvenance
+from donkeylens.tagging.sidecar_repository import FilesystemSidecarRepository
+from donkeylens.ui.models.checked_filter_proxy_model import CheckedFilterProxyModel
+from donkeylens.ui.models.exif_list_model import ExifListModel
+from donkeylens.ui.models.folder_list_model import FolderListModel
+from donkeylens.ui.models.search_list_model import SearchListModel
+from donkeylens.ui.models.settings_model import SettingsModel
+from donkeylens.ui.providers.preview_image_provider import PreviewImageProvider
+from donkeylens.ui.providers.raw_image_provider import RawImageProvider
+from donkeylens.ui.view_models.app_controller import AppController
+from donkeylens.ui.workers.ai_search_worker import AiSearchWorker
+from donkeylens.ui.workers.bulk_op_worker import BulkOpWorker
+from donkeylens.ui.workers.image_set_membership_worker import ImageSetMembershipWorker
 from tests.ui.test_feature_translated_layout import _CatalogTranslator, catalog_translator
 from tests.ui.test_duplicates_page import _find_visual_item
 
@@ -55,7 +55,7 @@ _TEST_PASSWORD = "test-controller-passphrase"
 
 _QML_PATH = (
     Path(__file__).resolve().parents[2]
-    / "src" / "exif_turbo" / "ui" / "qml" / "Main.qml"
+    / "src" / "donkeylens" / "ui" / "qml" / "Main.qml"
 )
 
 # Five cameras with distinct makes so tests can filter each group.
@@ -522,7 +522,7 @@ def test_bulk_completion_keeps_worker_alive_until_native_join(
         workers.append(worker)
         return worker
 
-    monkeypatch.setattr("exif_turbo.ui.view_models.app_controller.BulkOpWorker", create_worker)
+    monkeypatch.setattr("donkeylens.ui.view_models.app_controller.BulkOpWorker", create_worker)
     releaser = Thread(target=lambda: (joining.wait(2), release.set()))
     releaser.start()
     try:
@@ -2220,7 +2220,7 @@ def test_app_controller_ai_full_rescan_starts_force_scan(tmp_path: Path) -> None
         def cancel(self) -> None:
             return None
 
-    import exif_turbo.ui.view_models.app_controller as _mod
+    import donkeylens.ui.view_models.app_controller as _mod
 
     original_worker = _mod.AiScanWorker
     _mod.AiScanWorker = _FakeAiScanWorker  # type: ignore[assignment]

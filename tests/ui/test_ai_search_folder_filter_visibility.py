@@ -16,18 +16,18 @@ from PySide6.QtQuick import QQuickItem, QQuickWindow
 from PySide6.QtTest import QTest
 from pytestqt.qtbot import QtBot
 
-from exif_turbo.data.ai_vec1_repository import AiVec1Repository
-from exif_turbo.data.image_index_repository import ImageIndexRepository
-from exif_turbo.indexing.ai_indexer_service import AiIndexerService
-from exif_turbo.ui.models.checked_filter_proxy_model import CheckedFilterProxyModel
-from exif_turbo.ui.models.exif_list_model import ExifListModel
-from exif_turbo.ui.models.folder_list_model import FolderListModel
-from exif_turbo.ui.models.search_list_model import SearchListModel
-from exif_turbo.ui.models.settings_model import SettingsModel
-from exif_turbo.ui.providers.preview_image_provider import PreviewImageProvider
-from exif_turbo.ui.providers.raw_image_provider import RawImageProvider
-from exif_turbo.ui.providers.thumb_image_provider import ThumbnailImageProvider
-from exif_turbo.ui.view_models.app_controller import AppController
+from donkeylens.data.ai_vec1_repository import AiVec1Repository
+from donkeylens.data.image_index_repository import ImageIndexRepository
+from donkeylens.indexing.ai_indexer_service import AiIndexerService
+from donkeylens.ui.models.checked_filter_proxy_model import CheckedFilterProxyModel
+from donkeylens.ui.models.exif_list_model import ExifListModel
+from donkeylens.ui.models.folder_list_model import FolderListModel
+from donkeylens.ui.models.search_list_model import SearchListModel
+from donkeylens.ui.models.settings_model import SettingsModel
+from donkeylens.ui.providers.preview_image_provider import PreviewImageProvider
+from donkeylens.ui.providers.raw_image_provider import RawImageProvider
+from donkeylens.ui.providers.thumb_image_provider import ThumbnailImageProvider
+from donkeylens.ui.view_models.app_controller import AppController
 from tests.ui.test_folder_management import (
     _PAUSE_MS,
     _QML_PATH,
@@ -97,14 +97,14 @@ def test_image_search_replacement_and_escape_preserve_committed_query(
     theme: str,
 ) -> None:
     # Arrange
-    extension_value = os.environ.get("EXIF_TURBO_VEC1_EXTENSION")
+    extension_value = os.environ.get("DONKEYLENS_VEC1_EXTENSION")
     if not extension_value:
-        pytest.skip("EXIF_TURBO_VEC1_EXTENSION is not configured")
+        pytest.skip("DONKEYLENS_VEC1_EXTENSION is not configured")
     extension = Path(extension_value)
     if not extension.is_file():
-        pytest.fail("EXIF_TURBO_VEC1_EXTENSION does not point to a file")
+        pytest.fail("DONKEYLENS_VEC1_EXTENSION does not point to a file")
     monkeypatch.setattr(
-        "exif_turbo.data.ai_search_session.bundled_vec1_extension", lambda: extension
+        "donkeylens.data.ai_search_session.bundled_vec1_extension", lambda: extension
     )
     db_path, base, alpha_dir, beta_dir = folder_demo_db
     search_model = SearchListModel(cache_dir=base / "thumbs")
@@ -384,7 +384,7 @@ def test_ai_search_select_all_marks_only_ai_results(
         (1, ai_result_paths[0], "canon_0.jpg", "{}", 123, 1.0),
         (5, ai_result_paths[1], "nikon_1.jpg", "{}", 123, 1.0),
     ]
-    with patch("exif_turbo.ui.view_models.app_controller.AiSearchWorker.run", autospec=True) as mocked_run:
+    with patch("donkeylens.ui.view_models.app_controller.AiSearchWorker.run", autospec=True) as mocked_run:
         def _emit_ai_results(worker: object) -> None:
             worker.results_ready.emit(fake_rows, len(fake_rows), [], worker._serial)  # type: ignore[attr-defined]
 
@@ -459,7 +459,7 @@ def test_clear_search_button_in_ai_mode_triggers_empty_ai_search(
     controller.setAiSearchMode(True)
     root.setProperty("_aiSearchMode", True)
 
-    with patch("exif_turbo.ui.view_models.app_controller.AiSearchWorker.run", autospec=True) as mocked_run:
+    with patch("donkeylens.ui.view_models.app_controller.AiSearchWorker.run", autospec=True) as mocked_run:
         def _emit_results(worker: object) -> None:
             worker.results_ready.emit([], 0, [], worker._serial)  # type: ignore[attr-defined]
 
@@ -560,11 +560,11 @@ def test_browse_button_after_image_search_opens_target_folder(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     # Arrange
-    extension_value = os.environ.get("EXIF_TURBO_VEC1_EXTENSION")
+    extension_value = os.environ.get("DONKEYLENS_VEC1_EXTENSION")
     if not extension_value:
-        pytest.skip("EXIF_TURBO_VEC1_EXTENSION is not configured")
+        pytest.skip("DONKEYLENS_VEC1_EXTENSION is not configured")
     extension = Path(extension_value)
-    monkeypatch.setattr("exif_turbo.data.ai_search_session.bundled_vec1_extension", lambda: extension)
+    monkeypatch.setattr("donkeylens.data.ai_search_session.bundled_vec1_extension", lambda: extension)
     db_path, base, alpha_dir, beta_dir = folder_demo_db
     search_model = SearchListModel(cache_dir=base / "thumbs")
     controller = AppController(db_path, search_model, ExifListModel(), FolderListModel())

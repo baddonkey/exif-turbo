@@ -48,7 +48,7 @@ def run(cmd: list[str], *, capture: bool = False) -> str:
 
 
 def read_version() -> str:
-    init_file = REPO_ROOT / "src" / "exif_turbo" / "__init__.py"
+    init_file = REPO_ROOT / "src" / "donkeylens" / "__init__.py"
     text = init_file.read_text(encoding="utf-8")
     match = re.search(r"__version__\s*=\s*['\"]([^'\"]+)['\"]", text)
     if not match:
@@ -65,7 +65,7 @@ def version_from_tag(tag: str) -> str:
 
 
 def ensure_release_exists(tag: str) -> None:
-    run(["gh", "release", "view", tag, "--repo", "baddonkey/exif-turbo"])
+    run(["gh", "release", "view", tag, "--repo", "baddonkey/donkeylens"])
 
 
 def build_linux_packages(
@@ -100,7 +100,7 @@ def delete_existing_linux_assets(
             "view",
             tag,
             "--repo",
-            "baddonkey/exif-turbo",
+            "baddonkey/donkeylens",
             "--json",
             "assets",
         ],
@@ -134,7 +134,7 @@ def delete_existing_linux_assets(
                     tag,
                     name,
                     "--repo",
-                    "baddonkey/exif-turbo",
+                    "baddonkey/donkeylens",
                     "--yes",
                 ]
             )
@@ -149,7 +149,7 @@ def upload_linux_assets(tag: str, assets: list[Path]) -> None:
 
     cmd = ["gh", "release", "upload", tag]
     cmd += [str(asset) for asset in assets]
-    cmd += ["--repo", "baddonkey/exif-turbo", "--clobber"]
+    cmd += ["--repo", "baddonkey/donkeylens", "--clobber"]
     run(cmd)
 
 
@@ -169,7 +169,7 @@ def print_summary(tag: str) -> None:
             "view",
             tag,
             "--repo",
-            "baddonkey/exif-turbo",
+            "baddonkey/donkeylens",
             "--json",
             "assets,url",
         ],
@@ -182,7 +182,7 @@ def print_summary(tag: str) -> None:
         if name.endswith(".deb") or name.endswith(".rpm"):
             size = int(asset.get("size", 0))
             print(f"- {name} ({size} bytes)")
-    print(f"\nRelease URL: {data.get('url', f'https://github.com/baddonkey/exif-turbo/releases/tag/{tag}')}")
+    print(f"\nRelease URL: {data.get('url', f'https://github.com/baddonkey/donkeylens/releases/tag/{tag}')}")
 
 
 def main() -> int:
@@ -194,7 +194,7 @@ def main() -> int:
     )
     parser.add_argument(
         "--tag",
-        help="Release tag (for example v1.14.7). Defaults to current src/exif_turbo/__init__.py version.",
+        help="Release tag (for example v1.14.7). Defaults to current src/donkeylens/__init__.py version.",
     )
     parser.add_argument(
         "--skip-build",
@@ -257,11 +257,11 @@ def main() -> int:
         assets: list[Path] = []
         if include_deb:
             if "amd64" in deb_arches:
-                assets.append(REPO_ROOT / "dist" / f"exif-turbo-{version}-linux-amd64.deb")
+                assets.append(REPO_ROOT / "dist" / f"donkeylens-{version}-linux-amd64.deb")
             if "arm64" in deb_arches:
-                assets.append(REPO_ROOT / "dist" / f"exif-turbo-{version}-linux-arm64.deb")
+                assets.append(REPO_ROOT / "dist" / f"donkeylens-{version}-linux-arm64.deb")
         if include_rpm:
-            assets.append(REPO_ROOT / "dist" / f"exif-turbo-{version}-linux-x86_64.rpm")
+            assets.append(REPO_ROOT / "dist" / f"donkeylens-{version}-linux-x86_64.rpm")
 
         print("Expected upload artifacts:")
         for asset in assets:

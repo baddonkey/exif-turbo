@@ -89,7 +89,7 @@ def test_readme_demo_poster_credit_names_photographer_and_license() -> None:
     readme = REPO_ROOT / "README.md"
 
     # Act
-    credit = _credit_after_screenshot(readme, "exif-turbo-demo-poster")
+    credit = _credit_after_screenshot(readme, "donkeylens-demo-poster")
 
     # Assert
     assert "Giles Laurent" in credit

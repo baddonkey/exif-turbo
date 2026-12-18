@@ -25,14 +25,14 @@ def test_smoke_release_requires_successful_process_and_report(
 ) -> None:
     # Arrange
     executable = tmp_path / "app"
-    monkeypatch.setenv("EXIF_TURBO_VEC1_EXTENSION", "external-extension")
+    monkeypatch.setenv("DONKEYLENS_VEC1_EXTENSION", "external-extension")
 
     def run(command: list[str], **kwargs: object) -> subprocess.CompletedProcess[bytes]:
         report = Path(command[-1])
         env = kwargs["env"]
         assert isinstance(env, dict)
         assert env["HF_HUB_OFFLINE"] == env["TRANSFORMERS_OFFLINE"] == "1"
-        assert "EXIF_TURBO_VEC1_EXTENSION" not in env
+        assert "DONKEYLENS_VEC1_EXTENSION" not in env
         assert kwargs["timeout"] == 120
         if payload is not None:
             report.write_text(json.dumps(payload), encoding="utf-8")

@@ -7,10 +7,10 @@ from PySide6.QtCore import QObject, QUrl
 from PySide6.QtQml import QQmlApplicationEngine, QQmlComponent
 from pytestqt.qtbot import QtBot
 
-from exif_turbo.ui.models import settings_model as settings_model_module
-from exif_turbo.ui.models.settings_model import SettingsModel
+from donkeylens.ui.models import settings_model as settings_model_module
+from donkeylens.ui.models.settings_model import SettingsModel
 
-_QML_DIR = Path(__file__).resolve().parents[2] / "src" / "exif_turbo" / "ui" / "qml"
+_QML_DIR = Path(__file__).resolve().parents[2] / "src" / "donkeylens" / "ui" / "qml"
 
 
 def test_gpu_acceleration_defaults_to_disabled(qtbot: QtBot, tmp_path: Path) -> None:

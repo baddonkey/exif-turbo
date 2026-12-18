@@ -7,11 +7,11 @@ from pathlib import Path
 
 import pytest
 
-from exif_turbo.data.duplicate_review_repository import (
+from donkeylens.data.duplicate_review_repository import (
     DuplicateReviewRepository, ReviewFile, SavedReviewGroup, review_group_key,
 )
-from exif_turbo.data.image_index_repository import ImageIndexRepository
-from exif_turbo.models.duplicate_evidence import RepresentativeAudit, VisualPairEvidence
+from donkeylens.data.image_index_repository import ImageIndexRepository
+from donkeylens.models.duplicate_evidence import RepresentativeAudit, VisualPairEvidence
 
 
 def _members(tmp_path: Path) -> list[ReviewFile]:

@@ -9,22 +9,22 @@ import pytest
 from PySide6.QtCore import QObject, QUrl
 from pytestqt.qtbot import QtBot
 
-from exif_turbo.data.duplicate_review_repository import (
+from donkeylens.data.duplicate_review_repository import (
     DuplicateReviewRepository, ReviewFile, SavedReviewGroup,
 )
-from exif_turbo.data.image_index_repository import ImageIndexRepository
-from exif_turbo.data.indexed_folder_repository import IndexedFolderRepository
-from exif_turbo.data.recycle_bin_repository import RecycleBinRepository
-from exif_turbo.indexing.duplicate_apply import DuplicateApplyFailure, DuplicateApplyResult
-from exif_turbo.indexing.duplicate_scan import DuplicateScanResult
-from exif_turbo.indexing.exact_duplicates import ScanIssue
-from exif_turbo.indexing.recycle_bin_storage import RecycleBinStorage
-from exif_turbo.models.duplicate_evidence import RepresentativeAudit, VisualPairEvidence
-from exif_turbo.ui.models.settings_model import SettingsModel
-from exif_turbo.ui.view_models import duplicate_controller
-from exif_turbo.ui.view_models.duplicate_controller import DuplicateController
-from exif_turbo.ui.workers.duplicate_worker import DuplicateApplyWorker, DuplicateScanWorker
-from exif_turbo.utils.thumb_cache import thumb_cache_name_from_stamp
+from donkeylens.data.image_index_repository import ImageIndexRepository
+from donkeylens.data.indexed_folder_repository import IndexedFolderRepository
+from donkeylens.data.recycle_bin_repository import RecycleBinRepository
+from donkeylens.indexing.duplicate_apply import DuplicateApplyFailure, DuplicateApplyResult
+from donkeylens.indexing.duplicate_scan import DuplicateScanResult
+from donkeylens.indexing.exact_duplicates import ScanIssue
+from donkeylens.indexing.recycle_bin_storage import RecycleBinStorage
+from donkeylens.models.duplicate_evidence import RepresentativeAudit, VisualPairEvidence
+from donkeylens.ui.models.settings_model import SettingsModel
+from donkeylens.ui.view_models import duplicate_controller
+from donkeylens.ui.view_models.duplicate_controller import DuplicateController
+from donkeylens.ui.workers.duplicate_worker import DuplicateApplyWorker, DuplicateScanWorker
+from donkeylens.utils.thumb_cache import thumb_cache_name_from_stamp
 from tests.conftest import seed_content_hashes
 
 

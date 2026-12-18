@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from exif_turbo.tagging.exif_metadata_writer import (
+from donkeylens.tagging.exif_metadata_writer import (
     ExifMetadataWriteError,
     ExifMetadataWriter,
 )
@@ -39,7 +39,7 @@ def test_write_keywords_builds_exact_arguments_with_target_last_and_verifies(
         return subprocess.CompletedProcess(arguments, 0, stdout, "")
 
     monkeypatch.setattr(
-        "exif_turbo.tagging.exif_metadata_writer.find_exiftool",
+        "donkeylens.tagging.exif_metadata_writer.find_exiftool",
         lambda: "C:/tools/exiftool.exe",
     )
     monkeypatch.setattr(subprocess, "run", fake_run)
@@ -97,7 +97,7 @@ def test_discard_description_clears_all_supported_fields_and_verifies(tmp_path: 
         return subprocess.CompletedProcess(arguments, 0, '[{"SourceFile":"copy.jpg"}]' if "-json" in arguments else "updated", "")
 
     monkeypatch.setattr(subprocess, "run", fake_run)
-    monkeypatch.setattr("exif_turbo.tagging.exif_metadata_writer.find_exiftool", lambda: "exiftool")
+    monkeypatch.setattr("donkeylens.tagging.exif_metadata_writer.find_exiftool", lambda: "exiftool")
 
     # Act
     ExifMetadataWriter().discard_embedded_description(target)
@@ -119,7 +119,7 @@ def test_discard_description_refuses_source_and_reports_failed_verification(tmp_
         return subprocess.CompletedProcess(arguments, 0, '[{"XMP-dc:Description":"Still present"}]', "")
 
     monkeypatch.setattr(subprocess, "run", fake_run)
-    monkeypatch.setattr("exif_turbo.tagging.exif_metadata_writer.find_exiftool", lambda: "exiftool")
+    monkeypatch.setattr("donkeylens.tagging.exif_metadata_writer.find_exiftool", lambda: "exiftool")
     writer = ExifMetadataWriter()
 
     # Act / Assert
@@ -132,7 +132,7 @@ def test_discard_description_refuses_source_and_reports_failed_verification(tmp_
 def test_discard_description_real_exiftool_removes_multilingual_description(tmp_path: Path) -> None:
     # Arrange
     from PIL import Image
-    from exif_turbo.indexing.exif_metadata_extractor import find_exiftool, is_exiftool_available
+    from donkeylens.indexing.exif_metadata_extractor import find_exiftool, is_exiftool_available
 
     if not is_exiftool_available():
         pytest.skip("ExifTool is required for the metadata integration test")
@@ -160,7 +160,7 @@ def test_discard_description_real_exiftool_removes_multilingual_description(tmp_
 def test_write_description_real_exiftool_matches_multiline_unicode(tmp_path: Path) -> None:
     # Arrange
     from PIL import Image
-    from exif_turbo.indexing.exif_metadata_extractor import find_exiftool, is_exiftool_available
+    from donkeylens.indexing.exif_metadata_extractor import find_exiftool, is_exiftool_available
 
     if not is_exiftool_available():
         pytest.skip("ExifTool is required for the metadata integration test")
@@ -206,7 +206,7 @@ def test_write_description_can_skip_xpcomment(
         return subprocess.CompletedProcess(arguments, 0, "updated", "")
 
     monkeypatch.setattr(
-        "exif_turbo.tagging.exif_metadata_writer.find_exiftool", lambda: "exiftool"
+        "donkeylens.tagging.exif_metadata_writer.find_exiftool", lambda: "exiftool"
     )
     monkeypatch.setattr(subprocess, "run", fake_run)
 
@@ -250,7 +250,7 @@ def test_write_keywords_excluded_existing_labels_are_not_merged_back(
         return subprocess.CompletedProcess(arguments, 0, stdout, "")
 
     monkeypatch.setattr(
-        "exif_turbo.tagging.exif_metadata_writer.find_exiftool",
+        "donkeylens.tagging.exif_metadata_writer.find_exiftool",
         lambda: "C:/tools/exiftool.exe",
     )
     monkeypatch.setattr(subprocess, "run", fake_run)
@@ -291,7 +291,7 @@ def test_write_keywords_empty_labels_clears_and_verifies_without_empty_write(
         return subprocess.CompletedProcess(arguments, 0, stdout, "")
 
     monkeypatch.setattr(
-        "exif_turbo.tagging.exif_metadata_writer.find_exiftool", lambda: "exiftool"
+        "donkeylens.tagging.exif_metadata_writer.find_exiftool", lambda: "exiftool"
     )
     monkeypatch.setattr(subprocess, "run", fake_run)
 
@@ -333,7 +333,7 @@ def test_write_keywords_mp4_writes_and_verifies_xmp_and_windows_tags(
         return subprocess.CompletedProcess(arguments, 0, stdout, "")
 
     monkeypatch.setattr(
-        "exif_turbo.tagging.exif_metadata_writer.find_exiftool",
+        "donkeylens.tagging.exif_metadata_writer.find_exiftool",
         lambda: "C:/tools/exiftool.exe",
     )
     monkeypatch.setattr(subprocess, "run", fake_run)
@@ -470,7 +470,7 @@ def test_write_keywords_readback_mismatch_reports_field_values(
         return subprocess.CompletedProcess(arguments, 0, "updated", "")
 
     monkeypatch.setattr(
-        "exif_turbo.tagging.exif_metadata_writer.find_exiftool", lambda: "exiftool"
+        "donkeylens.tagging.exif_metadata_writer.find_exiftool", lambda: "exiftool"
     )
     monkeypatch.setattr(subprocess, "run", fake_run)
 
@@ -486,7 +486,7 @@ def test_write_keywords_real_exiftool_stores_xmp_subject_as_rdf_bag(
 ) -> None:
     # Arrange
     from PIL import Image
-    from exif_turbo.indexing.exif_metadata_extractor import find_exiftool, is_exiftool_available
+    from donkeylens.indexing.exif_metadata_extractor import find_exiftool, is_exiftool_available
 
     if not is_exiftool_available():
         pytest.skip("ExifTool is required for the metadata integration test")
@@ -530,7 +530,7 @@ def test_write_keywords_real_exiftool_preserves_unicode_labels(
 ) -> None:
     # Arrange
     from PIL import Image
-    from exif_turbo.indexing.exif_metadata_extractor import find_exiftool, is_exiftool_available
+    from donkeylens.indexing.exif_metadata_extractor import find_exiftool, is_exiftool_available
 
     if not is_exiftool_available():
         pytest.skip("ExifTool is required for the metadata integration test")
@@ -573,7 +573,7 @@ def test_write_description_real_exiftool_preserves_unicode_in_iptc_caption(
 ) -> None:
     # Arrange
     from PIL import Image
-    from exif_turbo.indexing.exif_metadata_extractor import find_exiftool, is_exiftool_available
+    from donkeylens.indexing.exif_metadata_extractor import find_exiftool, is_exiftool_available
 
     if not is_exiftool_available():
         pytest.skip("ExifTool is required for the metadata integration test")
@@ -644,7 +644,7 @@ def test_write_keywords_auto_repair_disabled_leaves_xmp_header_unchanged(
         return subprocess.CompletedProcess(arguments, 0, "updated", "")
 
     monkeypatch.setattr(
-        "exif_turbo.tagging.exif_metadata_writer.find_exiftool", lambda: "exiftool"
+        "donkeylens.tagging.exif_metadata_writer.find_exiftool", lambda: "exiftool"
     )
     monkeypatch.setattr(subprocess, "run", fake_run)
 

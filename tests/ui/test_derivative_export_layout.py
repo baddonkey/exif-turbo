@@ -12,7 +12,7 @@ from PySide6.QtCore import QObject, QPointF, QUrl, QTranslator, QMetaObject, Qt
 from PySide6.QtQml import QQmlApplicationEngine
 from pytestqt.qtbot import QtBot
 
-from exif_turbo.ui.models.settings_model import SettingsModel
+from donkeylens.ui.models.settings_model import SettingsModel
 
 
 class GermanTranslator(QTranslator):
@@ -20,7 +20,7 @@ class GermanTranslator(QTranslator):
         super().__init__()
         source = (
             Path(__file__).resolve().parents[2]
-            / "src/exif_turbo/i18n/locales/de/LC_MESSAGES/exif_turbo.po"
+            / "src/donkeylens/i18n/locales/de/LC_MESSAGES/donkeylens.po"
         )
         with source.open("rb") as catalog_file:
             catalog = read_po(catalog_file, locale="de")
@@ -59,7 +59,7 @@ ApplicationWindow {
         dialog.sampleSourcePath = "DSC_1234.jpg"
     }
 }'''
-    base = Path(__file__).resolve().parents[2] / "src/exif_turbo/ui/qml/LayoutCheck.qml"
+    base = Path(__file__).resolve().parents[2] / "src/donkeylens/ui/qml/LayoutCheck.qml"
     try:
         qml_engine.loadData(source, QUrl.fromLocalFile(str(base)))
         qtbot.waitUntil(lambda: bool(qml_engine.rootObjects()), timeout=5_000)

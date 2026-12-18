@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from exif_turbo.models.duplicate_settings import (
+from donkeylens.models.duplicate_settings import (
     VISUAL_PRECISION_SIMILARITY,
     DuplicateSettings,
 )

@@ -8,17 +8,17 @@ import numpy as np
 import pytest
 from pytestqt.qtbot import QtBot
 
-from exif_turbo.data.duplicate_review_repository import SavedReviewGroup
-from exif_turbo.data.ai_vec1_repository import AiVec1Repository
-from exif_turbo.data.image_index_repository import ImageIndexRepository
-from exif_turbo.data.indexed_folder_repository import IndexedFolderRepository
-from exif_turbo.indexing.duplicate_scan import DuplicateScanResult
-from exif_turbo.models.ai_model_profile import DEFAULT_AI_MODEL_PROFILE
-from exif_turbo.data.duplicate_review_repository import DuplicateReviewRepository
-from exif_turbo.ui.workers import duplicate_worker
-from exif_turbo.ui.models.settings_model import SettingsModel
-from exif_turbo.ui.view_models.duplicate_controller import DuplicateController
-from exif_turbo.ui.workers.duplicate_worker import DuplicateScanWorker, ProgressThrottle
+from donkeylens.data.duplicate_review_repository import SavedReviewGroup
+from donkeylens.data.ai_vec1_repository import AiVec1Repository
+from donkeylens.data.image_index_repository import ImageIndexRepository
+from donkeylens.data.indexed_folder_repository import IndexedFolderRepository
+from donkeylens.indexing.duplicate_scan import DuplicateScanResult
+from donkeylens.models.ai_model_profile import DEFAULT_AI_MODEL_PROFILE
+from donkeylens.data.duplicate_review_repository import DuplicateReviewRepository
+from donkeylens.ui.workers import duplicate_worker
+from donkeylens.ui.models.settings_model import SettingsModel
+from donkeylens.ui.view_models.duplicate_controller import DuplicateController
+from donkeylens.ui.workers.duplicate_worker import DuplicateScanWorker, ProgressThrottle
 from tests.conftest import seed_content_hashes
 
 
@@ -26,9 +26,9 @@ def test_scan_worker_visual_owns_prepared_backend_and_persists_neighbor_snapshot
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, qtbot: QtBot,
 ) -> None:
     # Arrange
-    extension = os.environ.get("EXIF_TURBO_VEC1_EXTENSION")
+    extension = os.environ.get("DONKEYLENS_VEC1_EXTENSION")
     if not extension:
-        pytest.skip("EXIF_TURBO_VEC1_EXTENSION is not configured")
+        pytest.skip("DONKEYLENS_VEC1_EXTENSION is not configured")
     db_path = tmp_path / "index.db"
     images = ImageIndexRepository(db_path, key="")
     folders = IndexedFolderRepository(db_path, key="")

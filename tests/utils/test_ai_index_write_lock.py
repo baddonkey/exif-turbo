@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from exif_turbo.utils.ai_index_write_lock import AiIndexWriteLock
+from donkeylens.utils.ai_index_write_lock import AiIndexWriteLock
 
 
 def test_ai_index_write_lock_concurrent_writer_fails_then_can_retry(tmp_path: Path) -> None:

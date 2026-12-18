@@ -23,7 +23,7 @@ def test_ensure_release_environment_sync_failure_does_not_launch_build(
 ) -> None:
     # Arrange
     monkeypatch.setattr(release_environment, "REPO_ROOT", tmp_path)
-    monkeypatch.delenv("EXIF_TURBO_LOCKED_BUILD", raising=False)
+    monkeypatch.delenv("DONKEYLENS_LOCKED_BUILD", raising=False)
     monkeypatch.setattr(sys, "argv", ["build_linux.py", "--deb-only"])
     calls: list[tuple[list[str], Path, dict[str, str]]] = []
 
@@ -50,7 +50,7 @@ def test_ensure_release_environment_sync_failure_does_not_launch_build(
     assert command[-2:] == ["--project", str(tmp_path)]
     assert cwd == tmp_path
     assert Path(environment["UV_PROJECT_ENVIRONMENT"]).parent == tmp_path / "build"
-    assert environment["EXIF_TURBO_LOCKED_BUILD"] == str(script.resolve())
+    assert environment["DONKEYLENS_LOCKED_BUILD"] == str(script.resolve())
 
 
 def test_ensure_release_environment_sync_success_launches_locked_python(
@@ -58,7 +58,7 @@ def test_ensure_release_environment_sync_success_launches_locked_python(
 ) -> None:
     # Arrange
     monkeypatch.setattr(release_environment, "REPO_ROOT", tmp_path)
-    monkeypatch.delenv("EXIF_TURBO_LOCKED_BUILD", raising=False)
+    monkeypatch.delenv("DONKEYLENS_LOCKED_BUILD", raising=False)
     monkeypatch.setattr(sys, "argv", ["build_linux.py", "--deb-only"])
     calls: list[tuple[list[str], Path, dict[str, str]]] = []
 
@@ -85,7 +85,7 @@ def test_ensure_release_environment_sync_success_launches_locked_python(
     assert cwd == tmp_path
     assert environment["VIRTUAL_ENV"] == str(virtualenv)
     assert environment["PATH"].split(os.pathsep)[0] == str(executable_dir)
-    assert environment["EXIF_TURBO_LOCKED_BUILD"] == str(script.resolve())
+    assert environment["DONKEYLENS_LOCKED_BUILD"] == str(script.resolve())
 
 
 def test_ensure_release_environment_locked_child_does_not_restart(
@@ -98,7 +98,7 @@ def test_ensure_release_environment_locked_child_does_not_restart(
         f"release-venv-{sys.platform}-{release_environment.platform.machine()}-"
         f"{sys.version_info.major}.{sys.version_info.minor}"
     )
-    monkeypatch.setenv("EXIF_TURBO_LOCKED_BUILD", str(script.resolve()))
+    monkeypatch.setenv("DONKEYLENS_LOCKED_BUILD", str(script.resolve()))
     monkeypatch.setattr(sys, "prefix", str(environment))
 
     def run(*args: object, **kwargs: object) -> None:
@@ -110,7 +110,7 @@ def test_ensure_release_environment_locked_child_does_not_restart(
     release_environment.ensure_release_environment(script)
 
     # Assert
-    assert os.environ["EXIF_TURBO_LOCKED_BUILD"] == str(script.resolve())
+    assert os.environ["DONKEYLENS_LOCKED_BUILD"] == str(script.resolve())
 
 
 @pytest.mark.parametrize("builder", [build_windows, build_macos, build_linux])

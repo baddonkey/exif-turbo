@@ -6,9 +6,9 @@ from pathlib import Path
 import pytest
 from pytestqt.qtbot import QtBot
 
-from exif_turbo.data.image_index_repository import ImageIndexRepository
-from exif_turbo.ui.workers.bulk_op_worker import BulkOpWorker
-from exif_turbo.utils.json_export import JsonExportFormat
+from donkeylens.data.image_index_repository import ImageIndexRepository
+from donkeylens.ui.workers.bulk_op_worker import BulkOpWorker
+from donkeylens.utils.json_export import JsonExportFormat
 
 
 @pytest.fixture

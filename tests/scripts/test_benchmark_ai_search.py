@@ -10,9 +10,9 @@ from scripts.benchmark_ai_search import run_benchmark
 
 def test_ai_search_benchmark_reports_five_view_encrypted_search() -> None:
     # Arrange
-    extension = os.environ.get("EXIF_TURBO_VEC1_EXTENSION")
+    extension = os.environ.get("DONKEYLENS_VEC1_EXTENSION")
     if not extension:
-        pytest.skip("EXIF_TURBO_VEC1_EXTENSION is not configured")
+        pytest.skip("DONKEYLENS_VEC1_EXTENSION is not configured")
 
     # Act
     result = run_benchmark(Path(extension), image_count=20, batch_size=7, repeats=2)

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from itertools import combinations
 
-from exif_turbo.models.duplicate_family import DuplicateFamilyIndex
+from donkeylens.models.duplicate_family import DuplicateFamilyIndex
 
 
 def test_family_index_chain_retains_only_original_matches() -> None:

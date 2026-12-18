@@ -91,7 +91,7 @@ def test_staged_vec1_supported_platform_hashes_final_binary(
         monkeypatch.setenv(build_vec1.STAGE_ENV, str(stage))
         paths, binaries, hidden = build_vec1.spec_inputs()
         assert paths == [str(stage)]
-        assert binaries == [(str(binary), "exif_turbo/assets/native")]
+        assert binaries == [(str(binary), "donkeylens/assets/native")]
         assert hidden == ["_vec1_release_hash"]
 
 
@@ -155,8 +155,8 @@ def test_spec_inputs_unstaged_or_missing_files_are_safe(
 
 
 def test_sign_bundle_preserves_signed_vec1(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    app = tmp_path / "exif-turbo.app"
-    native = app / "Contents" / "Resources" / "exif_turbo" / "assets" / "native"
+    app = tmp_path / "donkeylens.app"
+    native = app / "Contents" / "Resources" / "donkeylens" / "assets" / "native"
     native.mkdir(parents=True)
     vec1 = native / "vec1.dylib"
     vec1.touch()
@@ -173,10 +173,10 @@ def test_sign_bundle_preserves_signed_vec1(tmp_path: Path, monkeypatch: pytest.M
 @pytest.mark.parametrize(
     ("spec", "system", "machine"),
     [
-        ("exif-turbo-deb.spec", "linux", "x86_64"),
-        ("exif-turbo-rpm.spec", "linux", "aarch64"),
-        ("exif-turbo-macos-arm.spec", "darwin", "arm64"),
-        ("exif-turbo.spec", "win32", "AMD64"),
+        ("donkeylens-deb.spec", "linux", "x86_64"),
+        ("donkeylens-rpm.spec", "linux", "aarch64"),
+        ("donkeylens-macos-arm.spec", "darwin", "arm64"),
+        ("donkeylens.spec", "win32", "AMD64"),
     ],
 )
 def test_specs_staged_vec1_collects_binary_and_digest(
@@ -235,8 +235,8 @@ def test_specs_staged_vec1_collects_binary_and_digest(
     assert (r"nested\FAISS_CPU-1.14.3.dist-info\RECORD", "faiss-record", "DATA") not in result.datas
     assert ("other-1.0.dist-info/METADATA", "other-metadata", "DATA") in result.datas
     if system == "darwin":
-        assert (str(Path("exif_turbo/assets/native/vec1.dylib")), str(tmp_path / name), "DATA") in result.datas
+        assert (str(Path("donkeylens/assets/native/vec1.dylib")), str(tmp_path / name), "DATA") in result.datas
     elif system != "win32":
-        assert (str(tmp_path / name), "exif_turbo/assets/native") in captured["binaries"]
+        assert (str(tmp_path / name), "donkeylens/assets/native") in captured["binaries"]
     else:
-        assert (r"build\vec1\vec1.dll", r"exif_turbo\assets\native") in captured["binaries"]
+        assert (r"build\vec1\vec1.dll", r"donkeylens\assets\native") in captured["binaries"]

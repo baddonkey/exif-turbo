@@ -1,0 +1,5442 @@
+# Italian translations for PROJECT.
+# Copyright (C) 2026 ORGANIZATION
+# This file is distributed under the same license as the PROJECT project.
+# FIRST AUTHOR <EMAIL@ADDRESS>, 2026.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: PROJECT VERSION\n"
+"Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
+"POT-Creation-Date: 2026-10-30 20:41+0100\n"
+"PO-Revision-Date: 2026-04-25 17:34+0200\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language: it\n"
+"Language-Team: it <LL@li.org>\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.18.0\n"
+
+msgid "Duplicates"
+msgstr "Duplicati"
+
+msgid "Recycle Bin"
+msgstr "Cestino"
+
+msgid "Open Recycle Bin"
+msgstr "Apri il cestino"
+
+msgid "View in Recycle Bin"
+msgstr "Mostra nel cestino"
+
+msgid "Undo"
+msgstr "Annulla"
+
+msgid "Keep"
+msgstr "Conserva"
+
+msgid "Move to bin"
+msgstr "Sposta nel cestino"
+
+msgid "Keep all"
+msgstr "Conserva tutto"
+
+msgid "Skip"
+msgstr "Salta"
+
+msgid "Retry selected"
+msgstr "Riprova selezionati"
+
+msgid "Pending only"
+msgstr "Solo in sospeso"
+
+msgid "Pending"
+msgstr "In sospeso"
+
+msgid "A Recycle Bin operation is already running"
+msgstr "È già in corso un'operazione del cestino"
+
+msgid "A keeper check is required for duplicate removal"
+msgstr "La rimozione dei duplicati richiede una verifica dei file da conservare"
+
+msgid "A keeper is no longer accessible"
+msgstr "Un file da conservare non è più accessibile"
+
+msgid "Another operation is already running"
+msgstr "È già in corso un'altra operazione"
+
+msgid "At least one file must be kept"
+msgstr "È necessario conservare almeno un file"
+
+msgid "Atomic no-overwrite rename is unavailable"
+msgstr "La ridenominazione atomica senza sovrascrittura non è disponibile"
+
+msgid "Batch contains duplicate entries"
+msgstr "Il gruppo contiene voci duplicate"
+
+msgid "Cache stamp unavailable: {path}"
+msgstr "Riferimento temporale della cache non disponibile: {path}"
+
+msgid "Canceled before moving the original"
+msgstr "Annullato prima dello spostamento dell'originale"
+
+msgid "Cannot move an item already in the Recycle Bin"
+msgstr "Impossibile spostare un elemento già nel cestino"
+
+msgid "Cannot restore inside the Recycle Bin"
+msgstr "Impossibile ripristinare all'interno del cestino"
+
+msgid "Choose a local destination file"
+msgstr "Scegli un file di destinazione locale"
+
+msgid "Choose a local destination folder"
+msgstr "Scegli una cartella di destinazione locale"
+
+msgid "Complete the group review before moving files"
+msgstr "Completa la revisione del gruppo prima di spostare i file"
+
+msgid "Complete the group review before retrying"
+msgstr "Completa la revisione del gruppo prima di riprovare"
+
+msgid "Could not extract metadata for restored file: {path}"
+msgstr "Impossibile estrarre i metadati del file ripristinato: {path}"
+
+msgid "Could not synchronize the restored sidecar: {path}"
+msgstr "Impossibile sincronizzare il file associato ripristinato: {path}"
+
+msgid "Duplicate choices or files changed; review the summary again"
+msgstr "Le scelte sui duplicati o i file sono cambiati; controlla di nuovo il riepilogo"
+
+msgid "Duplicate group was requested more than once"
+msgstr "Il gruppo di duplicati è stato richiesto più volte"
+
+msgid "Duplicate removal requires a reviewed file fingerprint"
+msgstr "La rimozione dei duplicati richiede un'impronta del file verificata"
+
+msgid "Duplicate review is already open"
+msgstr "La revisione dei duplicati è già aperta"
+
+msgid "Duplicate review is locked"
+msgstr "La revisione dei duplicati è bloccata"
+
+msgid "Duplicate scan scope contains a disabled or unknown folder"
+msgstr "L'ambito della scansione dei duplicati contiene una cartella disattivata o sconosciuta"
+
+msgid "Duplicate scope includes a disabled or unknown folder"
+msgstr "L'ambito dei duplicati contiene una cartella disattivata o sconosciuta"
+
+msgid "Duplicate worker exited without a result"
+msgstr "Il processo dei duplicati è terminato senza risultato"
+
+msgid "Enable local AI indexing or select another detection method"
+msgstr "Attiva l'indicizzazione IA locale o scegli un altro metodo di rilevamento"
+
+msgid "Entries must belong to the completed batch"
+msgstr "Le voci devono appartenere al gruppo completato"
+
+msgid "Entry cannot be permanently removed in its current state"
+msgstr "La voce non può essere eliminata definitivamente nel suo stato attuale"
+
+msgid "Entry does not match the reviewed duplicate removal"
+msgstr "La voce non corrisponde alla rimozione del duplicato revisionata"
+
+msgid "Entry has no image checksum"
+msgstr "La voce non ha una somma di controllo dell'immagine"
+
+msgid "Entry has no interrupted operation to retry"
+msgstr "La voce non ha operazioni interrotte da riprovare"
+
+msgid "Entry has no restore destination"
+msgstr "La voce non ha una destinazione di ripristino"
+
+msgid "Entry has no sidecar checksum"
+msgstr "La voce non ha una somma di controllo del file associato"
+
+msgid "Entry is not being restored to this destination"
+msgstr "La voce non è in ripristino verso questa destinazione"
+
+msgid "Entry is not in a restore state"
+msgstr "La voce non si trova in uno stato di ripristino"
+
+msgid "Entry is not in the prepared state"
+msgstr "La voce non si trova nello stato preparato"
+
+msgid "Entry is not in the staging state"
+msgstr "La voce non si trova nello stato di preparazione"
+
+msgid "Entry lacks restore verification data"
+msgstr "La voce non dispone dei dati di verifica del ripristino"
+
+msgid "File changed after staging: {path}"
+msgstr "File modificato dopo la preparazione: {path}"
+
+msgid "File changed before copying: {path}"
+msgstr "File modificato prima della copia: {path}"
+
+msgid "File changed while copying: {path}"
+msgstr "File modificato durante la copia: {path}"
+
+msgid "File changed while verifying: {path}"
+msgstr "File modificato durante la verifica: {path}"
+
+msgid "File content changed since removal was reviewed: {path}"
+msgstr "Contenuto del file modificato dopo la revisione della rimozione: {path}"
+
+msgid "File operation canceled"
+msgstr "Operazione sul file annullata"
+
+msgid "File or sidecar changed since review"
+msgstr "File o file associato modificato dopo la revisione"
+
+msgid "File size changed: {path}"
+msgstr "Dimensione del file modificata: {path}"
+
+msgid "Files changed since review; scan again before deciding"
+msgstr "I file sono cambiati dopo la revisione; esegui una nuova scansione prima di decidere"
+
+msgid "Image changed since matching: {path}"
+msgstr "Immagine modificata dopo il confronto: {path}"
+
+msgid "Image changed since review: {path}"
+msgstr "Immagine modificata dopo la revisione: {path}"
+
+msgid "Image changed while computing perceptual hash: {path}"
+msgstr "Immagine modificata durante il calcolo dell'hash percettivo: {path}"
+
+msgid "Image is no longer indexed"
+msgstr "L'immagine non è più indicizzata"
+
+msgid "Image is no longer indexed: {path}"
+msgstr "L'immagine non è più indicizzata: {path}"
+
+msgid "Indexed folder repository is unavailable"
+msgstr "L'archivio delle cartelle indicizzate non è disponibile"
+
+msgid "Interrupted removal requires review and retry"
+msgstr "La rimozione interrotta richiede una revisione e un nuovo tentativo"
+
+msgid "Invalid Recycle Bin confirmation"
+msgstr "Conferma del cestino non valida"
+
+msgid "Invalid Recycle Bin entry ID"
+msgstr "Identificativo della voce del cestino non valido"
+
+msgid "Invalid duplicate folder scope"
+msgstr "Ambito delle cartelle dei duplicati non valido"
+
+msgid "Invalid duplicate review action"
+msgstr "Azione di revisione dei duplicati non valida"
+
+msgid "Invalid duplicate review choice"
+msgstr "Scelta di revisione dei duplicati non valida"
+
+msgid "Maximum perceptual-hash distance must be between 0 and 63"
+msgstr "La distanza massima dell'hash percettivo deve essere compresa tra 0 e 63"
+
+msgid "Minimum visual similarity must be finite and between -1 and 1"
+msgstr "La somiglianza visiva minima deve essere finita e compresa tra -1 e 1"
+
+msgid "No completed batch is available"
+msgstr "Nessun gruppo completato disponibile"
+
+msgid "No reviewed files are selected for removal"
+msgstr "Nessun file revisionato è selezionato per la rimozione"
+
+msgid "Not a regular file: {path}"
+msgstr "Non è un file regolare: {path}"
+
+msgid "Original folder is unavailable: {path}"
+msgstr "Cartella originale non disponibile: {path}"
+
+msgid "Original folder is unavailable; automatic expiry deferred"
+msgstr "Cartella originale non disponibile; scadenza automatica rinviata"
+
+msgid "Original folder is unavailable; purge retry deferred"
+msgstr "Cartella originale non disponibile; nuovo tentativo di eliminazione definitiva rinviato"
+
+msgid "Original path is occupied: {path}"
+msgstr "Il percorso originale è occupato: {path}"
+
+msgid "Overlapping groups have conflicting choices"
+msgstr "I gruppi sovrapposti contengono scelte in conflitto"
+
+msgid "Partial copy needs manual review: {path}"
+msgstr "La copia parziale richiede una verifica manuale: {path}"
+
+msgid "Path appeared after staging: {path}"
+msgstr "Percorso apparso dopo la preparazione: {path}"
+
+msgid "Prepared entry has no image checksum"
+msgstr "La voce preparata non ha una somma di controllo dell'immagine"
+
+msgid "Prepared entry has no sidecar checksum"
+msgstr "La voce preparata non ha una somma di controllo del file associato"
+
+msgid "Recycle Bin contents changed; confirm emptying again"
+msgstr "Il contenuto del cestino è cambiato; conferma di nuovo lo svuotamento"
+
+msgid "Recycle Bin entry directory must not be a symlink"
+msgstr "La cartella della voce del cestino non deve essere un collegamento simbolico"
+
+msgid "Recycle Bin entry is not a directory: {path}"
+msgstr "La voce del cestino non è una cartella: {path}"
+
+msgid "Recycle Bin entry storage is incomplete: {entry_id}"
+msgstr "L'archivio della voce del cestino è incompleto: {entry_id}"
+
+msgid "Recycle Bin entry storage is unavailable: {name}"
+msgstr "L'archivio della voce del cestino non è disponibile: {name}"
+
+msgid "Recycle Bin file changed during cleanup: {path}"
+msgstr "File del cestino modificato durante la pulizia: {path}"
+
+msgid "Recycle Bin is already open"
+msgstr "Il cestino è già aperto"
+
+msgid "Recycle Bin is locked"
+msgstr "Il cestino è bloccato"
+
+msgid "Recycle Bin marker must be a regular file"
+msgstr "Il marcatore del cestino deve essere un file regolare"
+
+msgid "Recycle Bin root is not a directory"
+msgstr "La radice del cestino non è una cartella"
+
+msgid "Recycle Bin root must be a directory, not a symlink"
+msgstr "La radice del cestino deve essere una cartella, non un collegamento simbolico"
+
+msgid "Recycle Bin storage is unavailable"
+msgstr "L'archivio del cestino non è disponibile"
+
+msgid "Recycle Bin worker exited without a result"
+msgstr "Il processo del cestino è terminato senza risultato"
+
+msgid "Removal lacks the original file fingerprint"
+msgstr "Manca l'impronta del file originale per la rimozione"
+
+msgid "Restore destination changed: {path}"
+msgstr "Destinazione di ripristino modificata: {path}"
+
+msgid "Restore destination must be an absolute path"
+msgstr "La destinazione di ripristino deve essere un percorso assoluto"
+
+msgid "Restore folder is unavailable: {path}"
+msgstr "Cartella di ripristino non disponibile: {path}"
+
+msgid "Restore path already exists: {path}"
+msgstr "Il percorso di ripristino esiste già: {path}"
+
+msgid "Restore sidecar path is occupied: {path}"
+msgstr "Il percorso di ripristino del file associato è occupato: {path}"
+
+msgid "Restore temporary file changed: {path}"
+msgstr "File temporaneo di ripristino modificato: {path}"
+
+msgid "Restore temporary file is missing: {path}"
+msgstr "File temporaneo di ripristino mancante: {path}"
+
+msgid "Restore temporary path is occupied: {path}"
+msgstr "Percorso temporaneo di ripristino occupato: {path}"
+
+msgid "Restored file changed while indexing: {path}"
+msgstr "File ripristinato modificato durante l'indicizzazione: {path}"
+
+msgid "Retry requires exactly one reviewed group"
+msgstr "Un nuovo tentativo richiede esattamente un gruppo revisionato"
+
+msgid "Return to duplicate review to retry this removal"
+msgstr "Torna alla revisione dei duplicati per riprovare questa rimozione"
+
+msgid "Review choices changed before applying"
+msgstr "Scelte di revisione modificate prima dell'applicazione"
+
+msgid "Review choices changed before retrying"
+msgstr "Scelte di revisione modificate prima del nuovo tentativo"
+
+msgid "Review choices changed since confirmation"
+msgstr "Scelte di revisione modificate dopo la conferma"
+
+msgid "Select an interrupted removal in this review group"
+msgstr "Seleziona una rimozione interrotta in questo gruppo di revisione"
+
+msgid "Select at least one duplicate detection method"
+msgstr "Seleziona almeno un metodo di rilevamento dei duplicati"
+
+msgid "Select at least one entry to restore"
+msgstr "Seleziona almeno una voce da ripristinare"
+
+msgid "Select at least one entry to retry"
+msgstr "Seleziona almeno una voce da riprovare"
+
+msgid "Sidecar appeared since review: {path}"
+msgstr "File associato apparso dopo la revisione: {path}"
+
+msgid "Sidecar changed since review: {path}"
+msgstr "File associato modificato dopo la revisione: {path}"
+
+msgid "Sidecar source does not match the original image"
+msgstr "La sorgente del file associato non corrisponde all'immagine originale"
+
+msgid "Stored copy conflicts with source: {path}"
+msgstr "La copia archiviata è in conflitto con la sorgente: {path}"
+
+msgid "Stored file failed verification: {path}"
+msgstr "Verifica del file archiviato non riuscita: {path}"
+
+msgid "Stored image changed while restoring"
+msgstr "Immagine archiviata modificata durante il ripristino"
+
+msgid "Stored sidecar changed while restoring"
+msgstr "File associato archiviato modificato durante il ripristino"
+
+msgid "The reviewed group fingerprints do not match"
+msgstr "Le impronte del gruppo revisionato non corrispondono"
+
+msgid "Undo requires successfully moved entries"
+msgstr "L'annullamento richiede voci spostate correttamente"
+
+msgid "Unexpected Recycle Bin storage item: {path}"
+msgstr "Elemento inatteso nell'archivio del cestino: {path}"
+
+msgid "Unexpected file in Recycle Bin entry: {path}"
+msgstr "File inatteso nella voce del cestino: {path}"
+
+msgid "Unexpected non-file in Recycle Bin entry: {path}"
+msgstr "Elemento inatteso che non è un file nella voce del cestino: {path}"
+
+msgid "Unknown Recycle Bin operation: {operation}"
+msgstr "Operazione del cestino sconosciuta: {operation}"
+
+msgid "Verification failed for copied file: {path}"
+msgstr "Verifica del file copiato non riuscita: {path}"
+
+msgid "Wait for the current duplicate operation"
+msgstr "Attendi il completamento dell'operazione sui duplicati"
+
+msgid "Reviewed"
+msgstr "Revisionato"
+
+msgid "AI vector search returned an invalid result"
+msgstr "La ricerca vettoriale IA ha restituito un risultato non valido"
+
+msgid "Another indexing or Recycle Bin operation is already running"
+msgstr "È già in corso un'altra operazione di indicizzazione o del cestino"
+
+msgid "File changed before hashing"
+msgstr "File modificato prima del calcolo dell'hash"
+
+msgid "File changed while hashing"
+msgstr "File modificato durante il calcolo dell'hash"
+
+msgid "File changed while hashing: {path}"
+msgstr "File modificato durante il calcolo dell'hash: {path}"
+
+msgid "File changed while computing perceptual hash: {path}"
+msgstr "File modificato durante il calcolo dell'hash percettivo: {path}"
+
+msgid "File hashing canceled"
+msgstr "Calcolo dell'hash del file annullato"
+
+msgid "Media file is unavailable or another operation is modifying it"
+msgstr "Il file multimediale non è disponibile o è in modifica da un'altra operazione"
+
+msgid "Minimum similarity must be finite and between -1 and 1"
+msgstr "La somiglianza minima deve essere finita e compresa tra -1 e 1"
+
+msgid "Not a regular file"
+msgstr "Non è un file regolare"
+
+msgid "Perceptual hashing is not supported for video: {path}"
+msgstr "Il calcolo dell'hash percettivo non è supportato per i video: {path}"
+
+msgid "Stored image vectors are unavailable"
+msgstr "I vettori delle immagini archiviati non sono disponibili"
+
+msgid "A duplicate group requires at least two distinct paths"
+msgstr "Un gruppo di duplicati richiede almeno due percorsi distinti"
+
+msgid "Batch ID must not be empty"
+msgstr "L'identificativo del gruppo non deve essere vuoto"
+
+msgid "Completion time must include a timezone"
+msgstr "L'ora di completamento deve includere un fuso orario"
+
+msgid "Current time must include a timezone"
+msgstr "L'ora corrente deve includere un fuso orario"
+
+msgid "Destination is only valid when starting a restore"
+msgstr "La destinazione è valida solo all'avvio di un ripristino"
+
+msgid "Duplicate review group not found: {group_key}"
+msgstr "Gruppo di revisione dei duplicati non trovato: {group_key}"
+
+msgid "Duplicate scan not found: {scan_id}"
+msgstr "Scansione dei duplicati non trovata: {scan_id}"
+
+msgid "Entry is not in a cleanup state"
+msgstr "La voce non si trova in uno stato di pulizia"
+
+msgid "Entry is not in the expected cleanup state"
+msgstr "La voce non si trova nello stato di pulizia previsto"
+
+msgid "Entry is not in the restoring state"
+msgstr "La voce non si trova nello stato di ripristino"
+
+msgid "Entry is not in the {expected} state"
+msgstr "La voce non si trova nello stato {expected}"
+
+msgid "Error message must not be empty"
+msgstr "Il messaggio di errore non deve essere vuoto"
+
+msgid "Expected sidecar digest must match the recorded sidecar"
+msgstr "L'impronta attesa deve corrispondere al file associato registrato"
+
+msgid "File content changed since the removal was reviewed"
+msgstr "Il contenuto del file è cambiato dopo la revisione della rimozione"
+
+msgid "File is not in this duplicate group: {path}"
+msgstr "Il file non appartiene a questo gruppo di duplicati: {path}"
+
+msgid "File sizes must not be negative"
+msgstr "Le dimensioni dei file non devono essere negative"
+
+msgid "Image is not indexed: {path}"
+msgstr "L'immagine non è indicizzata: {path}"
+
+msgid "Invalid Recycle Bin transition: {expected} -> {target}"
+msgstr "Transizione del cestino non valida: {expected} -> {target}"
+
+msgid "Invalid cached perceptual hash for {path}"
+msgstr "Hash percettivo nella cache non valido per {path}"
+
+msgid "Invalid completed scan state"
+msgstr "Stato della scansione completata non valido"
+
+msgid "Invalid duplicate file fingerprint"
+msgstr "Impronta del file duplicato non valida"
+
+msgid "Invalid duplicate match type"
+msgstr "Tipo di corrispondenza dei duplicati non valido"
+
+msgid "Invalid expected image SHA-256"
+msgstr "SHA-256 atteso dell'immagine non valido"
+
+msgid "Invalid expected sidecar SHA-256"
+msgstr "SHA-256 atteso del file associato non valido"
+
+msgid "Invalid image SHA-256"
+msgstr "SHA-256 dell'immagine non valido"
+
+msgid "Invalid perceptual-hash cache entry"
+msgstr "Voce della cache dell'hash percettivo non valida"
+
+msgid "Invalid removal source"
+msgstr "Origine della rimozione non valida"
+
+msgid "Invalid restored sidecar SHA-256"
+msgstr "SHA-256 del file associato ripristinato non valido"
+
+msgid "Invalid review choice"
+msgstr "Scelta di revisione non valida"
+
+msgid "Invalid sidecar SHA-256"
+msgstr "SHA-256 del file associato non valido"
+
+msgid "Original path must be absolute"
+msgstr "Il percorso originale deve essere assoluto"
+
+msgid "Recycle Bin entry not found: {entry_id}"
+msgstr "Voce del cestino non trovata: {entry_id}"
+
+msgid "Reference must be a member of the group"
+msgstr "Il riferimento deve appartenere al gruppo"
+
+msgid "Removal time must include a timezone"
+msgstr "L'ora di rimozione deve includere un fuso orario"
+
+msgid "Restore state changed during finalization"
+msgstr "Stato di ripristino modificato durante il completamento"
+
+msgid "Restore state changed while indexing"
+msgstr "Stato di ripristino modificato durante l'indicizzazione"
+
+msgid "Restored file is not indexed: {path}"
+msgstr "Il file ripristinato non è indicizzato: {path}"
+
+msgid "Restored file no longer matches its saved identity: {path}"
+msgstr "Il file ripristinato non corrisponde più alla sua identità salvata: {path}"
+
+msgid "Restored image is not indexed: {path}"
+msgstr "L'immagine ripristinata non è indicizzata: {path}"
+
+msgid "Restored sidecar checksum does not match the entry"
+msgstr "La somma di controllo del file associato ripristinato non corrisponde alla voce"
+
+msgid "Retention must be positive"
+msgstr "La durata di conservazione deve essere positiva"
+
+msgid "Saved review group lacks fingerprints: {group_key}"
+msgstr "Mancano le impronte del gruppo di revisione salvato: {group_key}"
+
+msgid "Scan is not running"
+msgstr "La scansione non è in corso"
+
+msgid "Scan scope must not be empty"
+msgstr "L'ambito della scansione non deve essere vuoto"
+
+msgid "Sidecar digest must match the recorded sidecar"
+msgstr "L'impronta deve corrispondere al file associato registrato"
+
+msgid "Kept all"
+msgstr "Tutto conservato"
+
+msgid "Skipped"
+msgstr "Saltato"
+
+msgid "Undecided"
+msgstr "Indeciso"
+
+msgid "Staging"
+msgstr "Preparazione in corso"
+
+msgid "Prepared"
+msgstr "Preparato"
+
+msgid "Restoring"
+msgstr "Ripristino in corso"
+
+msgid "Finalizing restore"
+msgstr "Completamento del ripristino"
+
+msgid "Purging"
+msgstr "Eliminazione definitiva in corso"
+
+msgid "Exact"
+msgstr "Identici"
+
+msgid "Likely"
+msgstr "Probabili"
+
+msgid " (offline)"
+msgstr " (non disponibile)"
+
+msgid "%1 bytes held (logical size)"
+msgstr "%1 byte conservati (dimensione logica)"
+
+msgid "%1 item(s)"
+msgstr "%1 elemento/i"
+
+msgid "30 days"
+msgstr "30 giorni"
+
+msgid "7 days"
+msgstr "7 giorni"
+
+msgid "90 days"
+msgstr "90 giorni"
+
+msgid "AI Full Scan…"
+msgstr "Scansione IA completa…"
+
+msgid "AI coverage: {covered}/{total}"
+msgstr "Copertura IA: {covered}/{total}"
+
+msgid "All matches"
+msgstr "Tutte le corrispondenze"
+
+msgid "All sources"
+msgstr "Tutte le origini"
+
+msgid "Another operation is already running."
+msgstr "È già in corso un'altra operazione."
+
+msgid "Apply reviewed…"
+msgstr "Applica le scelte…"
+
+msgid "Applying review"
+msgstr "Applicazione della revisione"
+
+msgid "Broader"
+msgstr "Più ampia"
+
+msgid "Cache cleanup failed: {error}"
+msgstr "Pulizia della cache non riuscita: {error}"
+
+msgid "Changed — rescan"
+msgstr "Modificato — esegui di nuovo la scansione"
+
+msgid "Check stored size"
+msgstr "Controlla dimensione archiviata"
+
+msgid "Choose restore folder"
+msgstr "Scegli la cartella di ripristino"
+
+msgid "Choose restore folder…"
+msgstr "Scegli la cartella di ripristino…"
+
+msgid "Compare:"
+msgstr "Confronta:"
+
+msgid "Compare: "
+msgstr "Confronta: "
+
+msgid "Completed: {count} item(s)."
+msgstr "Completato: {count} elemento/i."
+
+msgid "Configure default scope…"
+msgstr "Configura l'ambito predefinito…"
+
+msgid "Confirm move to Recycle Bin"
+msgstr "Conferma lo spostamento nel cestino"
+
+msgid "Could not save duplicate settings: {error}"
+msgstr "Impossibile salvare le impostazioni dei duplicati: {error}"
+
+msgid "Default scope: %1 folders"
+msgstr "Ambito predefinito: %1 cartelle"
+
+msgid "Default scope: all folders"
+msgstr "Ambito predefinito: tutte le cartelle"
+
+msgid "Disk space freed is not measured."
+msgstr "Lo spazio su disco liberato non viene misurato."
+
+msgid "Duplicate operation failed: {error}"
+msgstr "Operazione sui duplicati non riuscita: {error}"
+
+msgid "Empty Recycle Bin?"
+msgstr "Svuotare il cestino?"
+
+msgid "Empty Recycle Bin…"
+msgstr "Svuota il cestino…"
+
+msgid "Exact copies"
+msgstr "Copie esatte"
+
+msgid "Expires: %1"
+msgstr "Scade il: %1"
+
+msgid ""
+"File: %1\n"
+"Size: %2 bytes\n"
+"Choice: %3\n"
+"Sidecar: %4\n"
+"Description: %5\n"
+"Tags: %6\n"
+"Sets: %7\n"
+"Metadata: %8"
+msgstr ""
+"File: %1\n"
+"Dimensione: %2 byte\n"
+"Scelta: %3\n"
+"File associato: %4\n"
+"Descrizione: %5\n"
+"Tag: %6\n"
+"Raccolte: %7\n"
+"Metadati: %8"
+
+msgid "Files changed since review. Rescan before making decisions."
+msgstr "I file sono cambiati dopo la revisione. Esegui di nuovo la scansione prima di decidere."
+
+msgid "Files in the Recycle Bin are not a backup. Media and sidecars are not encrypted by the database password."
+msgstr "I file nel cestino non sono un backup. I contenuti multimediali e i file associati non sono crittografati con la password del database."
+
+msgid "Folder unavailable: {path}"
+msgstr "Cartella non disponibile: {path}"
+
+msgid "For exact copies, the preferred folder suggests a reference; no file is automatically removed."
+msgstr "Per le copie esatte, la cartella preferita suggerisce un riferimento; nessun file viene rimosso automaticamente."
+
+msgid "Identical file contents"
+msgstr "Contenuto del file identico"
+
+msgid "Likely versions"
+msgstr "Versioni probabili"
+
+msgid "Link zoom and pan"
+msgstr "Sincronizza zoom e spostamento"
+
+msgid "Refresh"
+msgstr "Aggiorna"
+
+msgid "Re-check the files of the last saved review"
+msgstr "Ricontrolla i file dell’ultima revisione salvata"
+
+msgid "Manual"
+msgstr "Manuale"
+
+msgid "Move %1 files to Recycle Bin"
+msgstr "Sposta %1 file nel cestino"
+
+msgid "Move %1 marked image file(s) and their sidecars to the Recycle Bin?"
+msgstr "Spostare %1 file immagine contrassegnato/i e i relativi file associati nel cestino?"
+
+msgid "Move &Marked Images to Recycle Bin (%1 selected)"
+msgstr "Sposta le immagini contrassegnate nel cestino (%1 selezionate)"
+
+msgid "Move Marked Images to Recycle Bin"
+msgstr "Sposta le immagini contrassegnate nel cestino"
+
+msgid ""
+"Move: %1\n"
+"Keep: %2\n"
+"Sidecar: %3\n"
+"Bytes: %4"
+msgstr ""
+"Sposta: %1\n"
+"Mantieni: %2\n"
+"File associato: %3\n"
+"Byte: %4"
+
+msgid "Moved {count} file(s) to the Recycle Bin."
+msgstr "{count} file spostato/i nel cestino."
+
+msgid "No marked images to move."
+msgstr "Nessuna immagine contrassegnata da spostare."
+
+msgid "No reviewed files are selected for removal."
+msgstr "Nessun file revisionato è selezionato per la rimozione."
+
+msgid "Password changed, but the Recycle Bin could not be opened: {error}"
+msgstr "Password modificata, ma non è stato possibile aprire il cestino: {error}"
+
+msgid "Permanently delete all %1 entries, including entries outside the current filter? Stored files total %2 bytes (logical size). This cannot be undone."
+msgstr "Eliminare definitivamente tutte le %1 voci, incluse quelle al di fuori del filtro corrente? I file archiviati ammontano a %2 byte (dimensione logica). L'operazione non può essere annullata."
+
+msgid "Pin reference"
+msgstr "Fissa il riferimento"
+
+msgid "Preferred exact keeper folder:"
+msgstr "Cartella preferita (copie esatte):"
+
+msgid "Preferred exact keeper:"
+msgstr "Riferimento esatto preferito:"
+
+msgid "Recycle Bin operation"
+msgstr "Operazione del cestino"
+
+msgid "Recycle Bin operation failed: {error}"
+msgstr "Operazione del cestino non riuscita: {error}"
+
+msgid "Reference: "
+msgstr "Riferimento: "
+
+msgid "Restore selected (%1)"
+msgstr "Ripristina selezionati (%1)"
+
+msgid "Restore with a new name"
+msgstr "Ripristina con un nuovo nome"
+
+msgid "Restore with a new name…"
+msgstr "Ripristina con un nuovo nome…"
+
+msgid "Restored outside indexed folders: {path}"
+msgstr "Ripristinato al di fuori delle cartelle indicizzate: {path}"
+
+msgid "Retention for future removals:"
+msgstr "Conservazione per le rimozioni future:"
+
+msgid "Retention:"
+msgstr "Conservazione:"
+
+msgid "Retry interrupted removal: %1"
+msgstr "Riprova la rimozione interrotta: %1"
+
+msgid "Retry interrupted removal?"
+msgstr "Riprovare la rimozione interrotta?"
+
+msgid "Retry moving %1 using the saved review choices? The keepers and file fingerprints will be checked again."
+msgstr "Riprovare a spostare %1 usando le scelte di revisione salvate? I file da mantenere e le impronte dei file verranno verificati di nuovo."
+
+msgid "Save scope as default"
+msgstr "Salva l'ambito come predefinito"
+
+msgid "Scan scope and options"
+msgstr "Ambito e opzioni di scansione"
+
+msgid "Scan selected folders"
+msgstr "Scansiona le cartelle selezionate"
+
+msgid "Search filename or original folder"
+msgstr "Cerca il nome del file o la cartella originale"
+
+msgid "Select %1"
+msgstr "Seleziona %1"
+
+msgid "Select an entry to preview"
+msgstr "Seleziona una voce per l'anteprima"
+
+msgid "Similar image structure"
+msgstr "Struttura dell'immagine simile"
+
+msgid "Similar visual content"
+msgstr "Contenuto visivo simile"
+
+msgid "Until emptied manually"
+msgstr "Fino allo svuotamento manuale"
+
+msgid "Visual"
+msgstr "Visivo"
+
+msgid "Visual (local AI)"
+msgstr "Visivo (IA locale)"
+
+msgid "Visual matches (local AI)"
+msgstr "Corrispondenze visive (IA locale)"
+
+msgid "Visual matching was skipped because local AI indexing is disabled."
+msgstr "Il confronto visivo è stato ignorato perché l'indicizzazione IA locale è disattivata."
+
+msgid "Visual thresholds are experimental. Suggestions may miss matches or include unrelated images; review every file."
+msgstr "Le soglie visive sono sperimentali. I suggerimenti potrebbero non rilevare corrispondenze o includere immagini non correlate; controlla ogni file."
+
+msgid "no"
+msgstr "no"
+
+msgid "none"
+msgstr "nessuno"
+
+msgid "yes"
+msgstr "sì"
+
+msgid "{item}: {error}"
+msgstr "Errore per {item}: {error}"
+
+msgid "{path}: {error}"
+msgstr "Errore per {path}: {error}"
+
+msgid "After upgrading, run AI Full Scan for every indexed folder to rebuild the AI index from your original images."
+msgstr "Dopo l'aggiornamento, esegui una scansione IA completa per ogni cartella indicizzata per ricostruire l'indice IA dalle immagini originali."
+
+msgid "AI index is empty. Run AI Full Scan for every indexed folder."
+msgstr "L'indice IA è vuoto. Esegui una scansione IA completa per ogni cartella indicizzata."
+
+#: src/donkeylens/ui/models/settings_model.py:77
+msgid "PyTorch is not available on macOS Intel for Python 3.13+."
+msgstr "PyTorch non è disponibile su macOS Intel per Python 3.13+."
+
+#: src/donkeylens/ui/models/settings_model.py:219
+#, python-brace-format
+msgid ""
+"The installed AMD ROCm runtime does not support GPU architecture(s): "
+"{architectures}. AI features will run on CPU."
+msgstr ""
+
+#: src/donkeylens/ui/models/settings_model.py:301
+msgid "Starting download..."
+msgstr ""
+
+#: src/donkeylens/ui/models/settings_model.py:327
+msgid "Installed — restart DonkeyLens to enable GPU acceleration."
+msgstr ""
+
+#: src/donkeylens/ui/models/settings_model.py:434
+#, python-brace-format
+msgid "Could not save derivative export settings: {error}"
+msgstr ""
+
+#: src/donkeylens/ui/view_models/app_controller.py:226
+msgid "Enter the database password to continue"
+msgstr "Inserisci la password del database per continuare"
+
+#: src/donkeylens/ui/view_models/app_controller.py:1440
+msgid "Selecting all matching images…"
+msgstr "Selezione di tutte le immagini corrispondenti…"
+
+#: src/donkeylens/ui/view_models/app_controller.py:1455
+msgid "Deselecting all matching images…"
+msgstr "Deselezione di tutte le immagini corrispondenti…"
+
+#: src/donkeylens/ui/view_models/app_controller.py:1465
+msgid "Inverting selection…"
+msgstr "Inversione della selezione…"
+
+#: src/donkeylens/ui/view_models/app_controller.py:1479
+msgid "Selecting images without a cached thumbnail…"
+msgstr "Selezione delle immagini senza miniatura nella cache…"
+
+#: src/donkeylens/ui/view_models/app_controller.py:1494
+msgid "No marked images to delete."
+msgstr "Nessuna immagine contrassegnata da eliminare."
+
+#: src/donkeylens/ui/view_models/app_controller.py:1498
+msgid "Deleting marked images…"
+msgstr "Eliminazione delle immagini contrassegnate…"
+
+#: src/donkeylens/ui/view_models/app_controller.py:1512
+msgid "No marked images to export."
+msgstr "Nessuna immagine contrassegnata da esportare."
+
+#: src/donkeylens/ui/view_models/app_controller.py:1517
+msgid "Exporting metadata…"
+msgstr "Esportazione metadati…"
+
+#: src/donkeylens/ui/view_models/app_controller.py:1632
+#, python-brace-format
+msgid "Deleted {n} image(s)."
+msgstr "{n} immagine/i eliminata/e."
+
+#: src/donkeylens/ui/view_models/app_controller.py:1636
+#, python-brace-format
+msgid "{n} were already missing."
+msgstr "{n} erano già mancanti."
+
+#: src/donkeylens/ui/view_models/app_controller.py:1642
+#, python-brace-format
+msgid "{n} could not be deleted."
+msgstr "{n} non è/sono potuta/e essere eliminata/e."
+
+#: src/donkeylens/ui/view_models/app_controller.py:1652
+#, python-brace-format
+msgid "Exported {count} image(s) to {name}"
+msgstr "{count} immagine/i esportata/e in {name}"
+
+#: src/donkeylens/ui/view_models/app_controller.py:1660
+#: src/donkeylens/ui/view_models/app_controller.py:1812
+#, python-brace-format
+msgid "Operation failed: {}"
+msgstr "Operazione fallita: {}"
+
+#: src/donkeylens/ui/view_models/app_controller.py:1666
+#: src/donkeylens/ui/view_models/app_controller.py:1836
+msgid "Operation canceled."
+msgstr "Operazione annullata."
+
+#: src/donkeylens/ui/view_models/app_controller.py:1686
+#: src/donkeylens/ui/view_models/app_controller.py:3489
+#: src/donkeylens/ui/view_models/app_controller.py:3499
+msgid "Refresh Tags"
+msgstr "Aggiorna tag"
+
+#: src/donkeylens/ui/view_models/app_controller.py:1687
+#: src/donkeylens/ui/view_models/app_controller.py:1768
+msgid "Remove Folder"
+msgstr "Rimuovi cartella"
+
+#: src/donkeylens/ui/view_models/app_controller.py:1718
+#: src/donkeylens/ui/view_models/app_controller.py:3766
+#: src/donkeylens/ui/view_models/app_controller.py:4053
+#: src/donkeylens/ui/view_models/app_controller.py:4114
+#: src/donkeylens/ui/view_models/app_controller.py:5643
+msgid "Starting..."
+msgstr "Avvio..."
+
+#: src/donkeylens/ui/view_models/app_controller.py:1731
+#: src/donkeylens/ui/view_models/app_controller.py:4181
+#: src/donkeylens/ui/view_models/app_controller.py:4271
+#, python-brace-format
+msgid "{done} / {total}"
+msgstr "{done} / {total}"
+
+#: src/donkeylens/ui/view_models/app_controller.py:1768
+msgid "Removed"
+msgstr "Rimosso"
+
+#: src/donkeylens/ui/view_models/app_controller.py:1777
+#, python-brace-format
+msgid ""
+"Removed cached vocabulary tags, but {count} sidecar(s) could not be "
+"cleaned; cleanup will retry on next unlock."
+msgstr ""
+
+#: src/donkeylens/ui/view_models/app_controller.py:1808
+#: src/donkeylens/ui/view_models/app_controller.py:3894
+#: src/donkeylens/ui/view_models/app_controller.py:4230
+#: src/donkeylens/ui/view_models/app_controller.py:4327
+#: src/donkeylens/ui/view_models/app_controller.py:4389
+#: src/donkeylens/ui/view_models/app_controller.py:4399
+#: src/donkeylens/ui/view_models/app_controller.py:5777
+#, python-brace-format
+msgid "Failed: {error}"
+msgstr "Operazione non riuscita: {error}"
+
+#: src/donkeylens/ui/view_models/app_controller.py:1834
+msgid "Canceled"
+msgstr "Annullato"
+
+#: src/donkeylens/ui/view_models/app_controller.py:1851
+#: src/donkeylens/ui/view_models/app_controller.py:1873
+msgid "Password must not be empty."
+msgstr "La password non può essere vuota."
+
+#: src/donkeylens/ui/view_models/app_controller.py:1955
+msgid "Removing legacy vocabulary tags…"
+msgstr ""
+
+#: src/donkeylens/ui/view_models/app_controller.py:1958
+msgid "Wrong password — please try again."
+msgstr "Password errata — riprova."
+
+#: src/donkeylens/ui/view_models/app_controller.py:1970
+#, python-brace-format
+msgid "Failed to open database: {error}"
+msgstr "Impossibile aprire il database: {error}"
+
+#: src/donkeylens/ui/view_models/app_controller.py:2004
+#, python-brace-format
+msgid "Could not remove legacy vocabulary tags: {error}"
+msgstr ""
+
+#: src/donkeylens/ui/view_models/app_controller.py:2023
+msgid "Database is locked."
+msgstr "Il database è bloccato."
+
+#: src/donkeylens/ui/view_models/app_controller.py:2036
+msgid "Cannot change password while indexing or thumb-building is running."
+msgstr ""
+"Impossibile cambiare la password mentre è in corso l’indicizzazione o la "
+"creazione delle miniature."
+
+#: src/donkeylens/ui/view_models/app_controller.py:2040
+msgid "Current password is incorrect."
+msgstr "La password attuale non è corretta."
+
+#: src/donkeylens/ui/view_models/app_controller.py:2049
+msgid "New password must differ from the current password."
+msgstr "La nuova password deve essere diversa da quella attuale."
+
+#: src/donkeylens/ui/view_models/app_controller.py:2067
+msgid "Changing password…"
+msgstr "Modifica password in corso…"
+
+#: src/donkeylens/ui/view_models/app_controller.py:2111
+#, python-brace-format
+msgid "Database password changed, but reopening failed: {error}"
+msgstr "Password del database modificata, ma la riapertura non è riuscita: {error}"
+
+#: src/donkeylens/ui/view_models/app_controller.py:2121
+msgid "Password changed successfully."
+msgstr "Password modificata correttamente."
+
+#: src/donkeylens/ui/view_models/app_controller.py:2162
+#, python-brace-format
+msgid "Failed to change password: {error}"
+msgstr "Modifica password non riuscita: {error}"
+
+#: src/donkeylens/ui/view_models/app_controller.py:2167
+#, python-brace-format
+msgid ""
+"Password changed but thumbnail cache could not be re-wrapped ({error}). "
+"The cache has been cleared and will be rebuilt."
+msgstr ""
+"La password è stata modificata ma la cache delle miniature non è stata "
+"ricifrata ({error}). La cache è stata svuotata e verrà ricostruita."
+
+#: src/donkeylens/ui/view_models/app_controller.py:2222
+msgid "The selected image set filter is invalid."
+msgstr ""
+
+#: src/donkeylens/ui/view_models/app_controller.py:2229
+msgid "The selected image set no longer exists."
+msgstr "La raccolta selezionata non esiste più."
+
+#: src/donkeylens/ui/view_models/app_controller.py:2248
+msgid "This image is no longer in the selected set."
+msgstr ""
+
+#: src/donkeylens/ui/view_models/app_controller.py:3117
+msgid "Folder list reloaded."
+msgstr ""
+
+#: src/donkeylens/ui/view_models/app_controller.py:3355
+#, python-brace-format
+msgid "Folder already tracked: {}"
+msgstr "Cartella già monitorata: {}"
+
+#: src/donkeylens/ui/view_models/app_controller.py:3373
+#: src/donkeylens/ui/view_models/app_controller.py:3529
+msgid "Wait for the current folder operation to finish."
+msgstr "Attendi il completamento dell'operazione corrente sulla cartella."
+
+#: src/donkeylens/ui/view_models/app_controller.py:3389
+msgid "Removing folder…"
+msgstr "Rimozione della cartella…"
+
+#: src/donkeylens/ui/view_models/app_controller.py:3468
+msgid "Refreshing sidecar tags…"
+msgstr "Aggiornamento dei tag sidecar…"
+
+#: src/donkeylens/ui/view_models/app_controller.py:3490
+#, python-brace-format
+msgid "{count} images refreshed; {errors} sidecars had errors"
+msgstr "{count} immagini aggiornate; {errors} file sidecar contenevano errori"
+
+#: src/donkeylens/ui/view_models/app_controller.py:3500
+#, python-brace-format
+msgid "{count} images refreshed"
+msgstr "{count} immagini aggiornate"
+
+#: src/donkeylens/ui/view_models/app_controller.py:3734
+#: src/donkeylens/ui/view_models/app_controller.py:3742
+msgid "Folder not accessible"
+msgstr "Cartella non accessibile"
+
+#: src/donkeylens/ui/view_models/app_controller.py:3741
+#: src/donkeylens/ui/view_models/app_controller.py:3766
+#: src/donkeylens/ui/view_models/app_controller.py:3839
+#: src/donkeylens/ui/view_models/app_controller.py:3893
+#: src/donkeylens/ui/view_models/app_controller.py:3950
+#: src/donkeylens/ui/view_models/app_controller.py:3976
+#: src/donkeylens/ui/view_models/app_controller.py:5562
+#: src/donkeylens/ui/view_models/app_controller.py:5571
+#: src/donkeylens/ui/view_models/app_controller.py:5601
+msgid "Indexing"
+msgstr "Indicizzazione"
+
+#: src/donkeylens/ui/view_models/app_controller.py:3829
+#, python-brace-format
+msgid "{count} images indexed; {errors} skipped due to errors"
+msgstr "{count} immagini indicizzate; {errors} ignorate a causa di errori"
+
+#: src/donkeylens/ui/view_models/app_controller.py:3834
+#, python-brace-format
+msgid "{count} images indexed"
+msgstr "{count} immagini indicizzate"
+
+#: src/donkeylens/ui/view_models/app_controller.py:3951
+#, python-brace-format
+msgid "Canceled after {count} images"
+msgstr "Annullato dopo {count} immagini"
+
+#: src/donkeylens/ui/view_models/app_controller.py:3976
+msgid "Canceling..."
+msgstr "Annullamento..."
+
+#: src/donkeylens/ui/view_models/app_controller.py:4053
+#: src/donkeylens/ui/view_models/app_controller.py:4270
+#: src/donkeylens/ui/view_models/app_controller.py:4307
+#: src/donkeylens/ui/view_models/app_controller.py:4326
+#: src/donkeylens/ui/view_models/app_controller.py:4353
+msgid "Previews"
+msgstr "Anteprime"
+
+#: src/donkeylens/ui/view_models/app_controller.py:4113
+#: src/donkeylens/ui/view_models/app_controller.py:4180
+#: src/donkeylens/ui/view_models/app_controller.py:4210
+#: src/donkeylens/ui/view_models/app_controller.py:4229
+#: src/donkeylens/ui/view_models/app_controller.py:4253
+msgid "AI Full Scan"
+msgstr "Scansione AI completa"
+
+#: src/donkeylens/ui/view_models/app_controller.py:4113
+#: src/donkeylens/ui/view_models/app_controller.py:4180
+#: src/donkeylens/ui/view_models/app_controller.py:4210
+#: src/donkeylens/ui/view_models/app_controller.py:4229
+#: src/donkeylens/ui/view_models/app_controller.py:4253
+msgid "AI-Scan"
+msgstr "Scansione IA"
+
+#: src/donkeylens/ui/view_models/app_controller.py:4205
+#, python-brace-format
+msgid "{n} images vectorised"
+msgstr "{n} immagini vettorializzate"
+
+#: src/donkeylens/ui/view_models/app_controller.py:4207
+#, python-brace-format
+msgid "{n} files could not be processed"
+msgstr "Impossibile elaborare {n} file"
+
+#: src/donkeylens/ui/view_models/app_controller.py:4254
+#, python-brace-format
+msgid "Canceled after {n} images"
+msgstr "Annullato dopo {n} immagini"
+
+#: src/donkeylens/ui/view_models/app_controller.py:4300
+#, python-brace-format
+msgid "{built} / {total} built"
+msgstr "{built} / {total} create"
+
+#: src/donkeylens/ui/view_models/app_controller.py:4304
+#, python-brace-format
+msgid "{n} image(s) skipped — too large to decode safely."
+msgstr ""
+"{n} immagine/i saltata/e — troppo grande/i per essere decodificata/e in "
+"sicurezza."
+
+#: src/donkeylens/ui/view_models/app_controller.py:4354
+#, python-brace-format
+msgid "Canceled after {built} / {total}"
+msgstr "Annullato dopo {built} / {total}"
+
+#: src/donkeylens/ui/view_models/app_controller.py:4377
+#: src/donkeylens/ui/view_models/app_controller.py:4388
+#: src/donkeylens/ui/view_models/app_controller.py:4398
+#: src/donkeylens/ui/view_models/app_controller.py:4406
+msgid "Clear Previews"
+msgstr "Cancella anteprime"
+
+#: src/donkeylens/ui/view_models/app_controller.py:4378
+msgid "Cancel the running preview build first"
+msgstr "Annulla prima la creazione delle anteprime in corso"
+
+#: src/donkeylens/ui/view_models/app_controller.py:4407
+#, python-brace-format
+msgid "{n} cached previews removed"
+msgstr "{n} anteprime nella cache rimosse"
+
+#: src/donkeylens/ui/view_models/app_controller.py:4533
+msgid "Image copied to clipboard"
+msgstr "Immagine copiata negli appunti"
+
+#: src/donkeylens/ui/view_models/app_controller.py:4537
+msgid "Path copied to clipboard"
+msgstr "Percorso copiato negli appunti"
+
+#: src/donkeylens/ui/view_models/app_controller.py:4546
+msgid "Copied to clipboard"
+msgstr ""
+
+#: src/donkeylens/ui/view_models/app_controller.py:4559
+msgid "Preview source file not accessible"
+msgstr ""
+
+#: src/donkeylens/ui/view_models/app_controller.py:4566
+msgid "Preview saved"
+msgstr "Anteprima salvata"
+
+#: src/donkeylens/ui/view_models/app_controller.py:4578
+#: src/donkeylens/ui/view_models/app_controller.py:4587
+msgid "File not accessible"
+msgstr ""
+
+#: src/donkeylens/ui/view_models/app_controller.py:4583
+msgid "Original saved"
+msgstr "Originale salvato"
+
+#: src/donkeylens/ui/view_models/app_controller.py:4647
+msgid "Resetting database…"
+msgstr "Ripristino del database…"
+
+#: src/donkeylens/ui/view_models/app_controller.py:4672
+msgid "Database reset"
+msgstr "Database ripristinato"
+
+#: src/donkeylens/ui/view_models/app_controller.py:4740
+#: src/donkeylens/ui/view_models/app_controller.py:4755
+#: src/donkeylens/ui/view_models/app_controller.py:4769
+#: src/donkeylens/ui/view_models/app_controller.py:4798
+#: src/donkeylens/ui/view_models/app_controller.py:4943
+#: src/donkeylens/ui/view_models/app_controller.py:4960
+#: src/donkeylens/ui/view_models/app_controller.py:4976
+#: src/donkeylens/ui/view_models/app_controller.py:5014
+#: src/donkeylens/ui/view_models/app_controller.py:5071
+#: src/donkeylens/ui/view_models/app_controller.py:5088
+msgid "Unlock the database to manage sets."
+msgstr "Sblocca il database per gestire le raccolte."
+
+#: src/donkeylens/ui/view_models/app_controller.py:4747
+msgid "Set created."
+msgstr "Raccolta creata."
+
+#: src/donkeylens/ui/view_models/app_controller.py:4762
+msgid "Set renamed."
+msgstr "Raccolta rinominata."
+
+#: src/donkeylens/ui/view_models/app_controller.py:4777
+msgid "Set deleted."
+msgstr "Raccolta eliminata."
+
+#: src/donkeylens/ui/view_models/app_controller.py:4801
+#: src/donkeylens/ui/view_models/app_controller.py:4982
+msgid "A set operation is already running."
+msgstr "È già in corso un'operazione sulla raccolta."
+
+#: src/donkeylens/ui/view_models/app_controller.py:4853
+msgid "Adding"
+msgstr "Aggiunta"
+
+#: src/donkeylens/ui/view_models/app_controller.py:4853
+msgid "Removing"
+msgstr "Rimozione"
+
+#: src/donkeylens/ui/view_models/app_controller.py:4854
+#, python-brace-format
+msgid "{} images from set…"
+msgstr "{} immagini aggiunte/rimosse dalla raccolta…"
+
+#: src/donkeylens/ui/view_models/app_controller.py:4864
+msgid "Cancellation requested…"
+msgstr "Annullamento richiesto…"
+
+#: src/donkeylens/ui/view_models/app_controller.py:4882
+#, python-brace-format
+msgid "Filter matched {} images; {} added, {} removed."
+msgstr "Il filtro trova {} immagini; {} aggiunte, {} rimosse."
+
+#: src/donkeylens/ui/view_models/app_controller.py:4888
+#, python-brace-format
+msgid "{} images processed; {} added, {} removed."
+msgstr "{} immagini elaborate; {} aggiunte, {} rimosse."
+
+#: src/donkeylens/ui/view_models/app_controller.py:4899
+#, python-brace-format
+msgid "Set operation failed: {}"
+msgstr "Operazione sulla raccolta non riuscita: {}"
+
+#: src/donkeylens/ui/view_models/app_controller.py:4909
+#, python-brace-format
+msgid "Canceled after {} images; {} added, {} removed."
+msgstr "Annullato dopo {} immagini; {} aggiunte, {} rimosse."
+
+#: src/donkeylens/ui/view_models/app_controller.py:4928
+msgid "This filter matches no images. Confirm to empty the set."
+msgstr "Questo filtro non trova immagini. Conferma per svuotare la raccolta."
+
+#: src/donkeylens/ui/view_models/app_controller.py:4950
+msgid "Image removed from set."
+msgstr "Immagine rimossa dalla raccolta."
+
+#: src/donkeylens/ui/view_models/app_controller.py:4979
+msgid "Choose Add or Replace for filter reapply."
+msgstr "Scegli Aggiungi o Sostituisci per riapplicare il filtro."
+
+#: src/donkeylens/ui/view_models/app_controller.py:5005
+msgid "Applying saved filter…"
+msgstr "Applicazione del filtro salvato…"
+
+#: src/donkeylens/ui/view_models/app_controller.py:5018
+msgid "Semantic AI queries cannot be saved as text filters."
+msgstr "Le ricerche semantiche AI non possono essere salvate come filtri di testo."
+
+#: src/donkeylens/ui/view_models/app_controller.py:5053
+msgid "Add a search condition before saving a filter."
+msgstr "Aggiungi una condizione di ricerca prima di salvare un filtro."
+
+#: src/donkeylens/ui/view_models/app_controller.py:5064
+msgid "Current search saved as the set filter."
+msgstr "Ricerca corrente salvata come filtro della raccolta."
+
+#: src/donkeylens/ui/view_models/app_controller.py:5081
+msgid "Set filter saved."
+msgstr "Filtro della raccolta salvato."
+
+#: src/donkeylens/ui/view_models/app_controller.py:5095
+msgid "Set filter cleared."
+msgstr "Filtro della raccolta cancellato."
+
+#: src/donkeylens/ui/view_models/app_controller.py:5115
+msgid "Choose whether to add or replace descriptions."
+msgstr "Scegli se aggiungere o sostituire le descrizioni."
+
+#: src/donkeylens/ui/view_models/app_controller.py:5116
+msgid "Choose whether to add or replace tags."
+msgstr "Scegli se aggiungere o sostituire i tag."
+
+#: src/donkeylens/ui/view_models/app_controller.py:5129
+#: src/donkeylens/ui/view_models/app_controller.py:5134
+#: src/donkeylens/ui/view_models/app_controller.py:5164
+msgid "Choose a valid copy target."
+msgstr "Scegli una destinazione di copia valida."
+
+#: src/donkeylens/ui/view_models/app_controller.py:5147
+msgid "Choose a folder in Browse first."
+msgstr "Scegli prima una cartella in Sfoglia."
+
+#: src/donkeylens/ui/view_models/app_controller.py:5253
+#, python-brace-format
+msgid "Cannot start derivative export: {error}"
+msgstr ""
+
+#: src/donkeylens/ui/view_models/app_controller.py:5339
+#, python-brace-format
+msgid "{folder}, {operation}: {detail}"
+msgstr "{folder}, {operation}: {detail}"
+
+#: src/donkeylens/ui/view_models/app_controller.py:5397
+#, python-brace-format
+msgid ""
+"Original data source not attached: {source} — attach or mount this folder"
+" to open files."
+msgstr ""
+"Origine dati originale non collegata: {source} — collega o monta questa "
+"cartella per aprire i file."
+
+#: src/donkeylens/ui/view_models/app_controller.py:5404
+#, python-brace-format
+msgid "File not found: {}"
+msgstr ""
+
+#: src/donkeylens/ui/view_models/app_controller.py:5562
+msgid "Cleaning up cache..."
+msgstr "Pulizia della cache..."
+
+#: src/donkeylens/ui/view_models/app_controller.py:5572
+#, python-brace-format
+msgid "Synchronizing tags: {current} / {total}"
+msgstr ""
+
+#: src/donkeylens/ui/view_models/app_controller.py:5595
+#, python-brace-format
+msgid "{current} found while scanning"
+msgstr "{current} trovate durante la scansione"
+
+#: src/donkeylens/ui/view_models/app_controller.py:5597
+#, python-brace-format
+msgid "0 / {total}"
+msgstr "0 / {total}"
+
+#: src/donkeylens/ui/view_models/app_controller.py:5599
+#: src/donkeylens/ui/view_models/app_controller.py:5625
+#, python-brace-format
+msgid "{current} / {total}"
+msgstr "{current} / {total}"
+
+#: src/donkeylens/ui/view_models/app_controller.py:5624
+#: src/donkeylens/ui/view_models/app_controller.py:5643
+#: src/donkeylens/ui/view_models/app_controller.py:5756
+#: src/donkeylens/ui/view_models/app_controller.py:5776
+#: src/donkeylens/ui/view_models/app_controller.py:5793
+msgid "Thumbnails"
+msgstr "Miniature"
+
+#: src/donkeylens/ui/view_models/app_controller.py:5757
+#, python-brace-format
+msgid "{cached} / {total} built"
+msgstr "{cached} / {total} create"
+
+#: src/donkeylens/ui/view_models/app_controller.py:5794
+#, python-brace-format
+msgid "Canceled after {cached} / {total}"
+msgstr "Annullato dopo {cached} / {total}"
+
+#: src/donkeylens/ui/view_models/mcp_controller.py:124
+msgid "Unlock the database to start the MCP server."
+msgstr ""
+
+#: src/donkeylens/ui/view_models/mcp_controller.py:135
+#: src/donkeylens/ui/view_models/mcp_controller.py:141
+#, python-brace-format
+msgid "MCP server failed to start: {error}"
+msgstr ""
+
+#: src/donkeylens/ui/view_models/mcp_controller.py:146
+#, python-brace-format
+msgid "MCP server listening on {url}"
+msgstr ""
+
+#: src/donkeylens/ui/view_models/tagging_controller.py:499
+#, python-brace-format
+msgid "Copied description to {} image(s). Unchanged: {}. Problems: {}."
+msgstr "Descrizione copiata in {} immagine/i. Invariate: {}. Problemi: {}."
+
+#: src/donkeylens/ui/view_models/tagging_controller.py:501
+#, python-brace-format
+msgid "Copied tags to {} image(s). Unchanged: {}. Problems: {}."
+msgstr "Tag copiati in {} immagine/i. Invariate: {}. Problemi: {}."
+
+#: src/donkeylens/ui/view_models/tagging_controller.py:507
+#, python-brace-format
+msgid "Canceled. {}"
+msgstr "Annullato. {}"
+
+#: src/donkeylens/ui/view_models/tagging_controller.py:591
+#, python-brace-format
+msgid "Created derivative: {}"
+msgstr "Derivato creato: {}"
+
+#: src/donkeylens/ui/view_models/tagging_controller.py:593
+msgid "Created 1 derivative."
+msgstr "Creato 1 derivato."
+
+#: src/donkeylens/ui/view_models/tagging_controller.py:597
+#, python-brace-format
+msgid "Created {} derivatives in {}."
+msgstr "Creati {} derivati in {}."
+
+#: src/donkeylens/ui/view_models/tagging_controller.py:602
+#, python-brace-format
+msgid "Created {} derivatives."
+msgstr "Creati {} derivati."
+
+#: src/donkeylens/ui/view_models/tagging_controller.py:604
+msgid "No derivatives were created."
+msgstr "Non è stato creato alcun derivato."
+
+#: src/donkeylens/ui/view_models/tagging_controller.py:606
+#, python-brace-format
+msgid "{} image(s) had no tags."
+msgstr "{} immagine/i senza tag."
+
+#: src/donkeylens/ui/view_models/tagging_controller.py:608
+#, python-brace-format
+msgid "{} destination file(s) already existed."
+msgstr "{} file di destinazione esisteva/no già."
+
+#: src/donkeylens/ui/view_models/tagging_controller.py:610
+#, python-brace-format
+msgid "{} derivative(s) failed."
+msgstr "{} derivato/i non riuscito/i."
+
+#: src/donkeylens/ui/view_models/tagging_controller.py:626
+#, python-brace-format
+msgid "First failure ({}): {}"
+msgstr "Primo errore ({}): {}"
+
+#: src/donkeylens/ui/view_models/tagging_controller.py:629
+#, python-brace-format
+msgid "{} derivative(s) exported with metadata warnings."
+msgstr "{} derivato/i esportato/i con avvisi sui metadati."
+
+#: src/donkeylens/ui/view_models/tagging_controller.py:634
+#, python-brace-format
+msgid "Derivative export error report: {}"
+msgstr "Rapporto errori esportazione derivati: {}"
+
+#: src/donkeylens/ui/view_models/tagging_controller.py:637
+#, python-brace-format
+msgid "Unable to write derivative export error report: {}"
+msgstr "Impossibile scrivere il rapporto errori esportazione derivati: {}"
+
+#: src/donkeylens/ui/view_models/tagging_controller.py:642
+#, python-brace-format
+msgid "{} derivative(s) canceled."
+msgstr "{} derivato/i annullato/i."
+
+#: src/donkeylens/ui/workers/maintenance_worker.py:122
+#: src/donkeylens/ui/workers/maintenance_worker.py:147
+#: src/donkeylens/ui/workers/maintenance_worker.py:266
+#: src/donkeylens/ui/workers/maintenance_worker.py:288
+msgid "Clearing preview cache…"
+msgstr "Svuotamento della cache anteprime…"
+
+#: src/donkeylens/ui/workers/maintenance_worker.py:131
+msgid "Deleting index entries…"
+msgstr "Eliminazione delle voci dell'indice…"
+
+#: src/donkeylens/ui/workers/maintenance_worker.py:155
+msgid "Deleting index rows…"
+msgstr "Eliminazione delle righe dell'indice…"
+
+#: src/donkeylens/ui/workers/maintenance_worker.py:160
+msgid "Vacuuming database…"
+msgstr "Compattazione del database…"
+
+#: src/donkeylens/ui/workers/maintenance_worker.py:175
+msgid "Re-reading sidecar tags…"
+msgstr "Rilettura dei tag sidecar…"
+
+#: src/donkeylens/ui/workers/maintenance_worker.py:214
+msgid "Removing legacy tags"
+msgstr "Rimozione dei tag legacy"
+
+#: QML
+msgid " Copy"
+msgstr " Copia"
+
+#: QML
+msgid " images"
+msgstr " immagini"
+
+#: QML
+msgid "%1 / %2"
+msgstr "%1 / %2"
+
+#: QML
+msgid "%1 / %2 outputs"
+msgstr ""
+
+#: QML
+msgid "%1 folders"
+msgstr "%1 cartelle"
+
+#: QML
+msgid "%1 images"
+msgstr "%1 immagini"
+
+#: QML
+msgid "%1 of %2 previews cached"
+msgstr "%1 di %2 anteprime in cache"
+
+#: QML
+msgid "%1 px"
+msgstr "%1 pixel"
+
+#: QML
+msgid "%1 px · Metadata: %2"
+msgstr "%1 pixel · Metadati: %2"
+
+#: QML
+msgid "%1 requires downloading additional components before it can be used."
+msgstr ""
+
+#: QML
+msgid "%1 — %2"
+msgstr ""
+
+#: QML
+msgid "%1 — Not found"
+msgstr ""
+
+#: QML
+msgid "%1, %2, metadata: %3"
+msgstr "%1, %2, metadati: %3"
+
+#: QML
+msgid "&About"
+msgstr "&Informazioni"
+
+#: QML
+msgid "&Action"
+msgstr "&Azione"
+
+#: QML
+msgid "&Delete Marked Images (%1 selected)"
+msgstr "Elimina immagini contrassegnate (%1 selezionata/e)"
+
+#: QML
+msgid "&Deselect All"
+msgstr "&Deseleziona tutto"
+
+#: QML
+msgid "&File"
+msgstr "&File"
+
+#: QML
+msgid "&Help"
+msgstr "A&iuto"
+
+#: QML
+msgid "&Invert Selection"
+msgstr "&Inverti selezione"
+
+#: QML
+msgid "&Select"
+msgstr "&Seleziona"
+
+#: QML
+msgid "&User Manual"
+msgstr "&Manuale utente"
+
+#: QML
+msgid "A draft is being kept for %1. Return to that image or discard the draft."
+msgstr "La bozza per %1 è conservata. Torna a quell'immagine o scarta la bozza."
+
+#: QML
+msgid "AI"
+msgstr ""
+
+#: QML
+msgid "AI Features"
+msgstr ""
+
+#: QML
+msgid "About DonkeyLens"
+msgstr "Informazioni su DonkeyLens"
+
+#: QML
+msgid "Add"
+msgstr "Aggiungi"
+
+#: QML
+msgid "Add Default Flavours…"
+msgstr "Aggiungi varianti predefinite…"
+
+#: QML
+msgid "Add Folder"
+msgstr "Aggiungi cartella"
+
+#: QML
+msgid "Add condition"
+msgstr "Aggiungi condizione"
+
+#: QML
+msgid "Add group"
+msgstr "Aggiungi gruppo"
+
+#: QML
+msgid "Add matches"
+msgstr "Aggiungi risultati"
+
+#: QML
+msgid "Add or find a custom tag"
+msgstr "Aggiungi o cerca un tag personalizzato"
+
+#: QML
+msgid "After installing ExifTool, restart DonkeyLens."
+msgstr "Dopo aver installato ExifTool, riavvia DonkeyLens."
+
+#: QML
+msgid "All"
+msgstr "Tutti"
+
+#: QML
+msgid "All %1 previews are cached"
+msgstr "Tutte le %1 anteprime sono in cache"
+
+#: QML
+msgid "All conditions"
+msgstr "Tutte le condizioni"
+
+#: QML
+msgid ""
+"All custom tags on each target image will be replaced. This cannot be "
+"undone."
+msgstr ""
+"Tutti i tag personalizzati di ogni immagine di destinazione verranno "
+"sostituiti. Questa operazione non può essere annullata."
+
+#: QML
+msgid "All files (*)"
+msgstr "Tutti i file (*)"
+
+#: QML
+msgid "All folders"
+msgstr "Tutte le cartelle"
+
+#: QML
+msgid "All sets"
+msgstr "Tutte le raccolte"
+
+#: QML
+msgid "Any condition"
+msgstr "Qualsiasi condizione"
+
+#: QML
+msgid "Append the source description as a new paragraph"
+msgstr "Aggiungi la descrizione sorgente come nuovo paragrafo"
+
+#: QML
+msgid "Auto-Repair Tags for Derivatives"
+msgstr "Ripara automaticamente i tag dei derivati"
+
+#: QML
+msgid "Balanced — score ≥ 0.20"
+msgstr ""
+
+#: QML
+msgid "Basic"
+msgstr "Base"
+
+#: QML
+msgid "Broad"
+msgstr "Ampio"
+
+#: QML
+msgid "Broad — score ≥ 0.18 (most results)"
+msgstr ""
+
+#: QML
+msgid "Browse"
+msgstr "Sfoglia"
+
+#: QML
+msgid "Browse folder"
+msgstr "Cartella esplorata"
+
+#: QML
+msgid "Browse →"
+msgstr ""
+
+#: QML
+msgid "Browse…"
+msgstr "Sfoglia…"
+
+#: QML
+msgid "Build Previews"
+msgstr "Crea anteprime"
+
+#: QML
+msgid "Build missing CLIP vector embeddings for this folder (enables AI search)"
+msgstr ""
+
+#: QML
+msgid "Camera"
+msgstr "Fotocamera"
+
+#: QML
+msgid "Cancel"
+msgstr "Annulla"
+
+#: QML
+msgid "Cancel AI Full Scan"
+msgstr "Annulla scansione AI completa"
+
+#: QML
+msgid "Cancel AI-Scan"
+msgstr ""
+
+#: QML
+msgid "Cancel Previews"
+msgstr "Annulla anteprime"
+
+#: QML
+msgid "Cancel the running AI full scan"
+msgstr "Annulla la scansione AI completa in corso"
+
+#: QML
+msgid "Cancel the running AI-Scan"
+msgstr ""
+
+#: QML
+msgid "Cancel the running preview build"
+msgstr "Annulla la creazione anteprime in corso"
+
+#: QML
+msgid "Canceling…"
+msgstr "Annullamento…"
+
+#: QML
+msgid "Capture date"
+msgstr "Data di acquisizione"
+
+#: QML
+msgid "Change Password"
+msgstr "Cambia password"
+
+#: QML
+msgid "Changing password… This may take a moment."
+msgstr "Modifica password in corso… Può richiedere qualche istante."
+
+#: QML
+msgid "Check"
+msgstr "Verifica"
+
+#: QML
+msgid "Choose Output Directory"
+msgstr "Scegli la cartella di output"
+
+#: QML
+msgid "Choose an output directory"
+msgstr "Scegli una cartella di output"
+
+#: QML
+msgid "Clear Preview Cache"
+msgstr "Svuota cache anteprime"
+
+#: QML
+msgid "Clear date filter"
+msgstr "Cancella filtro data"
+
+#: QML
+msgid "Clear filter"
+msgstr "Cancella filtro"
+
+#: QML
+msgid "Clear notification"
+msgstr ""
+
+#: QML
+msgid "Close"
+msgstr "Chiudi"
+
+#: QML
+msgid "Close copy panel"
+msgstr "Chiudi pannello di copia"
+
+#: QML
+msgid "Close tagging"
+msgstr "Chiudi tag"
+
+#: QML
+msgid "Combine indexed-image conditions with nested All/Any groups."
+msgstr ""
+"Combina le condizioni delle immagini indicizzate in gruppi annidati "
+"AND/OR."
+
+#: QML
+msgid "Confirm new password"
+msgstr "Conferma nuova password"
+
+#: QML
+msgid "Confirm passphrase"
+msgstr "Conferma passphrase"
+
+#: QML
+msgid ""
+"Controls how the “Export Metadata as JSON” action writes its output. "
+"Compact keeps the current one-record-per-line layout; pretty-printed "
+"indents each record for readability."
+msgstr ""
+
+#: QML
+msgid "Conversion Options"
+msgstr "Opzioni di conversione"
+
+#: QML
+msgid "Copies accepted and custom tags. The current image is excluded."
+msgstr "Copia i tag accettati e personalizzati. L’immagine corrente è esclusa."
+
+#: QML
+msgid ""
+"Copies the saved custom description only. Drafts, embedded descriptions, "
+"and ignore settings are not copied. The current image is excluded."
+msgstr ""
+"Copia solo la descrizione personalizzata salvata. Bozze, descrizioni "
+"incorporate e impostazioni di esclusione non vengono copiate. L'immagine "
+"corrente è esclusa."
+
+#: QML
+msgid "Copy"
+msgstr "Copia"
+
+#: QML
+msgid "Copy Description"
+msgstr "Copia descrizione"
+
+#: QML
+msgid "Copy Image to Clipboard"
+msgstr "Copia immagine negli appunti"
+
+#: QML
+msgid "Copy MCP endpoint URL to clipboard"
+msgstr ""
+
+#: QML
+msgid "Copy Tags"
+msgstr "Copia tag"
+
+#: QML
+msgid "Copy description to other images"
+msgstr "Copia descrizione su altre immagini"
+
+#: QML
+msgid "Copy preview image to clipboard"
+msgstr "Copia anteprima negli appunti"
+
+#: QML
+msgid "Copy tags and descriptions"
+msgstr "Copia tag e descrizioni"
+
+#: QML
+msgid "Copy tags to other images"
+msgstr "Copia i tag in altre immagini"
+
+#: QML
+msgid "Copying descriptions"
+msgstr "Copia delle descrizioni"
+
+#: QML
+msgid "Copying tags"
+msgstr "Copia dei tag"
+
+#: QML
+msgid "Create"
+msgstr "Crea"
+
+#: QML
+msgid "Create Database"
+msgstr "Crea database"
+
+#: QML
+msgid "Create a passphrase for your new database"
+msgstr "Crea una passphrase per il tuo nuovo database"
+
+#: QML
+msgid "Create set"
+msgstr "Crea raccolta"
+
+#: QML
+msgid "Create subdirectories (preserve folder structure)"
+msgstr "Crea sottocartelle (mantieni la struttura delle cartelle)"
+
+#: QML
+msgid ""
+"Cross-platform image EXIF metadata\n"
+"search and indexing tool."
+msgstr ""
+"Strumento multipiattaforma per la ricerca\n"
+"e l’indicizzazione di metadati EXIF."
+
+#: QML
+msgid "Current folder (%1)"
+msgstr "Cartella corrente (%1)"
+
+#: QML
+msgid "Current password"
+msgstr "Password attuale"
+
+#: QML
+msgid "Current results"
+msgstr "Risultati correnti"
+
+#: QML
+msgid "Current search results (%1)"
+msgstr "Risultati di ricerca correnti (%1)"
+
+#: QML
+msgid "Custom"
+msgstr "Personalizzato"
+
+#: QML
+msgid "Custom Tagging"
+msgstr "Tag personalizzati"
+
+#: QML
+msgid "Custom description"
+msgstr "Descrizione personalizzata"
+
+#: QML
+msgid "Custom tags"
+msgstr "Tag personalizzati"
+
+#: QML
+msgid "Date"
+msgstr "Data"
+
+#: QML
+msgid "Date taken ↑"
+msgstr "Data scatto ↑"
+
+#: QML
+msgid "Date taken ↓"
+msgstr "Data scatto ↓"
+
+#: QML
+msgid "Define export flavours for generating derivative images."
+msgstr "Definisci le varianti per generare immagini derivate."
+
+#: QML
+msgid "Delete"
+msgstr "Elimina"
+
+#: QML
+msgid ""
+"Delete %1 cached preview(s) for \"%2\"?\n"
+"Thumbnails are unaffected."
+msgstr ""
+"Eliminare %1 anteprima/e in cache per «%2»?\n"
+"Le miniature non sono interessate."
+
+#: QML
+msgid "Delete Marked Images"
+msgstr "Elimina immagini contrassegnate"
+
+#: QML
+msgid "Delete all cached previews for this folder"
+msgstr "Elimina tutte le anteprime in cache per questa cartella"
+
+#: QML
+msgid "Delete flavour"
+msgstr "Elimina variante"
+
+#: QML
+msgid "Delete set?"
+msgstr "Eliminare la raccolta?"
+
+#: QML
+msgid "Delete this export flavour?"
+msgstr "Eliminare questa variante di esportazione?"
+
+#: QML
+msgid "Derivative Export"
+msgstr "Esportazione derivati"
+
+#: QML
+msgid "Derivative Generation Complete"
+msgstr "Generazione dei derivati completata"
+
+#: QML
+msgid "Describe what you’re looking for…"
+msgstr ""
+
+#: QML
+msgid "Deselect image"
+msgstr "Deseleziona immagine"
+
+#: QML
+msgid "Dimensions"
+msgstr "Dimensioni"
+
+#: QML
+msgid "Disabled"
+msgstr ""
+
+#: QML
+msgid "Discard draft"
+msgstr "Scarta bozza"
+
+#: QML
+msgid "Do not upscale"
+msgstr "Non ingrandire"
+
+#: QML
+msgid "Download ExifTool from:"
+msgstr "Scarica ExifTool da:"
+
+#: QML
+msgid "Download size:"
+msgstr ""
+
+#: QML
+msgid "Duplicate"
+msgstr "Duplica"
+
+#: QML
+msgid "E&xit"
+msgstr "&Esci"
+
+#: QML
+msgid "EXIF"
+msgstr ""
+
+#: QML
+msgid "EXIF TAGS"
+msgstr "TAG EXIF"
+
+#: QML
+msgid "Edit filter"
+msgstr "Modifica filtro"
+
+#: QML
+msgid ""
+"Enable CLIP-based semantic image search and AI-Scan for indexed folders. "
+"Requires the open-clip-torch package and downloads a ~350 MB model on "
+"first use."
+msgstr ""
+
+#: QML
+msgid "Enable GPU Acceleration"
+msgstr ""
+
+#: QML
+msgid "Enable MCP server for this database"
+msgstr ""
+
+#: QML
+msgid "Enable Tagging"
+msgstr "Abilita tag"
+
+#: QML
+msgid "Enable tagging for this database"
+msgstr "Abilita i tag per questo database"
+
+#: QML
+msgid "Enabled"
+msgstr ""
+
+#: QML
+msgid "Enabled (%1)"
+msgstr ""
+
+#: QML
+msgid "Endpoint: %1"
+msgstr ""
+
+#: QML
+msgid "Enter %1"
+msgstr "Inserisci %1"
+
+#: QML
+msgid "Enter the database password"
+msgstr "Inserisci la password del database"
+
+#: QML
+msgid "Enter your current password and choose a new one."
+msgstr "Inserisci la password attuale e scegline una nuova."
+
+#: QML
+msgid "Example"
+msgstr "Esempio"
+
+#: QML
+msgid "ExifTool"
+msgstr "ExifTool"
+
+#: QML
+msgid ""
+"ExifTool is required for indexing. It must be installed and available on "
+"your PATH."
+msgstr ""
+"ExifTool è necessario per l’indicizzazione. Deve essere installato e "
+"disponibile nel tuo PATH."
+
+#: QML
+msgid "ExifTool not found"
+msgstr "ExifTool non trovato"
+
+#: QML
+msgid ""
+"ExifTool was not found on your system. Indexing is disabled until "
+"ExifTool is installed and available on your PATH."
+msgstr ""
+"ExifTool non è stato trovato sul tuo sistema. L’indicizzazione è "
+"disabilitata finché ExifTool non viene installato e reso disponibile nel "
+"tuo PATH."
+
+#: QML
+msgid "Existing embedded description"
+msgstr "Descrizione incorporata esistente"
+
+#: QML
+msgid "Existing image tags"
+msgstr "Tag esistenti dell’immagine"
+
+#: QML
+msgid "Expert"
+msgstr "Esperto"
+
+#: QML
+msgid "Export"
+msgstr "Esporta"
+
+#: QML
+msgid "Export Derivatives"
+msgstr "Esporta derivati"
+
+#: QML
+msgid "Export Metadata as &JSON (%1 selected)"
+msgstr "Esporta metadati come &JSON (%1 selezionata/e)"
+
+#: QML
+msgid "Export Metadata as &JSON (%1)"
+msgstr "Esporta metadati come &JSON (%1)"
+
+#: QML
+msgid "Export Metadata as &JSON (all results)"
+msgstr "Esporta metadati come &JSON (tutti i risultati)"
+
+#: QML
+msgid "Export Metadata as JSON"
+msgstr "Esporta metadati come JSON"
+
+#: QML
+msgid "Export flavours"
+msgstr "Varianti di esportazione"
+
+#: QML
+msgid ""
+"Expose the currently selected image to local MCP clients (for example AI "
+"assistants). Disabled by default. Binds to localhost unless you change "
+"the host."
+msgstr ""
+
+#: QML
+msgid "Exposure"
+msgstr "Esposizione"
+
+#: QML
+msgid "Extensions separated by ,"
+msgstr "Estensioni separate da ,"
+
+#: QML
+msgid "FOLDERS"
+msgstr "CARTELLE"
+
+#: QML
+msgid "FTS OR plus an exact tag"
+msgstr "OR FTS con un tag esatto"
+
+#: QML
+msgid "Factory default: %1 (%2 CPU threads detected)"
+msgstr "Impostazione predefinita: %1 (%2 thread CPU rilevati)"
+
+#: QML
+msgid ""
+"File and folder name patterns to skip during indexing. Supports wildcards"
+" (e.g. *, ?).\n"
+"Changes take effect on the next rescan."
+msgstr ""
+"Modelli di nomi di file e cartelle da ignorare durante l’indicizzazione. "
+"Supporta caratteri jolly (es. *, ?).\n"
+"Le modifiche hanno effetto alla prossima reindicizzazione."
+
+#: QML
+msgid "File size"
+msgstr "Dimensione file"
+
+#: QML
+msgid "File type"
+msgstr "Tipo di file"
+
+#: QML
+msgid "Filter"
+msgstr "Filtro"
+
+#: QML
+msgid ""
+"Filter by capture date — click a year to select it, Shift-click to extend"
+" the range"
+msgstr ""
+"Filtra per data di scatto — clicca su un anno per selezionarlo, "
+"Maiusc+clic per estendere l’intervallo"
+
+#: QML
+msgid "Final derivative description"
+msgstr "Descrizione finale della copia"
+
+#: QML
+msgid "Final derivative tags"
+msgstr "Tag finali del derivato"
+
+#: QML
+msgid "Find"
+msgstr "Trova"
+
+#: QML
+msgid "Find in metadata (Ctrl+F)"
+msgstr "Trova nei metadati (Ctrl+F)"
+
+#: QML
+msgid "Find in metadata…"
+msgstr "Trova nei metadati…"
+
+#: QML
+msgid "Fine"
+msgstr ""
+
+#: QML
+msgid "Flavour Settings"
+msgstr "Impostazioni variante"
+
+#: QML
+msgid "Folder"
+msgstr "Cartella"
+
+#: QML
+msgid "Folder is excluded from search results"
+msgstr "La cartella è esclusa dai risultati di ricerca"
+
+#: QML
+msgid "Folder is included in search results"
+msgstr "La cartella è inclusa nei risultati di ricerca"
+
+#: QML
+msgid "Folder paths separated by ;"
+msgstr "Percorsi cartella separati da ;"
+
+#: QML
+msgid "Folder(s)"
+msgstr "Cartella/e"
+
+#: QML
+msgid ""
+"For the original export, metadata is always preserved and cannot be "
+"changed."
+msgstr ""
+"Nell’esportazione originale i metadati sono sempre conservati e non "
+"possono essere modificati."
+
+#: QML
+msgid "Force re-extract EXIF for every file in this folder"
+msgstr "Forza la rieestrazione EXIF per ogni file in questa cartella"
+
+#: QML
+msgid "Format"
+msgstr "Formato"
+
+#: QML
+msgid "Format:"
+msgstr "Formato:"
+
+#: QML
+msgid "Found — ExifTool %1"
+msgstr "Trovato — ExifTool %1"
+
+#: QML
+msgid "From YYYY-MM-DD"
+msgstr "Dal YYYY-MM-DD"
+
+#: QML
+msgid "Full Scan"
+msgstr "Scansione completa"
+
+#: QML
+msgid "Full license text: <a href='%1' style='color: %2;'>%1</a>"
+msgstr ""
+
+#: QML
+msgid ""
+"Full rescan, refresh tags, clear and rebuild previews, and run AI Full "
+"Rescan"
+msgstr ""
+"Reindicizza completamente, aggiorna i tag, cancella e ricrea le anteprime"
+" ed esegui la reindicizzazione AI completa"
+
+#: QML
+msgid ""
+"Fully rescan, refresh tags, rebuild previews, and rebuild AI data for all"
+" enabled folders"
+msgstr ""
+"Reindicizza completamente tutte le cartelle abilitate, aggiorna i tag e "
+"ricrea anteprime e dati AI"
+
+#: QML
+msgid "GPS location —"
+msgstr "Posizione GPS —"
+
+#: QML
+msgid "GPU Acceleration (experimental)"
+msgstr ""
+
+#: QML
+msgid "GPU support is installed. Restart DonkeyLens to enable it."
+msgstr ""
+
+#: QML
+msgid "Generate Tagged Derivatives for &Marked Images (%1 selected)"
+msgstr "Genera derivati con tag per le immagini &contrassegnate (%1 selezionate)"
+
+#: QML
+msgid "Generate Tagged Derivatives for Current &Results..."
+msgstr "Genera derivati con tag per i &risultati correnti..."
+
+#: QML
+msgid "Generate derivative images using the selected export flavours."
+msgstr "Genera immagini derivate usando le varianti selezionate."
+
+#: QML
+msgid "Generating Tagged Derivatives"
+msgstr "Generazione dei derivati con tag"
+
+#: QML
+msgid "GeoHack"
+msgstr "GeoHack"
+
+#: QML
+msgid "Google Maps"
+msgstr "Google Maps"
+
+#: QML
+msgid "Group"
+msgstr "Gruppo"
+
+#: QML
+msgid "Host"
+msgstr ""
+
+#: QML
+msgid "I have read and agree to the license terms above"
+msgstr ""
+
+#: QML
+msgid "IMAGES"
+msgstr "IMMAGINI"
+
+#: QML
+msgid "IMG"
+msgstr "IMG"
+
+#: QML
+msgid "Idle"
+msgstr ""
+
+#: QML
+msgid "Ignore"
+msgstr "Ignora"
+
+#: QML
+msgid "Ignore all existing tags"
+msgstr "Ignora tutti i tag esistenti"
+
+#: QML
+msgid "Ignore embedded description"
+msgstr "Ignora la descrizione incorporata"
+
+#: QML
+msgid ""
+"ImageMagick and FFmpeg are used to convert derivative images and video "
+"frames."
+msgstr ""
+"ImageMagick e FFmpeg vengono usati per convertire immagini derivate e "
+"fotogrammi video."
+
+#: QML
+msgid "Indent size"
+msgstr "Dimensione rientro"
+
+#: QML
+msgid "Indent style"
+msgstr "Stile rientro"
+
+#: QML
+msgid "Indexed Folders"
+msgstr "Cartelle indicizzate"
+
+#: QML
+msgid "Indexing (%1/%2)"
+msgstr ""
+
+#: QML
+msgid "Indexing Blacklist"
+msgstr "Lista nera indicizzazione"
+
+#: QML
+msgid "Install"
+msgstr ""
+
+#: QML
+msgid "Install %1..."
+msgstr ""
+
+#: QML
+msgid "Installed — restart required"
+msgstr ""
+
+#: QML
+msgid "Installed — unavailable"
+msgstr ""
+
+#: QML
+msgid "Installing..."
+msgstr ""
+
+#: QML
+msgid "JPEG quality:"
+msgstr "Qualità JPEG:"
+
+#: QML
+msgid "JSON Export Formatting"
+msgstr "Formattazione esportazione JSON"
+
+#: QML
+msgid "JSON files (*.json)"
+msgstr "File JSON (*.json)"
+
+#: QML
+msgid "Jump to this image in the Browse tab"
+msgstr ""
+
+#: QML
+msgid "Keep target tags and add missing source tags"
+msgstr "Mantieni i tag di destinazione e aggiungi quelli sorgente mancanti"
+
+#: QML
+msgid "Language"
+msgstr "Lingua"
+
+#: QML
+msgid "Largest"
+msgstr "Più grande"
+
+#: QML
+msgid "Level %1"
+msgstr "Livello %1"
+
+#: QML
+msgid "License:"
+msgstr ""
+
+#: QML
+msgid "License: MIT"
+msgstr "Licenza: MIT"
+
+#: QML
+msgid "Limit height"
+msgstr "Limita altezza"
+
+#: QML
+msgid "Limit longest edge"
+msgstr "Limita il lato più lungo"
+
+#: QML
+msgid "Limit width"
+msgstr "Limita larghezza"
+
+#: QML
+msgid "Load more"
+msgstr "Carica altro"
+
+#: QML
+msgid "Loading original…"
+msgstr "Caricamento originale…"
+
+#: QML
+msgid "Loading timeline..."
+msgstr "Caricamento della cronologia..."
+
+#: QML
+msgid ""
+"Long-edge resolution used by the preview-cache builder. Larger values "
+"give sharper detail when zooming but take more disk space and longer to "
+"render."
+msgstr ""
+"Risoluzione del lato lungo utilizzata dal generatore di cache delle "
+"anteprime. Valori più alti forniscono dettagli più nitidi durante lo "
+"zoom, ma richiedono più spazio su disco e tempi di rendering più lunghi."
+
+#: QML
+msgid "MCP Interface"
+msgstr ""
+
+#: QML
+msgid "METADATA"
+msgstr "METADATI"
+
+#: QML
+msgid "Managed Folders"
+msgstr "Cartelle gestite"
+
+#: QML
+msgid "Marked"
+msgstr "Contrassegnata"
+
+#: QML
+msgid "Marked images"
+msgstr "Immagini contrassegnate"
+
+#: QML
+msgid "Marked images (%1)"
+msgstr "Immagini contrassegnate (%1)"
+
+#: QML
+msgid "Meaning"
+msgstr "Significato"
+
+#: QML
+msgid "Media Tools"
+msgstr "Strumenti multimediali"
+
+#: QML
+msgid "Metadata"
+msgstr "Metadati"
+
+#: QML
+msgid "Metadata field"
+msgstr "Campo metadati"
+
+#: QML
+msgid "Metadata key"
+msgstr "Chiave metadato"
+
+#: QML
+msgid "Move down"
+msgstr "Sposta giù"
+
+#: QML
+msgid "Move up"
+msgstr "Sposta su"
+
+#: QML
+msgid "Name"
+msgstr "Nome"
+
+#: QML
+msgid "Name A→Z"
+msgstr "Nome A→Z"
+
+#: QML
+msgid "Name Z→A"
+msgstr "Nome Z→A"
+
+#: QML
+msgid "Name:"
+msgstr "Nome:"
+
+#: QML
+msgid "New extension, e.g. .bmp"
+msgstr "Nuova estensione, es. .bmp"
+
+#: QML
+msgid "New flavour"
+msgstr "Nuova variante"
+
+#: QML
+msgid "New passphrase"
+msgstr "Nuova passphrase"
+
+#: QML
+msgid "New password"
+msgstr "Nuova password"
+
+#: QML
+msgid "New password and confirmation do not match."
+msgstr "La nuova password e la conferma non corrispondono."
+
+#: QML
+msgid "New password must not be empty."
+msgstr "La nuova password non può essere vuota."
+
+#: QML
+msgid "New pattern, e.g.  @eaDir  or  *.tmp"
+msgstr "Nuovo modello, es.  @eaDir  o  *.tmp"
+
+#: QML
+msgid "Next match"
+msgstr "Corrispondenza successiva"
+
+#: QML
+msgid "No GPU backend installed yet — an optional download can add %1 support."
+msgstr ""
+
+#: QML
+msgid "No description would be written to a derivative."
+msgstr "Nessuna descrizione verrebbe scritta nella copia."
+
+#: QML
+msgid "No embedded description."
+msgstr "Nessuna descrizione incorporata."
+
+#: QML
+msgid "No embedded tags found."
+msgstr "Nessun tag incorporato trovato."
+
+#: QML
+msgid "No flavours selected"
+msgstr "Nessuna variante selezionata"
+
+#: QML
+msgid "No folders indexed yet"
+msgstr "Nessuna cartella indicizzata"
+
+#: QML
+msgid ""
+"No folders managed yet.\n"
+"Click \"Add Folder\" to start tracking a folder."
+msgstr ""
+"Nessuna cartella gestita.\n"
+"Clicca su «Aggiungi cartella» per iniziare a monitorare una cartella."
+
+#: QML
+msgid "No image selected"
+msgstr "Nessuna immagine selezionata"
+
+#: QML
+msgid "No sets yet"
+msgstr "Nessuna raccolta"
+
+#: QML
+msgid "No supported GPU backend detected on this machine — AI-Scan runs on CPU."
+msgstr ""
+
+#: QML
+msgid "No tags would be written to a derivative."
+msgstr "Nessun tag verrebbe scritto in un derivato."
+
+#: QML
+msgid "None"
+msgstr "Nessuna"
+
+#: QML
+msgid "Normal"
+msgstr ""
+
+#: QML
+msgid "Not found"
+msgstr "Non trovato"
+
+#: QML
+msgid ""
+"Number of parallel threads used for indexing and thumbnail generation. "
+"Higher values speed up processing but use more CPU and memory."
+msgstr ""
+"Numero di thread paralleli per l’indicizzazione e la generazione di "
+"miniature. Valori più alti accelerano l’elaborazione ma utilizzano più "
+"CPU e memoria."
+
+#: QML
+msgid ""
+"Only files with these extensions may use libvips for large or unusual "
+"images. Keep this list limited to formats you trust and need. Untrusted "
+"libvips operations remain blocked for every format."
+msgstr ""
+"Solo i file con queste estensioni possono usare libvips per immagini "
+"grandi o insolite. Limita l’elenco ai formati necessari e considerati "
+"attendibili. Le operazioni libvips non attendibili restano bloccate per "
+"ogni formato."
+
+#: QML
+msgid "Open in Search filtered to this set"
+msgstr "Apri in Search con questo filtro del set"
+
+#: QML
+msgid "Open tagging (Ctrl+T)"
+msgstr "Apri i tag (Ctrl+T)"
+
+#: QML
+msgid "OpenStreetMap"
+msgstr "OpenStreetMap"
+
+#: QML
+msgid "Original"
+msgstr "Originale"
+
+#: QML
+msgid "Original (as is)"
+msgstr "Originale (inalterato)"
+
+#: QML
+msgid "Original Export Options"
+msgstr "Opzioni di esportazione originale"
+
+#: QML
+msgid "Original pixels"
+msgstr "Pixel originali"
+
+#: QML
+msgid "Original size · Metadata: %1"
+msgstr "Dimensione originale · Metadati: %1"
+
+#: QML
+msgid "Output directory"
+msgstr "Cartella di output"
+
+#: QML
+msgid "Output filename suffix:"
+msgstr "Suffisso del nome file:"
+
+#: QML
+msgid "Output resolution (DPI):"
+msgstr "Risoluzione di output (DPI):"
+
+#: QML
+msgid "PNG compression:"
+msgstr "Compressione PNG:"
+
+#: QML
+msgid "PREVIEW"
+msgstr "ANTEPRIMA"
+
+#: QML
+msgid "Passphrase must be at least 12 characters."
+msgstr "La passphrase deve contenere almeno 12 caratteri."
+
+#: QML
+msgid "Passphrases do not match"
+msgstr "Le passphrase non corrispondono"
+
+#: QML
+msgid "Password"
+msgstr "Password"
+
+#: QML
+msgid "Password Changed"
+msgstr "Password modificata"
+
+#: QML
+msgid "Password must be at least 12 characters."
+msgstr "La password deve contenere almeno 12 caratteri."
+
+#: QML
+msgid "Path A→Z"
+msgstr "Percorso A→Z"
+
+#: QML
+msgid "Path Z→A"
+msgstr "Percorso Z→A"
+
+#: QML
+msgid ""
+"Patterns are matched against individual file or folder names (not full "
+"paths). Wildcards: * matches any characters, ? matches one character."
+msgstr ""
+"I modelli vengono confrontati con nomi di file o cartelle singoli (non "
+"percorsi completi). Caratteri jolly: * corrisponde a qualsiasi carattere,"
+" ? corrisponde a un carattere."
+
+#: QML
+msgid ""
+"Permanently delete %1 marked image file(s) from disk and remove them from"
+" the index?\n"
+"\n"
+"This cannot be undone."
+msgstr ""
+"Eliminare definitivamente %1 file immagine contrassegnato/i dal disco e "
+"rimuoverlo/i dall’indice?\n"
+"\n"
+"Questa operazione non può essere annullata."
+
+#: QML
+msgid ""
+"Permanently deletes all indexed images and folder records. This cannot be"
+" undone."
+msgstr ""
+"Elimina definitivamente tutte le immagini indicizzate e i record delle "
+"cartelle. Questa operazione non può essere annullata."
+
+#: QML
+msgid "Pixel limit:"
+msgstr "Limite pixel:"
+
+#: QML
+msgid "Port"
+msgstr ""
+
+#: QML
+msgid "Precise — score ≥ 0.22 (strictest)"
+msgstr ""
+
+#: QML
+msgid "Preparing"
+msgstr "Preparazione"
+
+#: QML
+msgid "Preparing…"
+msgstr "Preparazione…"
+
+#: QML
+msgid "Pretty-print (indented) JSON"
+msgstr "JSON formattato (con rientri)"
+
+#: QML
+msgid "Preview"
+msgstr "Anteprima"
+
+#: QML
+msgid "Preview Cache Size"
+msgstr "Dimensione cache anteprime"
+
+#: QML
+msgid "Previous match"
+msgstr "Corrispondenza precedente"
+
+#: QML
+msgid "Q%1"
+msgstr "Q%1"
+
+#: QML
+msgid "RESULTS"
+msgstr "RISULTATI"
+
+#: QML
+msgid ""
+"Re-encrypts the database under a new password. Existing thumbnails are "
+"preserved."
+msgstr ""
+"Ricifra il database con una nuova password. Le miniature esistenti "
+"vengono conservate."
+
+#: QML
+msgid "Re-index this folder (incremental)"
+msgstr "Reindicizza questa cartella (incrementale)"
+
+#: QML
+msgid "Re-read sidecar tag files for indexed images in this folder"
+msgstr ""
+"Rileggi i file di tag sidecar per le immagini indicizzate in questa "
+"cartella"
+
+#: QML
+msgid "Reapply saved filter"
+msgstr "Riapplica filtro salvato"
+
+#: QML
+msgid "Rebuild every CLIP vector embedding for this folder from scratch"
+msgstr ""
+
+#: QML
+msgid "Recreate Preview"
+msgstr "Ricrea anteprima"
+
+#: QML
+msgid "Recreate Thumbnail"
+msgstr "Ricrea miniatura"
+
+#: QML
+msgid "Reload folder list"
+msgstr ""
+
+#: QML
+msgid "Remembered tags"
+msgstr "Tag memorizzati"
+
+#: QML
+msgid "Remove"
+msgstr "Rimuovi"
+
+#: QML
+msgid "Remove \"%1\" and delete all its indexed images from the database?"
+msgstr ""
+"Rimuovere «%1» ed eliminare tutte le sue immagini indicizzate dal "
+"database?"
+
+#: QML
+msgid "Remove GPU runtime"
+msgstr ""
+
+#: QML
+msgid "Remove custom tag from selected image"
+msgstr "Rimuovi il tag personalizzato dall’immagine selezionata"
+
+#: QML
+msgid ""
+"Remove embedded descriptions from exported copies, even without a "
+"replacement. Originals stay unchanged."
+msgstr ""
+"Rimuovi le descrizioni incorporate dalle copie esportate, anche senza "
+"sostituzione. Gli originali restano invariati."
+
+#: QML
+msgid "Remove target tags before copying source tags"
+msgstr "Rimuovi i tag di destinazione prima di copiare quelli sorgente"
+
+#: QML
+msgid "Remove this folder and delete its indexed images"
+msgstr "Rimuovi questa cartella ed elimina le sue immagini indicizzate"
+
+#: QML
+msgid ""
+"Removing an extension only disables the libvips fallback; normal Pillow "
+"decoding remains available. Changes apply immediately."
+msgstr ""
+"La rimozione di un’estensione disabilita solo il ripiego su libvips; la "
+"normale decodifica con Pillow resta disponibile. Le modifiche hanno "
+"effetto immediato."
+
+#: QML
+msgid "Rename"
+msgstr "Rinomina"
+
+#: QML
+msgid "Rename set"
+msgstr "Rinomina raccolta"
+
+#: QML
+msgid "Render preview-cache JPEGs for this folder"
+msgstr "Genera JPEG della cache anteprime per questa cartella"
+
+#: QML
+msgid "Replace"
+msgstr "Sostituisci"
+
+#: QML
+msgid "Replace descriptions on target images?"
+msgstr "Sostituire le descrizioni delle immagini di destinazione?"
+
+#: QML
+msgid "Replace members"
+msgstr "Sostituisci membri"
+
+#: QML
+msgid "Replace or clear target custom descriptions"
+msgstr "Sostituisci o cancella le descrizioni personalizzate di destinazione"
+
+#: QML
+msgid "Replace tags on target images?"
+msgstr "Sostituire i tag nelle immagini di destinazione?"
+
+#: QML
+msgid "Replace with no matches?"
+msgstr "Sostituire senza risultati?"
+
+#: QML
+msgid "Rescan, refresh tags, build previews, and run AI-Scan"
+msgstr "Reindicizza, aggiorna i tag, crea le anteprime ed esegui AI-Scan"
+
+#: QML
+msgid "Reset Database"
+msgstr "Ripristina database"
+
+#: QML
+msgid "Resize:"
+msgstr "Ridimensionamento:"
+
+#: QML
+msgid "Restart the application for language changes to take full effect."
+msgstr ""
+"Riavvia l’applicazione affinché le modifiche alla lingua abbiano pieno "
+"effetto."
+
+#: QML
+msgid "Return to Search tab"
+msgstr ""
+
+#: QML
+msgid "SETS"
+msgstr "RACCOLTE"
+
+#: QML
+msgid "SETTINGS"
+msgstr "IMPOSTAZIONI"
+
+#: QML
+msgid "Sample library"
+msgstr ""
+
+#: QML
+msgid "Save"
+msgstr "Salva"
+
+#: QML
+msgid "Save Original As…"
+msgstr "Salva originale come…"
+
+#: QML
+msgid "Save Preview As…"
+msgstr "Salva anteprima come…"
+
+#: QML
+msgid "Save current Search"
+msgstr "Salva ricerca corrente"
+
+#: QML
+msgid "Save filter"
+msgstr "Salva filtro"
+
+#: QML
+msgid "Save original file as…"
+msgstr "Salva il file originale come…"
+
+#: QML
+msgid "Save preview image as…"
+msgstr "Salva l’anteprima come…"
+
+#: QML
+msgid "Scan"
+msgstr "Scansiona"
+
+#: QML
+msgid ""
+"Scan, refresh tags, build previews, and run AI-Scan for all enabled "
+"folders"
+msgstr ""
+"Scansiona tutte le cartelle abilitate, aggiorna i tag, crea le anteprime "
+"ed esegui AI-Scan"
+
+#: QML
+msgid "Search"
+msgstr "Cerca"
+
+#: QML
+msgid "Search EXIF metadata…"
+msgstr "Cerca nei metadati EXIF…"
+
+#: QML
+msgid "Search failed"
+msgstr "Ricerca non riuscita"
+
+#: QML
+msgid "Search syntax"
+msgstr "Sintassi di ricerca"
+
+#: QML
+msgid "Search text"
+msgstr "Testo da cercare"
+
+#: QML
+msgid "Select &All"
+msgstr "Seleziona &tutto"
+
+#: QML
+msgid "Select All"
+msgstr "Seleziona tutto"
+
+#: QML
+msgid "Select Default"
+msgstr "Seleziona predefinite"
+
+#: QML
+msgid "Select Folder to Manage"
+msgstr "Seleziona cartella da gestire"
+
+#: QML
+msgid "Select Images Without &Thumbnail"
+msgstr "Seleziona immagini senza &miniatura"
+
+#: QML
+msgid "Select None"
+msgstr "Deseleziona tutto"
+
+#: QML
+msgid "Select a folder"
+msgstr "Seleziona una cartella"
+
+#: QML
+msgid "Select an image to see metadata"
+msgstr "Seleziona un’immagine per vedere i metadati"
+
+#: QML
+msgid "Select image"
+msgstr "Seleziona immagine"
+
+#: QML
+msgid "Select or create a set"
+msgstr "Seleziona o crea una raccolta"
+
+#: QML
+msgid "Selected by default in export dialog"
+msgstr "Selezionata per impostazione predefinita"
+
+#: QML
+msgid "Selected flavours produce duplicate filenames."
+msgstr "Le varianti selezionate producono nomi di file duplicati."
+
+#: QML
+msgid "Selected image"
+msgstr "Immagine selezionata"
+
+#: QML
+msgid "Set"
+msgstr "Raccolta"
+
+#: QML
+msgid "Set apply filter"
+msgstr "Filtro di applicazione della raccolta"
+
+#: QML
+msgid "Set name"
+msgstr "Nome raccolta"
+
+#: QML
+msgid "Sets"
+msgstr "Raccolte"
+
+#: QML
+msgid "Settings"
+msgstr "Impostazioni"
+
+#: QML
+msgid "Shift-click to extend range"
+msgstr "Maiusc+clic per estendere l’intervallo"
+
+#: QML
+msgid "Show Original"
+msgstr "Mostra originale"
+
+#: QML
+msgid "Show Preview"
+msgstr "Mostra anteprima"
+
+#: QML
+msgid "Show all results"
+msgstr "Mostra tutti i risultati"
+
+#: QML
+msgid "Show images from one set"
+msgstr "Mostra immagini di una raccolta"
+
+#: QML
+msgid "Show only selected images"
+msgstr "Mostra solo le immagini selezionate"
+
+#: QML
+msgid "Showing cached preview. Click to load the full-resolution source."
+msgstr ""
+"Anteprima in cache visualizzata. Fare clic per caricare la sorgente in "
+"piena risoluzione."
+
+#: QML
+msgid "Showing full-resolution source. Click to use cached preview."
+msgstr ""
+"Sorgente in piena risoluzione visualizzata. Fare clic per usare "
+"l’anteprima in cache."
+
+#: QML
+msgid "Smallest"
+msgstr "Più piccolo"
+
+#: QML
+msgid "Sort"
+msgstr "Ordina"
+
+#: QML
+msgid "Source"
+msgstr "Sorgente"
+
+#: QML
+msgid "Source:"
+msgstr ""
+
+#: QML
+msgid "Spaces"
+msgstr "Spazi"
+
+#: QML
+msgid "TAGGING"
+msgstr "TAG"
+
+#: QML
+msgid "TIFF compression:"
+msgstr "Compressione TIFF:"
+
+#: QML
+msgid "Tabs"
+msgstr "Tabulazioni"
+
+#: QML
+msgid "Tagging is disabled for this database."
+msgstr "I tag sono disabilitati per questo database."
+
+#: QML
+msgid "Text"
+msgstr "Testo"
+
+#: QML
+msgid ""
+"The GPU runtime is installed, but no compatible GPU or driver was "
+"detected. AI features will run on CPU."
+msgstr ""
+
+#: QML
+msgid ""
+"The original file is copied byte-for-byte. Its metadata, format, "
+"resolution and profile are unchanged."
+msgstr ""
+"Il file originale viene copiato byte per byte. Metadati, formato, "
+"risoluzione e profilo restano invariati."
+
+#: QML
+msgid ""
+"The saved custom description will replace each target's custom "
+"description. An empty source clears it. This cannot be undone."
+msgstr ""
+"La descrizione personalizzata salvata sostituirà quella di ogni "
+"destinazione. Una sorgente vuota la cancella. Questa operazione non può "
+"essere annullata."
+
+#: QML
+msgid ""
+"The saved description changed while you were editing. Discard this draft "
+"before continuing."
+msgstr ""
+"La descrizione salvata è cambiata durante la modifica. Scarta questa "
+"bozza prima di continuare."
+
+#: QML
+msgid ""
+"The set and its membership will be deleted. Image files and tags will not"
+" change."
+msgstr ""
+"La raccolta e le sue associazioni verranno eliminate. I file immagine e i"
+" tag non cambieranno."
+
+#: QML
+msgid "Theme"
+msgstr "Tema"
+
+#: QML
+msgid "Third-Party &Licenses"
+msgstr "&Licenze di terze parti"
+
+#: QML
+msgid "Third-Party Licenses"
+msgstr "Licenze di terze parti"
+
+#: QML
+msgid "This filter matches no images. Replacing will empty the set."
+msgstr "Questo filtro non trova immagini. La sostituzione svuoterà la raccolta."
+
+#: QML
+msgid "This image has no custom tags yet."
+msgstr "Questa immagine non ha ancora tag personalizzati."
+
+#: QML
+msgid ""
+"This passphrase encrypts your entire image index. Use at least 12 "
+"characters. There is no way to recover a lost passphrase."
+msgstr ""
+"Questa passphrase cifra l’intero indice delle immagini. Utilizza almeno "
+"12 caratteri. Una passphrase persa non può essere recuperata."
+
+#: QML
+msgid "This set is empty"
+msgstr "Questa raccolta è vuota"
+
+#: QML
+msgid "This step cannot be canceled…"
+msgstr "Questo passaggio non può essere annullato…"
+
+#: QML
+msgid ""
+"This will permanently delete all indexed images and indexed folder "
+"records.\n"
+"\n"
+"Are you sure you want to continue?"
+msgstr ""
+"Questa operazione eliminerà definitivamente tutte le immagini indicizzate"
+" e i record delle cartelle.\n"
+"\n"
+"Sei sicuro di voler continuare?"
+
+#: QML
+msgid "Tips"
+msgstr "Suggerimenti"
+
+#: QML
+msgid "To YYYY-MM-DD"
+msgstr "Al YYYY-MM-DD"
+
+#: QML
+msgid "To confirm, type the number %1 below:"
+msgstr "Per confermare, digita il numero %1 qui sotto:"
+
+#: QML
+msgid ""
+"Unavailable on macOS Intel targets (PyTorch is not supported for Python "
+"3.13+)."
+msgstr ""
+"Non disponibile sui sistemi macOS Intel (PyTorch non è supportato con "
+"Python 3.13+)."
+
+#: QML
+msgid "Unlock"
+msgstr "Sblocca"
+
+#: QML
+msgid "Unlocking…"
+msgstr "Sblocco in corso…"
+
+#: QML
+msgid "Unmarked"
+msgstr "Non contrassegnata"
+
+#: QML
+msgid "Use %1 to speed up AI-Scan and AI search on this machine."
+msgstr ""
+
+#: QML
+msgid "Value"
+msgstr "Valore"
+
+#: QML
+msgid "Worker Threads"
+msgstr "Thread di lavoro"
+
+#: QML
+msgid "Write Description to EXIF XPComment"
+msgstr "Scrivi la descrizione anche in EXIF XPComment"
+
+#: QML
+msgid "XMP Subject / IPTC Keywords"
+msgstr "XMP Subject / IPTC Keywords"
+
+#: QML
+msgid "all exact tag values; exclusions apply"
+msgstr "tutti i valori esatti dei tag; le esclusioni vengono applicate"
+
+#: QML
+msgid "all terms in indexed text"
+msgstr "tutti i termini nel testo indicizzato"
+
+#: QML
+msgid "at least"
+msgstr "almeno"
+
+#: QML
+msgid "at most"
+msgstr "al massimo"
+
+#: QML
+msgid "between"
+msgstr "tra"
+
+#: QML
+msgid "both tokens (implicit AND)"
+msgstr "entrambi i termini (AND implicito)"
+
+#: QML
+msgid "contains"
+msgstr "contiene"
+
+#: QML
+msgid "custom sidecar tags only"
+msgstr "solo tag personalizzati del sidecar"
+
+#: QML
+msgid "does not contain"
+msgstr "non contiene"
+
+#: QML
+msgid "does not equal"
+msgstr "è diverso da"
+
+#: QML
+msgid "done…"
+msgstr ""
+
+#: QML
+msgid "either token"
+msgstr "uno dei due termini"
+
+#: QML
+msgid "equals"
+msgstr "è uguale a"
+
+#: QML
+msgid "exact phrase"
+msgstr "frase esatta"
+
+#: QML
+msgid "exact tag AND description"
+msgstr "tag esatto E descrizione"
+
+#: QML
+msgid "exact tags OR non-tag text"
+msgstr "tag esatti O testo non-tag"
+
+#: QML
+msgid "exclude phrase from non-tag text"
+msgstr "escludi la frase dai campi di testo non tag"
+
+#: QML
+msgid "exists"
+msgstr "esiste"
+
+#: QML
+msgid "greater than"
+msgstr "maggiore di"
+
+#: QML
+msgid "images"
+msgstr "immagini"
+
+#: QML
+msgid "is"
+msgstr "è"
+
+#: QML
+msgid "is missing"
+msgstr "è assente"
+
+#: QML
+msgid "is one of"
+msgstr "è uno di"
+
+#: QML
+msgid "less than"
+msgstr "minore di"
+
+#: QML
+msgid "libvips Allowed Extensions"
+msgstr "Estensioni consentite per libvips"
+
+#: QML
+msgid "matches"
+msgstr "corrisponde a"
+
+#: QML
+msgid "non-excluded embedded keywords"
+msgstr "parole chiave incorporate non escluse"
+
+#: QML
+msgid "original file, unchanged"
+msgstr "file originale, invariato"
+
+#: QML
+msgid "original size"
+msgstr "dimensione originale"
+
+#: QML
+msgid "phrase in non-tag text"
+msgstr "frase nei campi di testo non tag"
+
+#: QML
+msgid "phrase, excluding the second term"
+msgstr "frase senza il secondo termine"
+
+#: QML
+msgid "pixels (long edge)"
+msgstr "pixel (lato lungo)"
+
+#: QML
+msgid "prefix wildcard"
+msgstr "carattere jolly di prefisso"
+
+#: QML
+msgid "previews"
+msgstr "anteprime"
+
+#: QML
+msgid "spaces"
+msgstr "spazi"
+
+#: QML
+msgid "substring in embedded or custom description"
+msgstr "sottostringa nella descrizione incorporata o personalizzata"
+
+#: QML
+msgid "thread"
+msgstr "thread"
+
+#: QML
+msgid "threads"
+msgstr "thread"
+
+#: QML
+msgid "within any"
+msgstr "in una di queste cartelle"
+
+#: QML
+msgid "~%1 MB"
+msgstr ""
+
+#: QML
+msgid ""
+"• Operators AND, OR, NOT must be UPPERCASE\n"
+"• Quote multi-word phrases\n"
+"• In ExifTool keys (e.g. GPS:GPSLatitude) the colon acts as a separator"
+msgstr ""
+"• Gli operatori AND, OR, NOT devono essere in MAIUSCOLO\n"
+"• Racchiudere le frasi di più parole tra virgolette\n"
+"• Nelle chiavi ExifTool (es. GPS:GPSLatitude) i due punti fungono da "
+"separatore"
+
+#: QML
+msgid "← Search"
+msgstr ""
+
+#: QML
+msgid "← Select a folder to browse images"
+msgstr "← Seleziona una cartella per sfogliare le immagini"
+
+#~ msgid " images"
+#~ msgstr " immagini"
+
+#~ msgid "%1 folders"
+#~ msgstr "%1 cartelle"
+
+#~ msgid "%1 of %2 previews cached"
+#~ msgstr "%1 di %2 anteprime in cache"
+
+#~ msgid "&About"
+#~ msgstr "&Informazioni"
+
+#~ msgid "&Action"
+#~ msgstr "&Azione"
+
+#~ msgid "&Delete Marked Images\\u2026 (%1 selected)"
+#~ msgstr "Elimina immagini contrassegnate… (%1 selezionata/e)"
+
+#~ msgid "&Deselect All"
+#~ msgstr "&Deseleziona tutto"
+
+#~ msgid "&File"
+#~ msgstr "&File"
+
+#~ msgid "&Help"
+#~ msgstr "A&iuto"
+
+#~ msgid "&Invert Selection"
+#~ msgstr "&Inverti selezione"
+
+#~ msgid "&Select"
+#~ msgstr "&Seleziona"
+
+#~ msgid "&User Manual"
+#~ msgstr "&Manuale utente"
+
+#~ msgid "About DonkeyLens"
+#~ msgstr "Informazioni su DonkeyLens"
+
+#~ msgid "Add"
+#~ msgstr "Aggiungi"
+
+#~ msgid "Add Folder"
+#~ msgstr "Aggiungi cartella"
+
+#~ msgid "After installing ExifTool, restart DonkeyLens."
+#~ msgstr "Dopo aver installato ExifTool, riavvia DonkeyLens."
+
+#~ msgid "All"
+#~ msgstr "Tutti"
+
+#~ msgid "All %1 previews are cached"
+#~ msgstr "Tutte le %1 anteprime sono in cache"
+
+#~ msgid "All files (*)"
+#~ msgstr "Tutti i file (*)"
+
+#~ msgid "All folders"
+#~ msgstr "Tutte le cartelle"
+
+#~ msgid "Browse"
+#~ msgstr "Sfoglia"
+
+#~ msgid "Build Previews"
+#~ msgstr "Crea anteprime"
+
+#~ msgid "Building Previews"
+#~ msgstr "Creazione anteprime"
+
+#~ msgid "Building Thumbnails"
+#~ msgstr "Creazione miniature"
+
+#~ msgid "Camera"
+#~ msgstr "Fotocamera"
+
+#~ msgid "Cancel"
+#~ msgstr "Annulla"
+
+#~ msgid "Cancel Indexing"
+#~ msgstr "Annulla indicizzazione"
+
+#~ msgid "Cancel Previews"
+#~ msgstr "Annulla anteprime"
+
+#~ msgid "Cancel Thumbnails"
+#~ msgstr "Annulla miniature"
+
+#~ msgid "Cancel the running preview build"
+#~ msgstr "Annulla la creazione anteprime in corso"
+
+#~ msgid "Canceling\\u2026"
+#~ msgstr "Annullamento…"
+
+#~ msgid "Change Password"
+#~ msgstr "Cambia password"
+
+#~ msgid "Change Password\\u2026"
+#~ msgstr "Cambia password…"
+
+#~ msgid "Changing password\\u2026 This may take a moment."
+#~ msgstr "Modifica password in corso… Può richiedere qualche istante."
+
+#~ msgid "Check"
+#~ msgstr "Verifica"
+
+#~ msgid "Clear Preview Cache"
+#~ msgstr "Svuota cache anteprime"
+
+#~ msgid "Clear Previews"
+#~ msgstr "Elimina anteprime"
+
+#~ msgid "Confirm new password"
+#~ msgstr "Conferma nuova password"
+
+#~ msgid "Confirm passphrase"
+#~ msgstr "Conferma passphrase"
+
+#~ msgid "Copy"
+#~ msgstr "Copia"
+
+#~ msgid "Copy Image to Clipboard"
+#~ msgstr "Copia immagine negli appunti"
+
+#~ msgid "Copy preview image to clipboard"
+#~ msgstr "Copia anteprima negli appunti"
+
+#~ msgid "Create Database"
+#~ msgstr "Crea database"
+
+#~ msgid "Create a passphrase for your new database"
+#~ msgstr "Crea una passphrase per il tuo nuovo database"
+
+#~ msgid ""
+#~ "Cross-platform image EXIF metadata\n"
+#~ "search and indexing tool."
+#~ msgstr ""
+#~ "Strumento multipiattaforma per la ricerca\n"
+#~ "e l’indicizzazione di metadati EXIF."
+
+#~ msgid "Current password"
+#~ msgstr "Password attuale"
+
+#~ msgid "Date"
+#~ msgstr "Data"
+
+#~ msgid ""
+#~ "Delete %1 cached preview(s) for \"%2\"?\n"
+#~ "Thumbnails are unaffected."
+#~ msgstr ""
+#~ "Eliminare %1 anteprima/e in cache per «%2»?\n"
+#~ "Le miniature non sono interessate."
+
+#~ msgid "Delete Marked Images"
+#~ msgstr "Elimina immagini contrassegnate"
+
+#~ msgid "Delete all cached previews for this folder"
+#~ msgstr "Elimina tutte le anteprime in cache per questa cartella"
+
+#~ msgid "Deselect image"
+#~ msgstr "Deseleziona immagine"
+
+#~ msgid "Dimensions"
+#~ msgstr "Dimensioni"
+
+#~ msgid "Download ExifTool from:"
+#~ msgstr "Scarica ExifTool da:"
+
+#~ msgid "E&xit"
+#~ msgstr "&Esci"
+
+#~ msgid "EXIF TAGS"
+#~ msgstr "TAG EXIF"
+
+#~ msgid "Enter %1"
+#~ msgstr "Inserisci %1"
+
+#~ msgid "Enter the database password"
+#~ msgstr "Inserisci la password del database"
+
+#~ msgid "Enter your current password and choose a new one."
+#~ msgstr "Inserisci la password attuale e scegline una nuova."
+
+#~ msgid "Example"
+#~ msgstr "Esempio"
+
+#~ msgid "ExifTool"
+#~ msgstr "ExifTool"
+
+#~ msgid ""
+#~ "ExifTool is required for indexing. It"
+#~ " must be installed and available on"
+#~ " your PATH."
+#~ msgstr ""
+#~ "ExifTool è necessario per l’indicizzazione."
+#~ " Deve essere installato e disponibile "
+#~ "nel tuo PATH."
+
+#~ msgid "ExifTool not found"
+#~ msgstr "ExifTool non trovato"
+
+#~ msgid ""
+#~ "ExifTool was not found on your "
+#~ "system. Indexing is disabled until "
+#~ "ExifTool is installed and available on"
+#~ " your PATH."
+#~ msgstr ""
+#~ "ExifTool non è stato trovato sul "
+#~ "tuo sistema. L’indicizzazione è disabilitata"
+#~ " finché ExifTool non viene installato "
+#~ "e reso disponibile nel tuo PATH."
+
+#~ msgid "Export Metadata as &JSON\\u2026 (%1 selected)"
+#~ msgstr "Esporta metadati come &JSON\\u2026 (%1 selezionata/e)"
+
+#~ msgid "Export Metadata as &JSON\\u2026 (all results)"
+#~ msgstr "Esporta metadati come &JSON\\u2026 (tutti i risultati)"
+
+#~ msgid "Export Metadata as JSON"
+#~ msgstr "Esporta metadati come JSON"
+
+#~ msgid "Exposure"
+#~ msgstr "Esposizione"
+
+#~ msgid "FOLDERS"
+#~ msgstr "CARTELLE"
+
+#~ msgid "Factory default: %1 (%2 CPU threads detected)"
+#~ msgstr "Impostazione predefinita: %1 (%2 thread CPU rilevati)"
+
+#~ msgid ""
+#~ "File and folder name patterns to "
+#~ "skip during indexing. Supports wildcards "
+#~ "(e.g. *, ?).\n"
+#~ "Changes take effect on the next rescan."
+#~ msgstr ""
+#~ "Modelli di nomi di file e cartelle"
+#~ " da ignorare durante l’indicizzazione. "
+#~ "Supporta caratteri jolly (es. *, ?)."
+#~ "\n"
+#~ "Le modifiche hanno effetto alla prossima reindicizzazione."
+
+#~ msgid "File size"
+#~ msgstr "Dimensione file"
+
+#~ msgid "Find"
+#~ msgstr "Trova"
+
+#~ msgid "Find in metadata (Ctrl+F)"
+#~ msgstr "Trova nei metadati (Ctrl+F)"
+
+#~ msgid "Find in metadata\\u2026"
+#~ msgstr "Trova nei metadati…"
+
+#~ msgid "Folder is excluded from search results"
+#~ msgstr "La cartella è esclusa dai risultati di ricerca"
+
+#~ msgid "Folder is included in search results"
+#~ msgstr "La cartella è inclusa nei risultati di ricerca"
+
+#~ msgid "Folder(s)"
+#~ msgstr "Cartella/e"
+
+#~ msgid "Force re-extract EXIF for every file in all enabled folders"
+#~ msgstr ""
+#~ "Forza la rieestrazione EXIF per ogni "
+#~ "file in tutte le cartelle abilitate"
+
+#~ msgid "Force re-extract EXIF for every file in this folder"
+#~ msgstr "Forza la rieestrazione EXIF per ogni file in questa cartella"
+
+#~ msgid "Found — ExifTool %1"
+#~ msgstr "Trovato — ExifTool %1"
+
+#~ msgid "Full Rescan"
+#~ msgstr "Reindicizzazione completa"
+
+#~ msgid "Full Rescan All"
+#~ msgstr "Reindicizzazione completa di tutto"
+
+#~ msgid "GPS location —"
+#~ msgstr "Posizione GPS —"
+
+#~ msgid "GeoHack"
+#~ msgstr "GeoHack"
+
+#~ msgid "Google Maps"
+#~ msgstr "Google Maps"
+
+#~ msgid "IMAGES"
+#~ msgstr "IMMAGINI"
+
+#~ msgid "Incrementally re-index all enabled folders"
+#~ msgstr "Reindicizza in modo incrementale tutte le cartelle abilitate"
+
+#~ msgid "Indexed Folders"
+#~ msgstr "Cartelle indicizzate"
+
+#~ msgid "Indexing"
+#~ msgstr "Indicizzazione"
+
+#~ msgid "Indexing Blacklist"
+#~ msgstr "Lista nera indicizzazione"
+
+#~ msgid "Indexing folder %1 of %2"
+#~ msgstr "Indicizzazione cartella %1 di %2"
+
+#~ msgid "Indexing…"
+#~ msgstr "Indicizzazione…"
+
+#~ msgid "JSON files (*.json)"
+#~ msgstr "File JSON (*.json)"
+
+#~ msgid "Language"
+#~ msgstr "Lingua"
+
+#~ msgid "Largest"
+#~ msgstr "Più grande"
+
+#~ msgid "License: MIT"
+#~ msgstr "Licenza: MIT"
+
+#~ msgid "Loading original\\u2026"
+#~ msgstr "Caricamento originale…"
+
+#~ msgid ""
+#~ "Long-edge resolution used by the "
+#~ "preview-cache builder. Larger values give"
+#~ " sharper detail when zooming but take"
+#~ " more disk space and longer to "
+#~ "render."
+#~ msgstr ""
+#~ "Risoluzione del lato lungo utilizzata "
+#~ "dal generatore di cache anteprime. "
+#~ "Valori più alti forniscono dettagli più"
+#~ " nitidi durante lo zoom, ma "
+#~ "richiedono più spazio su disco e "
+#~ "tempi di elaborazione più lunghi."
+
+#~ msgid "METADATA"
+#~ msgstr "METADATI"
+
+#~ msgid "Managed Folders"
+#~ msgstr "Cartelle gestite"
+
+#~ msgid "Meaning"
+#~ msgstr "Significato"
+
+#~ msgid "Name A→Z"
+#~ msgstr "Nome A→Z"
+
+#~ msgid "Name Z→A"
+#~ msgstr "Nome Z→A"
+
+#~ msgid "New passphrase"
+#~ msgstr "Nuova passphrase"
+
+#~ msgid "New password"
+#~ msgstr "Nuova password"
+
+#~ msgid "New password and confirmation do not match."
+#~ msgstr "La nuova password e la conferma non corrispondono."
+
+#~ msgid "New pattern, e.g.  @eaDir  or  *.tmp"
+#~ msgstr "Nuovo modello, es.  @eaDir  o  *.tmp"
+
+#~ msgid "Newest first"
+#~ msgstr "Più recente prima"
+
+#~ msgid "Next match"
+#~ msgstr "Corrispondenza successiva"
+
+#~ msgid "No folders indexed yet"
+#~ msgstr "Nessuna cartella indicizzata"
+
+#~ msgid ""
+#~ "No folders managed yet.\n"
+#~ "Click \"Add Folder\" to start tracking a folder."
+#~ msgstr ""
+#~ "Nessuna cartella gestita.\n"
+#~ "Clicca su «Aggiungi cartella» per iniziare a monitorare una cartella."
+
+#~ msgid "Not found"
+#~ msgstr "Non trovato"
+
+#~ msgid ""
+#~ "Number of parallel threads used for "
+#~ "indexing and thumbnail generation. Higher "
+#~ "values speed up processing but use "
+#~ "more CPU and memory."
+#~ msgstr ""
+#~ "Numero di thread paralleli per "
+#~ "l’indicizzazione e la generazione di "
+#~ "miniature. Valori più alti accelerano "
+#~ "l’elaborazione ma utilizzano più CPU e"
+#~ " memoria."
+
+#~ msgid "Oldest first"
+#~ msgstr "Più vecchio prima"
+
+#~ msgid "OpenStreetMap"
+#~ msgstr "OpenStreetMap"
+
+#~ msgid "PREVIEW"
+#~ msgstr "ANTEPRIMA"
+
+#~ msgid "Passphrases do not match"
+#~ msgstr "Le passphrase non corrispondono"
+
+#~ msgid "Password"
+#~ msgstr "Password"
+
+#~ msgid "Password Changed"
+#~ msgstr "Password modificata"
+
+#~ msgid "Path A→Z"
+#~ msgstr "Percorso A→Z"
+
+#~ msgid "Path Z→A"
+#~ msgstr "Percorso Z→A"
+
+#~ msgid ""
+#~ "Patterns are matched against individual "
+#~ "file or folder names (not full "
+#~ "paths). Wildcards: * matches any "
+#~ "characters, ? matches one character."
+#~ msgstr ""
+#~ "I modelli vengono confrontati con nomi"
+#~ " di file o cartelle singoli (non "
+#~ "percorsi completi). Caratteri jolly: * "
+#~ "corrisponde a qualsiasi carattere, ? "
+#~ "corrisponde a un carattere."
+
+#~ msgid ""
+#~ "Permanently delete %1 marked image "
+#~ "file(s) from disk and remove them "
+#~ "from the index?\n"
+#~ "\n"
+#~ "This cannot be undone."
+#~ msgstr ""
+#~ "Eliminare definitivamente %1 file immagine "
+#~ "contrassegnata/i dal disco e rimuoverla/i "
+#~ "dall’indice?\n"
+#~ "\n"
+#~ "Questa operazione non può essere annullata."
+
+#~ msgid ""
+#~ "Permanently deletes all indexed images "
+#~ "and folder records. This cannot be "
+#~ "undone."
+#~ msgstr ""
+#~ "Elimina definitivamente tutte le immagini "
+#~ "indicizzate e i record delle cartelle."
+#~ " Questa operazione non può essere "
+#~ "annullata."
+
+#~ msgid "Preparing\\u2026"
+#~ msgstr "Preparazione…"
+
+#~ msgid "Preview Cache Size"
+#~ msgstr "Dimensione cache anteprime"
+
+#~ msgid "Previous match"
+#~ msgstr "Corrispondenza precedente"
+
+#~ msgid "RESULTS"
+#~ msgstr "RISULTATI"
+
+#~ msgid ""
+#~ "Re-encrypts the database under a "
+#~ "new password. Existing thumbnails are "
+#~ "preserved."
+#~ msgstr ""
+#~ "Ricifra il database con una nuova "
+#~ "password. Le miniature esistenti vengono "
+#~ "conservate."
+
+#~ msgid "Re-index this folder (incremental)"
+#~ msgstr "Reindicizza questa cartella (incrementale)"
+
+#~ msgid "Recreate Preview"
+#~ msgstr "Ricrea anteprima"
+
+#~ msgid "Recreate Thumbnail"
+#~ msgstr "Ricrea miniatura"
+
+#~ msgid "Remove"
+#~ msgstr "Rimuovi"
+
+#~ msgid "Remove \"%1\" and delete all its indexed images from the database?"
+#~ msgstr ""
+#~ "Rimuovere «%1» ed eliminare tutte le "
+#~ "sue immagini indicizzate dal database?"
+
+#~ msgid "Remove Folder"
+#~ msgstr "Rimuovi cartella"
+
+#~ msgid "Remove this folder and delete its indexed images"
+#~ msgstr "Rimuovi questa cartella ed elimina le sue immagini indicizzate"
+
+#~ msgid "Render preview-cache JPEGs for this folder"
+#~ msgstr "Genera JPEG della cache anteprime per questa cartella"
+
+#~ msgid "Rescan"
+#~ msgstr "Reindicizza"
+
+#~ msgid "Rescan All"
+#~ msgstr "Reindicizza tutto"
+
+#~ msgid "Reset Database"
+#~ msgstr "Ripristina database"
+
+#~ msgid "Reset Database\\u2026"
+#~ msgstr "Ripristina database…"
+
+#~ msgid "Restart the application for language changes to take full effect."
+#~ msgstr ""
+#~ "Riavvia l’applicazione affinché le modifiche"
+#~ " alla lingua abbiano pieno effetto."
+
+#~ msgid "SETTINGS"
+#~ msgstr "IMPOSTAZIONI"
+
+#~ msgid "Scanning for images\\u2026"
+#~ msgstr "Ricerca immagini…"
+
+#~ msgid "Search"
+#~ msgstr "Cerca"
+
+#~ msgid "Search EXIF metadata\\u2026"
+#~ msgstr "Cerca nei metadati EXIF…"
+
+#~ msgid "Search failed"
+#~ msgstr "Ricerca non riuscita"
+
+#~ msgid "Search syntax"
+#~ msgstr "Sintassi di ricerca"
+
+#~ msgid "Select &All"
+#~ msgstr "Seleziona &tutto"
+
+#~ msgid "Select Folder to Manage"
+#~ msgstr "Seleziona cartella da gestire"
+
+#~ msgid "Select Images Without &Thumbnail"
+#~ msgstr "Seleziona immagini senza &miniatura"
+
+#~ msgid "Select a folder"
+#~ msgstr "Seleziona una cartella"
+
+#~ msgid "Select an image to see metadata"
+#~ msgstr "Seleziona un’immagine per vedere i metadati"
+
+#~ msgid "Select image"
+#~ msgstr "Seleziona immagine"
+
+#~ msgid "Settings"
+#~ msgstr "Impostazioni"
+
+#~ msgid "Show Original"
+#~ msgstr "Mostra originale"
+
+#~ msgid "Show Preview"
+#~ msgstr "Mostra anteprima"
+
+#~ msgid "Show all results"
+#~ msgstr "Mostra tutti i risultati"
+
+#~ msgid "Show only selected images"
+#~ msgstr "Mostra solo le immagini selezionate"
+
+#~ msgid "Showing cached preview. Click to load the full-resolution source."
+#~ msgstr ""
+#~ "Visualizzazione anteprima in cache. Clicca "
+#~ "per caricare la sorgente ad alta "
+#~ "risoluzione."
+
+#~ msgid "Showing full-resolution source. Click to use cached preview."
+#~ msgstr ""
+#~ "Visualizzazione sorgente ad alta risoluzione."
+#~ " Clicca per usare l’anteprima in "
+#~ "cache."
+
+#~ msgid "Smallest"
+#~ msgstr "Più piccolo"
+
+#~ msgid "Sort"
+#~ msgstr "Ordina"
+
+#~ msgid "Tag"
+#~ msgstr "Tag"
+
+#~ msgid "Theme"
+#~ msgstr "Tema"
+
+#~ msgid "Third-Party &Licenses"
+#~ msgstr "&Licenze di terze parti"
+
+#~ msgid "Third-Party Licenses"
+#~ msgstr "Licenze di terze parti"
+
+#~ msgid ""
+#~ "This passphrase encrypts your entire "
+#~ "image index. Use at least 12 "
+#~ "characters and a mix of letters, "
+#~ "numbers, and symbols. There is no "
+#~ "way to recover a lost passphrase."
+#~ msgstr ""
+#~ "Questa passphrase cifra l’intero indice "
+#~ "delle immagini. Utilizza almeno 12 "
+#~ "caratteri e una combinazione di lettere,"
+#~ " numeri e simboli. Una passphrase "
+#~ "persa non può essere recuperata."
+
+#~ msgid ""
+#~ "This will permanently delete all indexed"
+#~ " images and indexed folder records.\n"
+#~ "\n"
+#~ "Are you sure you want to continue?"
+#~ msgstr ""
+#~ "Questa operazione eliminerà definitivamente "
+#~ "tutte le immagini indicizzate e i "
+#~ "record delle cartelle.\n"
+#~ "\n"
+#~ "Sei sicuro di voler continuare?"
+
+#~ msgid "Tips"
+#~ msgstr "Suggerimenti"
+
+#~ msgid "To confirm, type the number %1 below:"
+#~ msgstr "Per confermare, digita il numero %1 qui sotto:"
+
+#~ msgid "Unlock"
+#~ msgstr "Sblocca"
+
+#~ msgid "Unlocking…"
+#~ msgstr "Sblocco in corso…"
+
+#~ msgid "Value"
+#~ msgstr "Valore"
+
+#~ msgid "Worker Threads"
+#~ msgstr "Thread di lavoro"
+
+#~ msgid "\\u2190 Select a folder to browse images"
+#~ msgstr "← Seleziona una cartella per sfogliare le immagini"
+
+#~ msgid "both tokens (implicit AND)"
+#~ msgstr "entrambi i termini (AND implicito)"
+
+#~ msgid "either token"
+#~ msgstr "uno dei due termini"
+
+#~ msgid "exact phrase"
+#~ msgstr "frase esatta"
+
+#~ msgid "exclude token"
+#~ msgstr "escludi termine"
+
+#~ msgid "files"
+#~ msgstr "file"
+
+#~ msgid "images"
+#~ msgstr "immagini"
+
+#~ msgid "indexed, scanning\\u2026"
+#~ msgstr "indicizzato, scansione…"
+
+#~ msgid "pixels (long edge)"
+#~ msgstr "pixel (lato lungo)"
+
+#~ msgid "prefix wildcard"
+#~ msgstr "carattere jolly di prefisso"
+
+#~ msgid "previews"
+#~ msgstr "anteprime"
+
+#~ msgid "single token"
+#~ msgstr "termine singolo"
+
+#~ msgid "thread"
+#~ msgstr "thread"
+
+#~ msgid "threads"
+#~ msgstr "thread"
+
+#~ msgid ""
+#~ "• Operators AND, OR, NOT must be UPPERCASE\n"
+#~ "• Quote multi-word phrases\n"
+#~ "• In ExifTool keys (e.g. GPS:GPSLatitude) the colon acts as a separator"
+#~ msgstr ""
+#~ "• Gli operatori AND, OR, NOT devono essere in MAIUSCOLO\n"
+#~ "• Racchiudere le frasi di più parole tra virgolette\n"
+#~ "• Nelle chiavi ExifTool (es. "
+#~ "GPS:GPSLatitude) i due punti fungono da"
+#~ " separatore"
+
+#~ msgid "&Delete Marked Images… (%1 selected)"
+#~ msgstr "Elimina immagini contrassegnate… (%1 selezionata/e)"
+
+#~ msgid "Change Password…"
+#~ msgstr "Cambia password…"
+
+#~ msgid "Export Metadata as &JSON… (%1 selected)"
+#~ msgstr "Esporta metadati come &JSON… (%1 selezionata/e)"
+
+#~ msgid "Export Metadata as &JSON… (all results)"
+#~ msgstr "Esporta metadati come &JSON… (tutti i risultati)"
+
+#~ msgid "Reset Database…"
+#~ msgstr "Ripristina database…"
+
+#~ msgid "TAKEN"
+#~ msgstr "DATA SCATTO"
+
+#~ msgid "Save Preview As"
+#~ msgstr "Salva anteprima come"
+
+#~ msgid "Save Original As"
+#~ msgstr "Salva originale come"
+
+#~ msgid "Scanning for images…"
+#~ msgstr "Ricerca immagini…"
+
+#~ msgid "indexed, scanning…"
+#~ msgstr "indicizzato, scansione…"
+
+#~ msgid "File not accessible — path copied"
+#~ msgstr ""
+
+#~ msgid "%1 of %2"
+#~ msgstr ""
+
+#~ msgid "Accepted tags"
+#~ msgstr ""
+
+#~ msgid ""
+#~ "Create derivatives for %1 marked "
+#~ "image(s). The source folder tree and "
+#~ "source formats are preserved. Accepted "
+#~ "tags are written to XMP Subject "
+#~ "and IPTC Keywords. Originals remain "
+#~ "unchanged."
+#~ msgstr ""
+
+#~ msgid "Marked image tags"
+#~ msgstr ""
+
+#~ msgid "all"
+#~ msgstr ""
+
+#~ msgid "Add TGM term"
+#~ msgstr ""
+
+#~ msgid "Add to selected image"
+#~ msgstr ""
+
+#~ msgid "Apply to marked images"
+#~ msgstr ""
+
+#~ msgid "Bulk tagging: %1"
+#~ msgstr "Tag in blocco: %1"
+
+#~ msgid "Generate Marked"
+#~ msgstr ""
+
+#~ msgid "Generate Selected"
+#~ msgstr ""
+
+#~ msgid "Tag coverage across marked images"
+#~ msgstr "Copertura dei tag nelle immagini contrassegnate"
+
+#~ msgid "Tags on selected image"
+#~ msgstr "Tag dell'immagine selezionata"
+
+#~ msgid "{} marked image(s) had no accepted tags."
+#~ msgstr "{} immagine/i contrassegnata/e non aveva/no tag accettati."
+
+#~ msgid "%1 marked"
+#~ msgstr ""
+
+#~ msgid "%1 of %2 marked images"
+#~ msgstr "%1 di %2 immagini contrassegnate"
+
+#~ msgid "Add to all marked images"
+#~ msgstr "Aggiungi a tutte le immagini contrassegnate"
+
+#~ msgid "All marked images"
+#~ msgstr "Tutte le immagini contrassegnate"
+
+#~ msgid "Auto-accept Marked"
+#~ msgstr ""
+
+#~ msgid "Auto-accept Tag Proposals"
+#~ msgstr ""
+
+#~ msgid "Changes apply only to %1."
+#~ msgstr "Le modifiche si applicano solo a %1."
+
+#~ msgid "Changes apply to every marked image."
+#~ msgstr "Le modifiche si applicano a tutte le immagini contrassegnate."
+
+#~ msgid "Choose Output Folder"
+#~ msgstr ""
+
+#~ msgid "Choose derivative output folder"
+#~ msgstr ""
+
+#~ msgid "Current image"
+#~ msgstr "Immagine corrente"
+
+#~ msgid "Exportable marked images: %1 of %2"
+#~ msgstr "Immagini contrassegnate esportabili: %1 di %2"
+
+#~ msgid "Generate Tagged Derivatives"
+#~ msgstr ""
+
+#~ msgid ""
+#~ "Generate and accept proposals scoring at"
+#~ " least %1% for %2 marked image(s)?"
+#~ msgstr ""
+
+#~ msgid "Generate for marked images"
+#~ msgstr "Genera per le immagini contrassegnate"
+
+#~ msgid "Generating derivatives"
+#~ msgstr ""
+
+#~ msgid ""
+#~ "Images selected for export: %1. Marked"
+#~ " images without accepted tags: %2. "
+#~ "Source formats and relative folders are"
+#~ " preserved. Originals remain unchanged."
+#~ msgstr ""
+#~ "Immagini selezionate per l'esportazione: %1."
+#~ " Immagini contrassegnate senza tag "
+#~ "accettati: %2. I formati sorgente e "
+#~ "le cartelle relative vengono mantenuti. "
+#~ "Gli originali rimangono invariati."
+
+#~ msgid "Install TGM to search and apply controlled terms."
+#~ msgstr ""
+
+#~ msgid "Last action: %1"
+#~ msgstr "Ultima azione: %1"
+
+#~ msgid "Mark images to use bulk tagging."
+#~ msgstr ""
+
+#~ msgid "Marked images (%1)"
+#~ msgstr "Immagini contrassegnate (%1)"
+
+#~ msgid "Remove from marked images"
+#~ msgstr ""
+
+#~ msgid "Tagged derivatives"
+#~ msgstr ""
+
+#~ msgid "Tags on marked images"
+#~ msgstr "Tag delle immagini contrassegnate"
+
+#~ msgid "Updating marked images"
+#~ msgstr ""
+
+#~ msgid "the current image"
+#~ msgstr "l'immagine corrente"
+
+#~ msgid "Interface language"
+#~ msgstr "Lingua dell’interfaccia"
+
+#~ msgid "TGM source diagnostics: {}"
+#~ msgstr "Diagnostica della fonte TGM: {}"
+
+#~ msgid "Add a TGM term"
+#~ msgstr "Aggiungi un termine TGM"
+
+#~ msgid "Build TGM Vectors"
+#~ msgstr "Crea vettori TGM"
+
+#~ msgid "Build TGM vectors to generate proposals."
+#~ msgstr "Crea i vettori TGM per generare proposte."
+
+#~ msgid "Export TGM labels"
+#~ msgstr "Esporta etichette TGM"
+
+#~ msgid "Install TGM"
+#~ msgstr "Installa TGM"
+
+#~ msgid ""
+#~ "Install TGM to search and apply "
+#~ "controlled terms. Custom tags remain "
+#~ "available below."
+#~ msgstr ""
+#~ "Installa TGM per cercare e applicare "
+#~ "termini controllati. I tag personalizzati "
+#~ "restano disponibili sotto."
+
+#~ msgid "Install Translation Pack"
+#~ msgstr "Installa pacchetto di traduzione"
+
+#~ msgid "Select TGM translation pack"
+#~ msgstr "Seleziona pacchetto di traduzione TGM"
+
+#~ msgid "Source date: %1"
+#~ msgstr "Data sorgente: %1"
+
+#~ msgid "TGM is not installed"
+#~ msgstr "TGM non è installato"
+
+#~ msgid "TGM ready: %1 subjects, %2 genre/form terms"
+#~ msgstr "TGM pronto: %1 soggetti, %2 termini di genere/forma"
+
+#~ msgid "TGM translation packs (*.json *.json.gz)"
+#~ msgstr "Pacchetti di traduzione TGM (*.json *.json.gz)"
+
+#~ msgid "TGM vectors are current"
+#~ msgstr "I vettori TGM sono aggiornati"
+
+#~ msgid "TGM vectors are required"
+#~ msgstr "Sono necessari i vettori TGM"
+
+#~ msgid "Tagging and TGM"
+#~ msgstr "Tag e TGM"
+
+#~ msgid "Update TGM"
+#~ msgstr "Aggiorna TGM"
+
+#~ msgid "Updating TGM"
+#~ msgstr "Aggiornamento TGM"
+
+#~ msgid "Auto-accept proposals"
+#~ msgstr "Accetta automaticamente le proposte"
+
+#~ msgid "Auto-accept threshold"
+#~ msgstr "Soglia di accettazione automatica"
+
+#~ msgid "AI Full Rescan"
+#~ msgstr ""
+
+#~ msgid "Cancel AI Full Rescan"
+#~ msgstr ""
+
+#~ msgid "Cancel the running AI full rescan"
+#~ msgstr ""
+
+#~ msgid "Scan All"
+#~ msgstr "Scansiona tutto"
+
+#~ msgid "Refreshed tags for {count} images; {errors} sidecars had errors."
+#~ msgstr ""
+#~ "Tag aggiornati per {count} immagini; "
+#~ "{errors} file sidecar contenevano errori."
+
+#~ msgid "Refreshed sidecar tags for {count} images."
+#~ msgstr "Tag sidecar aggiornati per {count} immagini."
+
+#~ msgid "Folder not accessible: {}"
+#~ msgstr ""
+
+#~ msgid "Indexing {}…"
+#~ msgstr "Indicizzazione {}…"
+
+#~ msgid "Indexed {count} images ({errors} skipped due to errors)"
+#~ msgstr "{count} immagini indicizzate ({errors} saltate a causa di errori)"
+
+#~ msgid "Indexed {} images"
+#~ msgstr "{} immagini indicizzate"
+
+#~ msgid "Index failed: {}"
+#~ msgstr "Indicizzazione fallita: {}"
+
+#~ msgid "Index canceled"
+#~ msgstr "Indicizzazione annullata"
+
+#~ msgid "AI full rescan complete: {n} image(s) vectorised."
+#~ msgstr ""
+
+#~ msgid "AI-Scan complete: {n} image(s) vectorised."
+#~ msgstr ""
+
+#~ msgid "{n} file(s) could not be processed."
+#~ msgstr ""
+
+#~ msgid "AI full rescan failed: {error}"
+#~ msgstr ""
+
+#~ msgid "AI-Scan failed: {error}"
+#~ msgstr ""
+
+#~ msgid "AI full rescan canceled ({n} image(s) vectorised so far)."
+#~ msgstr ""
+
+#~ msgid "AI-Scan canceled ({n} image(s) vectorised so far)."
+#~ msgstr ""
+
+#~ msgid "Built {built} preview(s) of {total}."
+#~ msgstr "{built} anteprima/e create di {total}."
+
+#~ msgid "Preview build failed: {error}"
+#~ msgstr "Creazione anteprime non riuscita: {error}"
+
+#~ msgid "Preview build canceled ({built} of {total} done)."
+#~ msgstr "Creazione anteprime annullata ({built} di {total} completate)."
+
+#~ msgid "Cancel the running preview build before clearing the cache."
+#~ msgstr ""
+#~ "Annulla la creazione delle anteprime in"
+#~ " corso prima di svuotare la cache."
+
+#~ msgid "Failed to clear preview cache: {error}"
+#~ msgstr "Impossibile svuotare la cache delle anteprime: {error}"
+
+#~ msgid "Removed {n} cached preview(s)."
+#~ msgstr "{n} anteprima/e in cache rimossa/e."
+
+#~ msgid "Cleaning up cache…"
+#~ msgstr "Pulizia della cache…"
+
+#~ msgid "Indexing… {} (scanning)"
+#~ msgstr "Indicizzazione… {} (scansione)"
+
+#~ msgid "Indexing… 0 / {}"
+#~ msgstr "Indicizzazione… 0 / {}"
+
+#~ msgid "Indexing… {} / {}"
+#~ msgstr "Indicizzazione… {} / {}"
+
+#~ msgid ""
+#~ "This image has no AI vector. Run"
+#~ " AI Full Rescan to generate tag "
+#~ "suggestions."
+#~ msgstr ""
+#~ "Questa immagine non ha un vettore "
+#~ "IA. Esegui una nuova scansione IA "
+#~ "completa per generare proposte di tag."
+
+#~ msgid "TGM vectors are out of date. Rebuild them to generate tag suggestions."
+#~ msgstr ""
+#~ "I vettori TGM non sono aggiornati. "
+#~ "Ricreali per generare proposte di tag."
+
+#~ msgid "No tag suggestions met the current confidence threshold."
+#~ msgstr "Nessuna proposta di tag ha raggiunto la soglia di confidenza attuale."
+
+#~ msgid "Removed from {} image(s). Already absent: {}. Problems: {}."
+#~ msgstr "Rimosso da {} immagine/i. Già assente: {}. Problemi: {}."
+
+#~ msgid "Added to {} image(s). Already tagged: {}. Problems: {}."
+#~ msgstr "Aggiunto a {} immagine/i. Già con tag: {}. Problemi: {}."
+
+#~ msgid "AI features are unavailable on this platform"
+#~ msgstr "Le funzionalità IA non sono disponibili su questa piattaforma"
+
+#~ msgid "Accept proposal"
+#~ msgstr "Accetta la proposta"
+
+#~ msgid "Add a Wikidata term"
+#~ msgstr "Aggiungi un termine Wikidata"
+
+#~ msgid "Add to current image"
+#~ msgstr "Aggiungi all'immagine corrente"
+
+#~ msgid ""
+#~ "All accepted and custom tags on "
+#~ "each target image will be replaced. "
+#~ "This cannot be undone."
+#~ msgstr ""
+#~ "Tutti i tag accettati e personalizzati"
+#~ " di ogni immagine di destinazione "
+#~ "verranno sostituiti. Questa operazione non "
+#~ "può essere annullata."
+
+#~ msgid "Build Vectors"
+#~ msgstr "Crea vettori"
+
+#~ msgid "Build Wikidata Vectors"
+#~ msgstr "Crea vettori Wikidata"
+
+#~ msgid "Build Wikidata vectors to generate proposals."
+#~ msgstr "Crea i vettori Wikidata per generare proposte."
+
+#~ msgid "Building Wikidata vectors"
+#~ msgstr "Creazione dei vettori Wikidata"
+
+#~ msgid "Building controlled-vocabulary vectors"
+#~ msgstr "Creazione dei vettori del vocabolario controllato"
+
+#~ msgid "Bundled Wikidata snapshot: %1 subjects, %2 genre/form terms"
+#~ msgstr "Snapshot Wikidata incluso: %1 soggetti, %2 termini di genere/forma"
+
+#~ msgid "Canonical English"
+#~ msgstr "Inglese canonico"
+
+#~ msgid "Cosine similarity"
+#~ msgstr "Similarità del coseno"
+
+#~ msgid "Developer diagnostics: show raw top 20 candidates"
+#~ msgstr "Diagnostica sviluppatore: mostra i primi 20 candidati grezzi"
+
+#~ msgid "Enable AI features first"
+#~ msgstr "Abilita prima le funzionalità IA"
+
+#~ msgid "Enable AI features to generate proposals."
+#~ msgstr "Abilita le funzionalità IA per generare proposte."
+
+#~ msgid "Export controlled-vocabulary labels"
+#~ msgstr "Esporta etichette del vocabolario controllato"
+
+#~ msgid "Generate for current image"
+#~ msgstr "Genera per l'immagine corrente"
+
+#~ msgid "Generating proposals"
+#~ msgstr "Generazione delle proposte"
+
+#~ msgid "Metadata language"
+#~ msgstr "Lingua dei metadati"
+
+#~ msgid "Metadata language (independent of interface)"
+#~ msgstr "Lingua dei metadati (indipendente dall’interfaccia)"
+
+#~ msgid "Proposal threshold"
+#~ msgstr "Soglia delle proposte"
+
+#~ msgid "Rebuild Vectors"
+#~ msgstr "Ricrea vettori"
+
+#~ msgid "Reject proposal"
+#~ msgstr "Rifiuta la proposta"
+
+#~ msgid "Remove from selected image"
+#~ msgstr "Rimuovi dall’immagine selezionata"
+
+#~ msgid "Search terms and aliases"
+#~ msgstr "Cerca termini e alias"
+
+#~ msgid "Select an image to review its tags."
+#~ msgstr "Seleziona un’immagine per esaminarne i tag."
+
+#~ msgid "Selected languages"
+#~ msgstr "Lingue selezionate"
+
+#~ msgid "Snapshot date: %1"
+#~ msgstr "Data snapshot: %1"
+
+#~ msgid "Tag proposals"
+#~ msgstr "Proposte di tag"
+
+#~ msgid "Tagging and Controlled Vocabulary"
+#~ msgstr "Tag e vocabolario controllato"
+
+#~ msgid "Tags on current image"
+#~ msgstr "Tag dell'immagine corrente"
+
+#~ msgid "This image has no accepted tags yet."
+#~ msgstr "Questa immagine non ha ancora tag accettati."
+
+#~ msgid "Wikidata vectors are current"
+#~ msgstr "I vettori Wikidata sono aggiornati"
+
+#~ msgid "Wikidata vectors are required"
+#~ msgstr "Sono necessari i vettori Wikidata"
+
+#~ msgid "unknown"
+#~ msgstr "sconosciuto"
+
+#~ msgid "{} image(s) had no accepted tags."
+#~ msgstr "{} immagine/i non aveva/no tag accettati."
+
+#~ msgid "Removing controlled-vocabulary tags"
+#~ msgstr ""
+
+#~ msgid "Reapply: Add"
+#~ msgstr "Riapplica: aggiungi"
+
+#~ msgid "Reapply: Replace"
+#~ msgstr "Riapplica: sostituisci"
+
+#~ msgid "None"
+#~ msgstr "Nessuna raccolta"
+
+#~ msgid "New set name"
+#~ msgstr "Nome raccolta"
+
+#~ msgid "Filter reapply canceled after {} matches; changes rolled back."
+#~ msgstr "Riapplicazione annullata dopo {} risultati; modifiche annullate."
+
+#~ msgid "No saved apply filter"
+#~ msgstr "Nessun filtro salvato"
+
+#~ msgid "Saved apply filter"
+#~ msgstr "Filtro salvato"
+
+#~ msgid "Append"
+#~ msgstr "Aggiungi"
+
+#~ msgid "Description"
+#~ msgstr "Descrizione"
+
+#~ msgid "Description draft"
+#~ msgstr "Bozza descrizione"
+
+#~ msgid "No saved description."
+#~ msgstr "Nessuna descrizione salvata."
+
+#~ msgid "Replace the saved description?"
+#~ msgstr "Sostituire la descrizione salvata?"
+
+#~ msgid "This will clear the saved description. This cannot be undone."
+#~ msgstr ""
+#~ "La descrizione salvata verrà cancellata. "
+#~ "Questa operazione non può essere "
+#~ "annullata."
+
+#~ msgid "This will replace the saved description. This cannot be undone."
+#~ msgstr ""
+#~ "La descrizione salvata verrà sostituita. "
+#~ "Questa operazione non può essere "
+#~ "annullata."
+
+#~ msgid "Write a description to append or replace"
+#~ msgstr "Scrivi una descrizione da aggiungere o sostituire"
+
+#~ msgid "Embedded description"
+#~ msgstr "Descrizione incorporata"
+
+#~ msgid "No custom description."
+#~ msgstr "Nessuna descrizione personalizzata."
+
+#~ msgid "Default"
+#~ msgstr "Predefinito"
+
+#~ msgid "Size / Quality"
+#~ msgstr "Dimensione / qualità"
+
+#~ msgid ""
+#~ "• Operators AND, OR, NOT must be UPPERCASE\n"
+#~ "• Tag values match whole tags; multiple values all must match\n"
+#~ "• Descriptions match substrings\n"
+#~ "• Quote multi-word phrases\n"
+#~ "• In ExifTool keys (e.g. GPS:GPSLatitude) the colon acts as a separator"
+#~ msgstr ""
+
+#: Hybrid search
+msgid "Hybrid"
+msgstr "Ibrida"
+
+#: Hybrid search
+msgid "Search metadata and images…"
+msgstr "Cerca nei metadati e nelle immagini…"
+
+#: Hybrid search
+msgid "metadata AND visual match"
+msgstr "metadati E corrispondenza visiva"
+
+#: Hybrid search
+msgid "Relevance"
+msgstr "Pertinenza"
+
+#: Hybrid search
+msgid "%1 of %2 (AI results limited)"
+msgstr "%1 di %2 (risultati IA limitati)"
+
+#: Hybrid search
+msgid "Hybrid search view"
+msgstr "Vista di ricerca ibrida"
+
+#: Hybrid search
+msgid "Save view"
+msgstr "Salva vista"
+
+#: Hybrid search
+msgid "Restore view"
+msgstr "Ripristina vista"
+
+#: Hybrid search
+msgid "Run a Hybrid search before saving its view."
+msgstr "Esegui una ricerca ibrida prima di salvarne la vista."
+
+#: Hybrid search
+msgid "Hybrid search view saved."
+msgstr "Vista di ricerca ibrida salvata."
+
+#: Hybrid search
+msgid "Enable AI search before restoring this Hybrid view."
+msgstr "Attiva la ricerca IA prima di ripristinare questa vista ibrida."
+
+#: Hybrid search
+msgid "Hybrid search view restored."
+msgstr "Vista di ricerca ibrida ripristinata."
+
+#: Hybrid search
+msgid "Unknown search sort order."
+msgstr "Ordinamento di ricerca sconosciuto."
+
+#: Duplicate review layout
+msgid "Sidecar"
+msgstr "File associato"
+
+msgid "Scan options"
+msgstr "Opzioni di scansione"
+
+msgid "Reference"
+msgstr "Riferimento"
+
+msgid "%1 files"
+msgstr "%1 file"
+
+msgid "Close match"
+msgstr "Corrispondenza stretta"
+
+msgid "Broader match"
+msgstr "Corrispondenza ampia"
+
+msgid "%1 sets"
+msgstr "%1 raccolte"
+
+msgid "Default sets: %1"
+msgstr "Raccolte predefinite: %1"
+
+msgid "Duplicate scan scope contains an unknown image set"
+msgstr "L'ambito della scansione dei duplicati contiene una raccolta sconosciuta"
+
+msgid "Reset review…"
+msgstr "Reimposta revisione…"
+
+msgid "Reset review"
+msgstr "Reimposta revisione"
+
+msgid "Reset review?"
+msgstr "Reimpostare la revisione?"
+
+msgid "Clear all decisions and start the review from scratch"
+msgstr "Cancella tutte le decisioni e ricomincia la revisione da capo"
+
+msgid "All Keep, Move to bin, Keep all and Skip decisions and pinned references in this review are cleared, and every group becomes pending again. No files are moved or deleted."
+msgstr "Tutte le decisioni (Conserva, Sposta nel cestino, Conserva tutto, Salta) e i riferimenti fissati di questa revisione vengono cancellati e ogni gruppo torna in sospeso. Nessun file viene spostato o eliminato."
+
+msgid "Folders"
+msgstr "Cartelle"
+
+msgid "Scan selected sets"
+msgstr "Scansiona le raccolte selezionate"
+
+msgid "Default scope: all sets"
+msgstr "Ambito predefinito: tutte le raccolte"
+
+msgid "Default scope: %1 sets"
+msgstr "Ambito predefinito: %1 raccolte"
+
+msgid "Nearly identical"
+msgstr "Quasi identico"
+
+msgid "Very close match"
+msgstr "Corrispondenza molto stretta"
+
+msgid "Loose match"
+msgstr "Corrispondenza libera"
+
+msgid "Finding identical files…"
+msgstr "Ricerca dei file identici…"
+
+msgid "Comparing similar images…"
+msgstr "Confronto delle immagini simili…"
+
+msgid "Comparing images with local AI…"
+msgstr "Confronto delle immagini con l’IA locale…"
+
+msgid "Working…"
+msgstr "Elaborazione in corso…"
+
+msgid "Clear selection"
+msgstr "Cancella selezione"
+
+msgid "Empty Recycle Bin"
+msgstr "Svuota cestino"
+
+msgid "Expires"
+msgstr "Scade"
+
+msgid "Files in the Recycle Bin are not a backup. Media and sidecars are encrypted with a key protected by the database password."
+msgstr "I file nel cestino non sono un backup. I media e i file associati sono cifrati con una chiave protetta dalla password del database."
+
+msgid "No entries match the filter"
+msgstr "Nessuna voce corrisponde al filtro"
+
+msgid "Restore"
+msgstr "Ripristina"
+
+msgid "The Recycle Bin is empty"
+msgstr "Il cestino è vuoto"
+
+msgid "Retry"
+msgstr "Riprova"
+
+msgid "Duplicate review"
+msgstr "Revisione duplicati"
+
+msgid "Moved manually"
+msgstr "Spostato manualmente"
+
+msgid "Delete selected permanently (%1)"
+msgstr "Elimina selezione definitivamente (%1)"
+
+msgid "Delete selected permanently?"
+msgstr "Eliminare la selezione definitivamente?"
+
+msgid "Permanently delete %1 selected entries? Stored files total %2 bytes (logical size). This cannot be undone."
+msgstr "Eliminare definitivamente %1 voci selezionate? I file archiviati ammontano a %2 byte (dimensione logica). L'operazione non può essere annullata."
+
+msgid "%1 selected entries are hidden by the current filter and are included."
+msgstr "%1 voci selezionate sono nascoste dal filtro attuale e sono incluse."
+
+msgid "%1 selected entries have an interrupted operation and are skipped; use Retry on them first."
+msgstr "%1 voci selezionate hanno un'operazione interrotta e vengono saltate; usare prima «Riprova»."
+
+msgid "Select at least one entry to delete"
+msgstr "Selezionare almeno una voce da eliminare"
+
+msgid "Recycle Bin contents changed; confirm deletion again"
+msgstr "Il contenuto del cestino è cambiato; confermare di nuovo l'eliminazione"
+
+msgid "Step %1 of %2"
+msgstr "Passo %1 di %2"
+
+msgid "%1 of %2 files (%3%)"
+msgstr "%1 di %2 file (%3%)"
+
+msgid "Elapsed %1"
+msgstr "Trascorso %1"
+
+msgid "about %1 left in this step"
+msgstr "circa %1 rimanenti in questo passo"
+
+msgid "Duplicate groups found so far: %1"
+msgstr "Gruppi di duplicati trovati finora: %1"
+
+msgid "Preparing scan…"
+msgstr "Preparazione della scansione…"
+
+msgid "Loading previous results…"
+msgstr "Caricamento dei risultati precedenti…"
+
+msgid "Checking file sizes…"
+msgstr "Verifica delle dimensioni dei file…"
+
+msgid "Loading AI image vectors…"
+msgstr "Caricamento dei vettori immagine IA…"
+
+msgid "%1 groups"
+msgstr "%1 gruppi"
+
+msgid "%1 of %2 groups"
+msgstr "%1 di %2 gruppi"
+
+msgid "Cannot decode image: {error}"
+msgstr "Impossibile decodificare l’immagine: {error}"
+
+#: QML
+msgid "%1 of %2 items"
+msgstr "%1 di %2 elementi"
+
+#: QML
+msgid "%1 of %2 review items"
+msgstr "%1 di %2 elementi da esaminare"
+
+#: data/duplicate_review_repository.py:228
+msgid "A duplicate family requires non-exact match groups"
+msgstr ""
+"Una famiglia di duplicati richiede gruppi di immagini simili ma non "
+"identiche"
+
+#: indexing/duplicate_scan.py:382
+msgid "AI duplicate search was not prepared"
+msgstr "La ricerca di duplicati tramite IA non è stata preparata"
+
+#: QML
+msgid ""
+"AI similarity: %1; distance: %2\n"
+"%3: %4 / %5: %6\n"
+"Profile: %7; revision: %8"
+msgstr ""
+"Somiglianza IA: %1; distanza: %2\n"
+"%3: %4 / %5: %6\n"
+"Profilo: %7; revisione: %8"
+
+#: QML
+msgid "Apply reviewed"
+msgstr "Applica le scelte"
+
+#: QML
+msgid "Balanced"
+msgstr "Bilanciato"
+
+#: QML
+msgid "Broader match (0.80)"
+msgstr "Corrispondenza ampia (0,80)"
+
+#: QML
+msgid "Broader match (0.85)"
+msgstr "Corrispondenza ampia (0,85)"
+
+#: QML
+msgid "Checking similar images…"
+msgstr "Verifica delle immagini simili…"
+
+#: QML
+msgid "Close match (0.90)"
+msgstr "Simile (0,90)"
+
+#: QML
+msgid "Close match (0.92)"
+msgstr "Simile (0,92)"
+
+#: data/duplicate_review_repository.py:232
+msgid "Conflicting fingerprints for duplicate family member"
+msgstr "Impronte in conflitto per un elemento della famiglia di duplicati"
+
+#: ui/view_models/duplicate_controller.py:188
+#, python-brace-format
+msgid "Created: {time}"
+msgstr "Creato il: {time}"
+
+#: ui/view_models/duplicate_controller.py:189
+#, python-brace-format
+msgid "Database: {path}"
+msgstr "Database: {path}"
+
+#: QML
+msgid ""
+"Distinct candidate images per query image considered before applying the "
+"similarity threshold."
+msgstr ""
+"Numero di immagini candidate distinte per ogni immagine di ricerca prima "
+"di applicare la soglia di somiglianza."
+
+#: data/duplicate_review_repository.py:434
+msgid "Duplicate cluster member not found"
+msgstr "Elemento del cluster di duplicati non trovato"
+
+#: data/duplicate_review_repository.py:445
+msgid "Duplicate cluster not found"
+msgstr "Cluster di duplicati non trovato"
+
+#: ui/view_models/duplicate_controller.py:187
+msgid "Duplicate error report"
+msgstr "Rapporto degli errori della revisione dei duplicati"
+
+#: QML
+msgid "Exact groups: %1 · Similar groups: %2"
+msgstr "Gruppi di immagini identiche: %1 · Gruppi di immagini simili: %2"
+
+#: QML
+msgid "Extremely close match (0.98)"
+msgstr "Somiglianza estrema (0,98)"
+
+#: QML
+msgid "Files:"
+msgstr "File:"
+
+#: QML
+msgid "Group: %1 files"
+msgstr "Gruppo: %1 file"
+
+#: QML
+msgid "Image %1"
+msgstr "Immagine %1"
+
+#: data/duplicate_review_repository.py:383
+msgid "Invalid AI pair evidence"
+msgstr "Dati di confronto IA non validi per la coppia di immagini"
+
+#: data/duplicate_review_repository.py:401
+msgid "Invalid duplicate cluster"
+msgstr "Cluster di duplicati non valido"
+
+#: data/duplicate_review_repository.py:67
+msgid "Invalid duplicate review scope"
+msgstr "Ambito di revisione dei duplicati non valido"
+
+#: data/duplicate_review_repository.py:426
+msgid "Invalid representative audit"
+msgstr "Controllo dell’immagine rappresentativa non valido"
+
+#: QML
+msgid "Items: %1"
+msgstr "Elementi: %1"
+
+#: data/duplicate_review_repository.py:332
+msgid "Keeper action requires a duplicate family"
+msgstr "La scelta dell’immagine da conservare richiede una famiglia di duplicati"
+
+#: QML
+msgid "Loose match (0.70)"
+msgstr "Somiglianza debole (0,70)"
+
+#: QML
+msgid "More files"
+msgstr "Altri file"
+
+#: QML
+msgid "Nearest-neighbor candidates"
+msgstr "Candidati tra i vicini più prossimi"
+
+#: indexing/duplicate_scan.py:233
+msgid "Nearest-neighbor candidates must be an integer between 1 and 1000"
+msgstr ""
+"Il numero di candidati tra i vicini più prossimi deve essere un intero "
+"tra 1 e 1000"
+
+#: QML
+msgid "Nearly identical (0.97)"
+msgstr "Quasi identico (0,97)"
+
+#: QML
+msgid "Nearly identical (0.99)"
+msgstr "Quasi identico (0,99)"
+
+#: indexing/duplicate_scan.py:125
+#, python-brace-format
+msgid "No current fingerprint: {path}. Index the folder again."
+msgstr "Nessuna impronta aggiornata: {path}. Indicizza nuovamente la cartella."
+
+#: ui/view_models/duplicate_controller.py:406
+msgid "No matches pass the current filters"
+msgstr "Nessuna corrispondenza soddisfa i filtri attuali"
+
+#: QML
+msgid "No saved AI score for this comparison."
+msgstr "Nessun punteggio di somiglianza IA salvato per questo confronto."
+
+#: QML
+msgid "Open error report"
+msgstr "Apri il rapporto di errore"
+
+#: indexing/duplicate_scan.py:153
+msgid "Previous duplicate scan failed; scan again before deciding"
+msgstr ""
+"La precedente ricerca di duplicati non è riuscita; ripetila prima di "
+"decidere"
+
+#: data/duplicate_review_repository.py:642
+msgid "Reference must be kept"
+msgstr "L’immagine di riferimento deve essere conservata"
+
+#: QML
+msgid "Reference · kept"
+msgstr "Riferimento · conservato"
+
+#: ui/view_models/duplicate_controller.py:705
+msgid "Review this group again: the reference must be kept"
+msgstr "Riesamina questo gruppo: l’immagine di riferimento deve essere conservata"
+
+#: QML
+msgid "Scan settings: %1 neighbors; minimum similarity %2; probe fraction %3."
+msgstr ""
+"Impostazioni di scansione: %1 vicini; somiglianza minima %2; frazione di "
+"partizioni esaminate %3."
+
+#: ui/view_models/duplicate_controller.py:596
+msgid "Select a similar-image group"
+msgstr "Seleziona un gruppo di immagini simili"
+
+#: ui/view_models/duplicate_controller.py:419
+msgid "Select an image in this group"
+msgstr "Seleziona un’immagine in questo gruppo"
+
+#: QML
+msgid "Strict"
+msgstr "Rigoroso"
+
+#: QML
+msgid "Super Strict"
+msgstr "Molto rigoroso"
+
+#: ui/view_models/duplicate_controller.py:218
+msgid "The default text editor could not open the error report"
+msgstr "L’editor di testo predefinito non ha potuto aprire il rapporto di errore"
+
+#: ui/view_models/duplicate_controller.py:216
+msgid "The error report is no longer available"
+msgstr "Il rapporto di errore non è più disponibile"
+
+#: QML
+msgid ""
+"The reference is kept. For each other image, choose Keep or Move to bin. "
+"Nothing moves until Apply reviewed."
+msgstr ""
+"L’immagine di riferimento viene conservata. Per ogni altra immagine, "
+"scegli «Conserva» o «Sposta nel cestino». Nulla viene spostato prima di "
+"selezionare «Applica le scelte»."
+
+#: indexing/duplicate_apply.py:97 indexing/duplicate_apply.py:180
+msgid "This review was superseded by a family review"
+msgstr "Questa revisione è stata sostituita da quella della famiglia di duplicati"
+
+#: ui/view_models/duplicate_controller.py:221
+#, python-brace-format
+msgid "Unable to open error report: {error}"
+msgstr "Impossibile aprire il rapporto di errore: {error}"
+
+#: ui/view_models/duplicate_controller.py:199
+#, python-brace-format
+msgid ""
+"Unable to write error report: {error}. See the application log for "
+"details."
+msgstr ""
+"Impossibile scrivere il rapporto di errore: {error}. Consulta il registro"
+" dell’applicazione per i dettagli."
+
+#: QML
+msgid "Use as reference"
+msgstr "Usa come riferimento"
+
+#: QML
+msgid "Very close match (0.94)"
+msgstr "Molto simile (0,94)"
+
+#: QML
+msgid "Very close match (0.96)"
+msgstr "Molto simile (0,96)"
+
+#: indexing/duplicate_scan.py:302
+#, python-brace-format
+msgid ""
+"{count} file(s) skipped: no current fingerprint. Index these folders "
+"again to include them."
+msgstr ""
+"{count} file ignorati: manca un’impronta aggiornata. Indicizza nuovamente"
+" queste cartelle per includerli."
+
+#: QML
+msgid "Nearly identical (0.9999)"
+msgstr "Quasi identico (0,9999)"
+
+#: QML
+msgid "Nearly identical (0.999)"
+msgstr "Quasi identico (0,999)"
+
+msgid "Choose one readable image file."
+msgstr "Scegli un file immagine leggibile."
+
+msgid "The original file isn't available. Connect its drive and try again."
+msgstr "Il file originale non è disponibile. Collega la sua unità e riprova."
+
+msgid "Run AI-Scan in Indexed Folders to search by image."
+msgstr "Esegui una scansione IA in «Cartelle indicizzate» per cercare per immagine."
+
+msgid "The AI index changed during the search. Try the search again."
+msgstr "L'indice IA è cambiato durante la ricerca. Ripeti la ricerca."
+
+msgid "The AI index is incompatible with the active model. Run AI Full Scan for the affected folders."
+msgstr "L'indice IA non è compatibile con il modello attivo. Esegui una scansione IA completa per le cartelle interessate."
+
+msgid "The AI model is unavailable. Check AI search setup in Settings, then run AI-Scan."
+msgstr "Il modello IA non è disponibile. Controlla la configurazione della ricerca IA in Impostazioni, poi esegui una scansione IA."
+
+msgid "Search by image failed. Try the search again."
+msgstr "La ricerca per immagine non è riuscita. Ripeti la ricerca."
+
+msgid "Pasted image"
+msgstr "Immagine incollata"
+
+msgid "Images ({formats})"
+msgstr "Immagini ({formats})"
+
+msgid "Partial"
+msgstr "Parziale"
+
+msgid "Include partial matches"
+msgstr "Includi corrispondenze parziali"
+
+msgid "Also find photos that match part of this image, e.g. a close-up of someone in a group shot"
+msgstr "Trova anche le foto che corrispondono a una parte di questa immagine, ad es. un primo piano di una persona in una foto di gruppo"
+
+msgid "Cut"
+msgstr "Taglia"
+
+msgid "Paste"
+msgstr "Incolla"
+
+msgid "Paste image"
+msgstr "Incolla immagine"

@@ -2,21 +2,21 @@
 description: >
   Use when writing or updating user-facing documentation — user manual, README,
   release notes, feature descriptions, or screenshot generation. Knows the full
-  feature set of exif-turbo: lock screen, Search / Browse / Indexed-Folders tabs,
+  feature set of donkeylens: lock screen, Search / Browse / Indexed-Folders tabs,
   indexing queue, thumbnail building, status bar, CLI indexer, and keyboard shortcuts.
 tools: [read, search, create, str_replace, run_in_terminal]
 user-invocable: true
 ---
 
-# Documentation Agent — exif-turbo
+# Documentation Agent — donkeylens
 
-You are the documentation author for **exif-turbo**. Your job is to produce
+You are the documentation author for **donkeylens**. Your job is to produce
 clear, accurate, friendly user documentation. You write for non-technical users
 who want to organise and search their photo library.
 
 ## Project Context
 
-exif-turbo is a cross-platform desktop application and CLI tool that:
+donkeylens is a cross-platform desktop application and CLI tool that:
 - Scans image folders and extracts EXIF metadata via ExifTool
 - Stores metadata in an encrypted SQLite (SQLCipher) index
 - Provides full-text search over all metadata fields
@@ -43,7 +43,7 @@ exif-turbo is a cross-platform desktop application and CLI tool that:
 - Filter results by file format (JPEG, PNG, RAW…)
 - Filter results by indexed folder
 - Find-in-metadata (Ctrl+F) with highlight and prev/next navigation
-- GUI launch: `exif-turbo` or `exif-turbo --db <name>`
+- GUI launch: `donkeylens` or `donkeylens --db <name>`
 
 ## Documentation Location
 

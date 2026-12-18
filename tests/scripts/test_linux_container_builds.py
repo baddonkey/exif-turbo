@@ -57,7 +57,7 @@ def test_linux_container_builds_include_opengl_and_compiler() -> None:
 
 def test_rpm_spec_explicitly_collects_qt_webengine_binary_payload() -> None:
     # Arrange / Act
-    source = (_REPO_ROOT / "exif-turbo-rpm.spec").read_text(encoding="utf-8")
+    source = (_REPO_ROOT / "donkeylens-rpm.spec").read_text(encoding="utf-8")
 
     # Assert
     assert "collect_all('PySide6.QtWebEngineCore')" in source

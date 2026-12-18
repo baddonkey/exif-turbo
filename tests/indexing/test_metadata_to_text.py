@@ -4,7 +4,7 @@ import json
 
 import pytest
 
-from exif_turbo.indexing.indexer_service import metadata_to_text
+from donkeylens.indexing.indexer_service import metadata_to_text
 
 
 def test_metadata_to_text_includes_key_and_value() -> None:

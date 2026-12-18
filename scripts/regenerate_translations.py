@@ -14,9 +14,9 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).parent.parent
-SRC = ROOT / "src" / "exif_turbo"
+SRC = ROOT / "src" / "donkeylens"
 LOCALES = SRC / "i18n" / "locales"
-POT = LOCALES / "exif_turbo.pot"
+POT = LOCALES / "donkeylens.pot"
 LANGUAGES = ["de", "fr", "it", "rm"]
 
 QML_DIR = SRC / "ui" / "qml"
@@ -73,7 +73,7 @@ def main() -> None:
         pybabel, "extract",
         "-F", "babel.cfg",
         "-o", str(POT),
-        "src/exif_turbo",
+        "src/donkeylens",
     ], allow_stderr=True)
 
     # 2. Extract QML strings and append to .pot
@@ -110,7 +110,7 @@ def main() -> None:
     # 3. Create or update .po files from .pot
     print("Updating .po files...")
     for lang in LANGUAGES:
-        po_path = LOCALES / lang / "LC_MESSAGES" / "exif_turbo.po"
+        po_path = LOCALES / lang / "LC_MESSAGES" / "donkeylens.po"
         if po_path.exists():
             run([
                 pybabel, "update",
@@ -134,7 +134,7 @@ def main() -> None:
     # 5. Compile .mo files
     print("Compiling .mo files...")
     for lang in LANGUAGES:
-        po_path = LOCALES / lang / "LC_MESSAGES" / "exif_turbo.po"
+        po_path = LOCALES / lang / "LC_MESSAGES" / "donkeylens.po"
         mo_path = po_path.with_suffix(".mo")
         run([
             pybabel, "compile",

@@ -30,13 +30,13 @@ from PySide6.QtCore import QObject, QUrl
 from PySide6.QtQml import QQmlApplicationEngine
 from pytestqt.qtbot import QtBot
 
-from exif_turbo.ui.models.exif_list_model import ExifListModel
-from exif_turbo.ui.models.folder_list_model import FolderListModel
-from exif_turbo.ui.models.search_list_model import SearchListModel
-from exif_turbo.ui.models.settings_model import SettingsModel
-from exif_turbo.ui.providers.preview_image_provider import PreviewImageProvider
-from exif_turbo.ui.providers.raw_image_provider import RawImageProvider
-from exif_turbo.ui.view_models.app_controller import AppController
+from donkeylens.ui.models.exif_list_model import ExifListModel
+from donkeylens.ui.models.folder_list_model import FolderListModel
+from donkeylens.ui.models.search_list_model import SearchListModel
+from donkeylens.ui.models.settings_model import SettingsModel
+from donkeylens.ui.providers.preview_image_provider import PreviewImageProvider
+from donkeylens.ui.providers.raw_image_provider import RawImageProvider
+from donkeylens.ui.view_models.app_controller import AppController
 
 # Number of folders to add.  Each delegate is 76 px; the window opens at
 # 800 px height with ~88 px of chrome (tab bar + panel header), leaving ≈712 px
@@ -48,7 +48,7 @@ _PAUSE_MS = 600  # ms to wait for layout/animations to settle
 
 _QML_PATH = (
     Path(__file__).resolve().parents[2]
-    / "src" / "exif_turbo" / "ui" / "qml" / "Main.qml"
+    / "src" / "donkeylens" / "ui" / "qml" / "Main.qml"
 )
 
 

@@ -10,8 +10,8 @@ import getpass
 import json
 from pathlib import Path
 
-from exif_turbo.data.ai_vec1_repository import AiVec1Repository
-from exif_turbo.indexing.duplicate_evaluation import (
+from donkeylens.data.ai_vec1_repository import AiVec1Repository
+from donkeylens.indexing.duplicate_evaluation import (
     DuplicateEvaluation,
     EvaluationOptions,
 )

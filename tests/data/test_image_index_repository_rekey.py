@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 import sqlcipher3
 
-from exif_turbo.data.image_index_repository import ImageIndexRepository
+from donkeylens.data.image_index_repository import ImageIndexRepository
 from tests.conftest import make_jpeg
 
 _OLD_PASSWORD = "old-passphrase-for-test"

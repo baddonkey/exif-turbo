@@ -10,7 +10,7 @@ from pathlib import Path
 
 UV_VERSION = "0.13.10"
 REPO_ROOT = Path(__file__).resolve().parent.parent
-_BUILD_MARKER = "EXIF_TURBO_LOCKED_BUILD"
+_BUILD_MARKER = "DONKEYLENS_LOCKED_BUILD"
 
 
 def ensure_release_environment(script: Path) -> None:

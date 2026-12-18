@@ -15,8 +15,8 @@ from PIL import Image
 
 _ROOT = Path(__file__).resolve().parent.parent
 _SCREENSHOTS = _ROOT / "docs" / "screenshots"
-_OUTPUT = _SCREENSHOTS / "exif-turbo-demo.mp4"
-_POSTER = _SCREENSHOTS / "exif-turbo-demo-poster.png"
+_OUTPUT = _SCREENSHOTS / "donkeylens-demo.mp4"
+_POSTER = _SCREENSHOTS / "donkeylens-demo-poster.png"
 _SIZE = (1920, 1080)
 _FRAME_RATE = 15
 _FRAMES_PER_SCENE = 30

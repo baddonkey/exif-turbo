@@ -31,7 +31,7 @@ _HTML_TEMPLATE = """\
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>exif-turbo User Manual</title>
+<title>DonkeyLens User Manual</title>
 <style>
   @page {{
     size: A4;

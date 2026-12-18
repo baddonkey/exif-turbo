@@ -52,7 +52,7 @@ class QualityGate:
         executable = Path(sys.executable).parent / (
             "pyside6-qmllint.exe" if sys.platform == "win32" else "pyside6-qmllint"
         )
-        files = sorted((self.root / "src" / "exif_turbo" / "ui" / "qml").rglob("*.qml"))
+        files = sorted((self.root / "src" / "donkeylens" / "ui" / "qml").rglob("*.qml"))
         qml = json.loads(self._run("qmllint", [
             str(executable), "--ignore-settings", "--json", "-", *map(str, files),
         ], {0, 1, 255}))

@@ -1,4 +1,4 @@
-# Copilot Instructions — exif-turbo
+# Copilot Instructions — donkeylens
 
 ## Project Overview
 
@@ -19,7 +19,7 @@ See [README.md](../README.md) for the full overview.
 ## Project Structure
 
 ```
-src/exif_turbo/
+src/donkeylens/
 ├── data/                          # Repository layer — SQLite access
 │   ├── _connection.py             # Shared SQLCipher connection helper
 │   ├── image_index_repository.py
@@ -54,8 +54,8 @@ tests/                             # Mirrors src/ structure
 
 ```bash
 pip install -e .                                        # Install in dev mode
-exif-turbo                                              # Launch GUI
-exif-turbo --db animals                                 # Launch with named database
+donkeylens                                              # Launch GUI
+donkeylens --db animals                                 # Launch with named database
 ```
 
 ## Testing
@@ -96,7 +96,7 @@ rules keep runs from hanging or crashing:
 
 **AI tests must never download the CLIP model.** `AiIndexerService` tests mock
 the model by patching the module globals
-`exif_turbo.indexing.ai_indexer_service._cached_model` /
+`donkeylens.indexing.ai_indexer_service._cached_model` /
 `_cached_preprocess`, or by setting `service._model` (honored by
 `_ensure_model_loaded`). A test that triggers the real ~605 MB download will
 fill the disk (each run writes to a fresh temp dir) and cause the very

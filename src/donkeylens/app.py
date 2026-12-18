@@ -1,0 +1,57 @@
+from __future__ import annotations
+
+import multiprocessing
+import os
+import sys
+
+multiprocessing.freeze_support()
+
+os.environ.setdefault("KMP_DUPLICATE_LIB_OK", "TRUE")
+os.environ.setdefault("OMP_NUM_THREADS", "1")
+
+
+def _ensure_standard_streams() -> None:
+    """Provide dummy stdio streams for windowed Windows builds."""
+    if sys.stdin is None:
+        sys.stdin = open(os.devnull, "r", encoding="utf-8")
+    if sys.stdout is None:
+        sys.stdout = open(os.devnull, "w", encoding="utf-8")
+    if sys.stderr is None:
+        sys.stderr = open(os.devnull, "w", encoding="utf-8")
+
+
+_ensure_standard_streams()
+
+
+def _preload_triton() -> None:
+    """Initialize Triton's LLVM before Linux WebEngine loads competing symbols."""
+    if not sys.platform.startswith("linux"):
+        return
+    try:
+        import triton._C.libtriton  # noqa: F401, PLC0415
+    except ModuleNotFoundError as exc:
+        if exc.name not in {"triton", "triton._C", "triton._C.libtriton"}:
+            raise
+
+
+_preload_triton()
+
+from donkeylens.ui.app_main import main
+from donkeylens.ui.models.exif_list_model import ExifListModel
+from donkeylens.ui.models.search_list_model import SearchListModel
+from donkeylens.ui.view_models.app_controller import AppController
+from donkeylens.ui.workers.index_worker import IndexWorker
+from donkeylens.ui.workers.thumb_worker import ThumbWorker
+
+__all__ = [
+    "main",
+    "AppController",
+    "ExifListModel",
+    "SearchListModel",
+    "IndexWorker",
+    "ThumbWorker",
+]
+
+
+if __name__ == "__main__":
+    main()

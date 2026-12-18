@@ -39,20 +39,20 @@ from PySide6.QtQml import QQmlApplicationEngine
 from PySide6.QtQuick import QQuickItem, QQuickWindow
 from pytestqt.qtbot import QtBot
 
-from exif_turbo.data.image_index_repository import ImageIndexRepository
-from exif_turbo.ui.scroll_fix import ListScrollFix
-from exif_turbo.ui.models.checked_filter_proxy_model import CheckedFilterProxyModel
-from exif_turbo.ui.models.exif_list_model import ExifListModel
-from exif_turbo.ui.models.folder_list_model import FolderListModel
-from exif_turbo.ui.models.search_list_model import SearchListModel
-from exif_turbo.ui.models.settings_model import SettingsModel
-from exif_turbo.ui.providers.preview_image_provider import PreviewImageProvider
-from exif_turbo.ui.providers.raw_image_provider import RawImageProvider
-from exif_turbo.ui.view_models.app_controller import AppController
+from donkeylens.data.image_index_repository import ImageIndexRepository
+from donkeylens.ui.scroll_fix import ListScrollFix
+from donkeylens.ui.models.checked_filter_proxy_model import CheckedFilterProxyModel
+from donkeylens.ui.models.exif_list_model import ExifListModel
+from donkeylens.ui.models.folder_list_model import FolderListModel
+from donkeylens.ui.models.search_list_model import SearchListModel
+from donkeylens.ui.models.settings_model import SettingsModel
+from donkeylens.ui.providers.preview_image_provider import PreviewImageProvider
+from donkeylens.ui.providers.raw_image_provider import RawImageProvider
+from donkeylens.ui.view_models.app_controller import AppController
 
 _QML_PATH = (
     Path(__file__).resolve().parents[2]
-    / "src" / "exif_turbo" / "ui" / "qml" / "Main.qml"
+    / "src" / "donkeylens" / "ui" / "qml" / "Main.qml"
 )
 
 _ROW_HEIGHT = 210  # px — must match the delegate height in Main.qml

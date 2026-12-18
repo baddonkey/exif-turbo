@@ -17,13 +17,13 @@ from unittest.mock import MagicMock
 import pytest
 from PIL import Image
 
-from exif_turbo.data.image_index_repository import ImageIndexRepository
-from exif_turbo.indexing.indexer_service import IndexerService
-from exif_turbo.indexing.metadata_extractor import MetadataExtractor
-from exif_turbo.models.image_sidecar import ImageSidecar, SidecarSource
-from exif_turbo.models.image_tag import ImageTag, TagProvenance
-from exif_turbo.tagging.custom_tag_migration import CustomTagMigrationService
-from exif_turbo.tagging.sidecar_repository import FilesystemSidecarRepository
+from donkeylens.data.image_index_repository import ImageIndexRepository
+from donkeylens.indexing.indexer_service import IndexerService
+from donkeylens.indexing.metadata_extractor import MetadataExtractor
+from donkeylens.models.image_sidecar import ImageSidecar, SidecarSource
+from donkeylens.models.image_tag import ImageTag, TagProvenance
+from donkeylens.tagging.custom_tag_migration import CustomTagMigrationService
+from donkeylens.tagging.sidecar_repository import FilesystemSidecarRepository
 
 
 # ── helpers ───────────────────────────────────────────────────────────────────
@@ -230,6 +230,41 @@ def test_build_index_rescan_backfills_missing_hash_without_reextracting(
         hashlib.sha256(img.read_bytes()).hexdigest(), st.st_size, st.st_mtime_ns,
     )
     assert len(extract_calls) == 1
+
+
+def test_build_index_existing_sidecar_populates_fresh_index_without_rewriting(
+    repo: ImageIndexRepository, image_folder: Path
+) -> None:
+    # Arrange
+    image_path = _make_jpeg(image_folder / "photo.jpg")
+    sidecar_path = image_folder / "photo.jpg.sidecar.json"
+    original_sidecar = b"""{
+  "schema_version": 1,
+  "source": {"filename": "photo.jpg"},
+  "updated_at": "2026-08-09T12:30:00Z",
+  "tags": [],
+  "free_tags": ["Alpine hike"],
+  "description": "Sunrise over the ridge",
+  "excluded_embedded_tags": ["Private"],
+  "exclude_embedded_description": true
+}
+"""
+    sidecar_path.write_bytes(original_sidecar)
+    service = IndexerService(
+        repo,
+        extractor=_FakeExtractor({"photo": {"IPTC:Keywords": "['Private', 'Outdoor']"}}),
+    )
+
+    # Act
+    count, error_count = service.build_index([image_folder])
+
+    # Assert
+    assert (count, error_count) == (1, 0)
+    assert repo.get_matching_paths('custom-tags:="Alpine hike"') == [str(image_path)]
+    assert repo.get_matching_paths('"Sunrise over the ridge"') == [str(image_path)]
+    assert repo.get_matching_paths('embedded-tags:="Outdoor"') == [str(image_path)]
+    assert repo.get_matching_paths('tags:="Private"') == []
+    assert sidecar_path.read_bytes() == original_sidecar
 
 
 def test_build_index_created_sidecar_becomes_searchable_on_unchanged_rescan(
@@ -690,7 +725,7 @@ def test_build_index_calls_progress_callback(
 
 # ── _resolve_captured_at ─────────────────────────────────────────────────────
 
-from exif_turbo.indexing.indexer_service import _resolve_captured_at  # noqa: E402
+from donkeylens.indexing.indexer_service import _resolve_captured_at  # noqa: E402
 
 
 def test_resolve_captured_at_uses_datetime_original(tmp_path: Path) -> None:

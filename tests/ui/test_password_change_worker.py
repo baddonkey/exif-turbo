@@ -7,20 +7,20 @@ import numpy as np
 import pytest
 import sqlcipher3
 
-from exif_turbo.config import database_data_dir
-from exif_turbo.data.ai_vec1_repository import AiVec1Repository
-from exif_turbo.data.image_index_repository import ImageIndexRepository
-from exif_turbo.ui.workers.password_change_worker import PasswordChangeWorker
-from exif_turbo.utils.thumb_crypto import ThumbCrypto
+from donkeylens.config import database_data_dir
+from donkeylens.data.ai_vec1_repository import AiVec1Repository
+from donkeylens.data.image_index_repository import ImageIndexRepository
+from donkeylens.ui.workers.password_change_worker import PasswordChangeWorker
+from donkeylens.utils.thumb_crypto import ThumbCrypto
 
 
 def _vec1_extension() -> Path:
-    extension_value = os.environ.get("EXIF_TURBO_VEC1_EXTENSION")
+    extension_value = os.environ.get("DONKEYLENS_VEC1_EXTENSION")
     if not extension_value:
-        pytest.skip("EXIF_TURBO_VEC1_EXTENSION is not configured")
+        pytest.skip("DONKEYLENS_VEC1_EXTENSION is not configured")
     extension = Path(extension_value)
     if not extension.is_file():
-        pytest.fail("EXIF_TURBO_VEC1_EXTENSION does not point to a file")
+        pytest.fail("DONKEYLENS_VEC1_EXTENSION does not point to a file")
     return extension
 
 

@@ -8,20 +8,20 @@ from PySide6.QtCore import QCoreApplication
 from PySide6.QtCore import QUrl
 from pytestqt.qtbot import QtBot
 
-from exif_turbo.data.image_index_repository import ImageIndexRepository
-from exif_turbo.data.indexed_folder_repository import IndexedFolderRepository
-from exif_turbo.data.recycle_bin_repository import RecycleBinRepository
-from exif_turbo.tagging.custom_tag_migration import CustomTagMigrationService
-from exif_turbo.indexing.recycle_bin_storage import RecycleBinStorage
-from exif_turbo.ui.models.exif_list_model import ExifListModel
-from exif_turbo.ui.models.folder_list_model import FolderListModel
-from exif_turbo.ui.models.search_list_model import SearchListModel
-from exif_turbo.ui.models.settings_model import SettingsModel
-from exif_turbo.ui.view_models.app_controller import AppController
-from exif_turbo.ui.view_models.recycle_bin_controller import RecycleBinController
-from exif_turbo.ui.workers.recycle_bin_worker import RecycleBinBatchResult
-from exif_turbo.utils.preview_cache import preview_cache_name_from_stamp, preview_dir
-from exif_turbo.utils.thumb_cache import thumb_cache_name_from_stamp
+from donkeylens.data.image_index_repository import ImageIndexRepository
+from donkeylens.data.indexed_folder_repository import IndexedFolderRepository
+from donkeylens.data.recycle_bin_repository import RecycleBinRepository
+from donkeylens.tagging.custom_tag_migration import CustomTagMigrationService
+from donkeylens.indexing.recycle_bin_storage import RecycleBinStorage
+from donkeylens.ui.models.exif_list_model import ExifListModel
+from donkeylens.ui.models.folder_list_model import FolderListModel
+from donkeylens.ui.models.search_list_model import SearchListModel
+from donkeylens.ui.models.settings_model import SettingsModel
+from donkeylens.ui.view_models.app_controller import AppController
+from donkeylens.ui.view_models.recycle_bin_controller import RecycleBinController
+from donkeylens.ui.workers.recycle_bin_worker import RecycleBinBatchResult
+from donkeylens.utils.preview_cache import preview_cache_name_from_stamp, preview_dir
+from donkeylens.utils.thumb_cache import thumb_cache_name_from_stamp
 
 
 class _Extractor:
@@ -318,7 +318,7 @@ def test_bin_controller_restore_conflict_then_new_name_preserves_both_files(
     images.upsert_image(str(path), path.name, 0, 8, {}, "", folder_id=folder.id)
     images.mark_image(str(path), True)
     monkeypatch.setattr(
-        "exif_turbo.ui.workers.recycle_bin_worker.ExifMetadataExtractor", _Extractor
+        "donkeylens.ui.workers.recycle_bin_worker.ExifMetadataExtractor", _Extractor
     )
     controller = RecycleBinController(db_path)
     controller.attach(images, "")

@@ -16,29 +16,29 @@ from PySide6.QtTest import QTest
 from pytestqt.qtbot import QtBot
 from shiboken6 import isValid
 
-from exif_turbo.data.image_index_repository import ImageIndexRepository
-from exif_turbo.mcp.mcp_session_service import McpSessionService
-from exif_turbo.models.derivative_export_flavour import default_derivative_export_flavours
-from exif_turbo.models.search_result import SearchResult
-from exif_turbo.tagging.derivative_export_service import (
+from donkeylens.data.image_index_repository import ImageIndexRepository
+from donkeylens.mcp.mcp_session_service import McpSessionService
+from donkeylens.models.derivative_export_flavour import default_derivative_export_flavours
+from donkeylens.models.search_result import SearchResult
+from donkeylens.tagging.derivative_export_service import (
     DerivativeExportItemResult,
     DerivativeExportResult,
     DerivativeExportStatus,
 )
-from exif_turbo.tagging.sidecar_repository import FilesystemSidecarRepository
-from exif_turbo.tagging.tagging_service import TaggingService
-from exif_turbo.ui.models.checked_filter_proxy_model import CheckedFilterProxyModel
-from exif_turbo.ui.models.exif_list_model import ExifListModel
-from exif_turbo.ui.models.folder_list_model import FolderListModel
-from exif_turbo.ui.models.search_list_model import SearchListModel
-from exif_turbo.ui.models.settings_model import SettingsModel
-from exif_turbo.ui.providers.preview_image_provider import PreviewImageProvider
-from exif_turbo.ui.providers.raw_image_provider import RawImageProvider
-from exif_turbo.ui.view_models import app_controller as app_controller_module
-from exif_turbo.ui.view_models.app_controller import AppController
+from donkeylens.tagging.sidecar_repository import FilesystemSidecarRepository
+from donkeylens.tagging.tagging_service import TaggingService
+from donkeylens.ui.models.checked_filter_proxy_model import CheckedFilterProxyModel
+from donkeylens.ui.models.exif_list_model import ExifListModel
+from donkeylens.ui.models.folder_list_model import FolderListModel
+from donkeylens.ui.models.search_list_model import SearchListModel
+from donkeylens.ui.models.settings_model import SettingsModel
+from donkeylens.ui.providers.preview_image_provider import PreviewImageProvider
+from donkeylens.ui.providers.raw_image_provider import RawImageProvider
+from donkeylens.ui.view_models import app_controller as app_controller_module
+from donkeylens.ui.view_models.app_controller import AppController
 
 
-_QML_DIR = Path(__file__).resolve().parents[2] / "src" / "exif_turbo" / "ui" / "qml"
+_QML_DIR = Path(__file__).resolve().parents[2] / "src" / "donkeylens" / "ui" / "qml"
 
 
 def test_sets_and_tagging_views_null_controller_emit_no_type_errors(

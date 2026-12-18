@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from exif_turbo.data.image_index_repository import ImageIndexRepository
+from donkeylens.data.image_index_repository import ImageIndexRepository
 
 
 @pytest.fixture

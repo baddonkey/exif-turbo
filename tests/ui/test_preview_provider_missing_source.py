@@ -19,8 +19,8 @@ from pathlib import Path
 from PIL import Image
 from PySide6.QtCore import QSize
 
-from exif_turbo.ui.providers.preview_image_provider import PreviewImageProvider
-from exif_turbo.utils.preview_cache import preview_cache_name_from_stamp, preview_dir
+from donkeylens.ui.providers.preview_image_provider import PreviewImageProvider
+from donkeylens.utils.preview_cache import preview_cache_name_from_stamp, preview_dir
 
 
 def test_provider_serves_cached_preview_when_source_file_missing(

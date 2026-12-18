@@ -1,7 +1,7 @@
 """Shared generator for the Windows ``version_info.py`` exe-metadata file.
 
 ``version_info.py`` is derived solely from the project version string. It is
-consumed by PyInstaller (via ``exif-turbo.spec``) to stamp the Windows EXE
+consumed by PyInstaller (via ``donkeylens.spec``) to stamp the Windows EXE
 resource metadata. Keeping the template here lets both the PyInstaller spec and
 the release tooling produce byte-identical output from a single source.
 """
@@ -16,7 +16,7 @@ def render_version_info(version: str) -> str:
     major, minor, patch = (version.split(".") + ["0", "0", "0"])[:3]
     version_tuple = (int(major), int(minor), int(patch), 0)
     return f'''\
-# Auto-generated from exif-turbo.spec — do not edit manually.
+# Auto-generated from donkeylens.spec — do not edit manually.
 VSVersionInfo(
     ffi=FixedFileInfo(
         filevers={version_tuple},
@@ -34,13 +34,13 @@ VSVersionInfo(
                 StringTable(
                     "040904B0",
                     [
-                        StringStruct("CompanyName", "exif-turbo"),
-                        StringStruct("FileDescription", "exif-turbo — Image EXIF metadata search and indexing tool"),
+                        StringStruct("CompanyName", "DonkeyLens"),
+                        StringStruct("FileDescription", "DonkeyLens — Image EXIF metadata search and indexing tool"),
                         StringStruct("FileVersion", "{version}"),
-                        StringStruct("InternalName", "exif-turbo"),
-                        StringStruct("LegalCopyright", "Copyright (c) 2025 exif-turbo contributors"),
-                        StringStruct("OriginalFilename", "exif-turbo.exe"),
-                        StringStruct("ProductName", "exif-turbo"),
+                        StringStruct("InternalName", "donkeylens"),
+                        StringStruct("LegalCopyright", "Copyright (c) 2025 donkeylens contributors"),
+                        StringStruct("OriginalFilename", "donkeylens.exe"),
+                        StringStruct("ProductName", "DonkeyLens"),
                         StringStruct("ProductVersion", "{version}"),
                     ],
                 )

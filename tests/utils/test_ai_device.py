@@ -9,7 +9,7 @@ from unittest.mock import Mock
 
 import pytest
 
-from exif_turbo.utils import ai_device
+from donkeylens.utils import ai_device
 
 
 @pytest.fixture(autouse=True)

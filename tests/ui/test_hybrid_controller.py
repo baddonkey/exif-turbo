@@ -9,23 +9,23 @@ import numpy as np
 import pytest
 from pytestqt.qtbot import QtBot
 
-from exif_turbo.data.ai_vec1_repository import AiVec1Repository
-from exif_turbo.data.ai_vector_backend import AiVectorBackend
-from exif_turbo.data.image_index_repository import ImageIndexRepository
-from exif_turbo.ui.models.exif_list_model import ExifListModel
-from exif_turbo.ui.models.folder_list_model import FolderListModel
-from exif_turbo.ui.models.search_list_model import SearchListModel
-from exif_turbo.ui.view_models.app_controller import AppController
-from exif_turbo.ui.workers.hybrid_search_worker import HybridSearchWorker
+from donkeylens.data.ai_vec1_repository import AiVec1Repository
+from donkeylens.data.ai_vector_backend import AiVectorBackend
+from donkeylens.data.image_index_repository import ImageIndexRepository
+from donkeylens.ui.models.exif_list_model import ExifListModel
+from donkeylens.ui.models.folder_list_model import FolderListModel
+from donkeylens.ui.models.search_list_model import SearchListModel
+from donkeylens.ui.view_models.app_controller import AppController
+from donkeylens.ui.workers.hybrid_search_worker import HybridSearchWorker
 
 
 @pytest.fixture
 def hybrid_controller(
     qtbot: QtBot, tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
 ) -> Iterator[tuple[AppController, SearchListModel, list[str], list[str]]]:
-    extension = os.environ.get("EXIF_TURBO_VEC1_EXTENSION")
+    extension = os.environ.get("DONKEYLENS_VEC1_EXTENSION")
     if not extension:
-        pytest.skip("EXIF_TURBO_VEC1_EXTENSION is not configured")
+        pytest.skip("DONKEYLENS_VEC1_EXTENSION is not configured")
     extension_path = Path(extension)
     db_path = tmp_path / "test.db"
     paths = [str(tmp_path / f"{index:03}.jpg") for index in range(125)]
@@ -53,9 +53,9 @@ def hybrid_controller(
             encoded.append(text)
             return vector
 
-    monkeypatch.setattr("exif_turbo.ui.workers.hybrid_search_worker.AiIndexerService", FakeEncoder)
+    monkeypatch.setattr("donkeylens.ui.workers.hybrid_search_worker.AiIndexerService", FakeEncoder)
     monkeypatch.setattr(
-        "exif_turbo.data.ai_search_session.bundled_vec1_extension", lambda: extension_path
+        "donkeylens.data.ai_search_session.bundled_vec1_extension", lambda: extension_path
     )
     model = SearchListModel(cache_dir=tmp_path / "thumbs")
     controller = AppController(db_path, model, ExifListModel(), FolderListModel())
@@ -116,7 +116,7 @@ def test_hybrid_controller_ignores_database_timestamp_change_during_search(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     controller, _, _, encoded = hybrid_controller
-    from exif_turbo.ui.workers import hybrid_search_worker
+    from donkeylens.ui.workers import hybrid_search_worker
 
     encoder_type = hybrid_search_worker.AiIndexerService
     original_encode = encoder_type.encode_text

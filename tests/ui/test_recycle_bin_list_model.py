@@ -5,9 +5,9 @@ from pathlib import Path
 
 import pytest
 
-from exif_turbo.data.image_index_repository import ImageIndexRepository
-from exif_turbo.data.recycle_bin_repository import RecycleBinEntry, RecycleBinRepository
-from exif_turbo.ui.models.recycle_bin_list_model import RecycleBinListModel
+from donkeylens.data.image_index_repository import ImageIndexRepository
+from donkeylens.data.recycle_bin_repository import RecycleBinEntry, RecycleBinRepository
+from donkeylens.ui.models.recycle_bin_list_model import RecycleBinListModel
 
 
 def test_bin_filter_keeps_selection_and_all_entry_ids(tmp_path: Path) -> None:

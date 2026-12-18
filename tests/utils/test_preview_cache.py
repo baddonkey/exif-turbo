@@ -6,10 +6,10 @@ from pathlib import Path
 import pytest
 from PIL import Image
 
-from exif_turbo.utils.thumb_cache import thumb_cache_name_from_stamp
-from exif_turbo.utils.thumb_crypto import ThumbCrypto
+from donkeylens.utils.thumb_cache import thumb_cache_name_from_stamp
+from donkeylens.utils.thumb_crypto import ThumbCrypto
 
-from exif_turbo.utils.preview_cache import (
+from donkeylens.utils.preview_cache import (
     CachedPreviewReader,
     clear_cached_previews_for,
     count_cached_previews,

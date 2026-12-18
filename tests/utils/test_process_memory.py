@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from exif_turbo.utils.process_memory import current_rss_bytes
+from donkeylens.utils.process_memory import current_rss_bytes
 
 
 @pytest.mark.skipif(not hasattr(os, "sysconf"), reason="POSIX only")

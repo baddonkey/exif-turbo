@@ -11,7 +11,7 @@ from pytestqt.qtbot import QtBot
 from tests.conftest import make_png
 from tests.ui.test_duplicates_page import _find_visual_item
 
-_QML_DIR = Path(__file__).resolve().parents[2] / "src" / "exif_turbo" / "ui" / "qml"
+_QML_DIR = Path(__file__).resolve().parents[2] / "src" / "donkeylens" / "ui" / "qml"
 
 
 def _evaluate(item: QQuickItem, expression: str) -> object:

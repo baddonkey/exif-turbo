@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from exif_turbo.data.indexed_folder_repository import IndexedFolderRepository
+from donkeylens.data.indexed_folder_repository import IndexedFolderRepository
 
 
 @pytest.fixture

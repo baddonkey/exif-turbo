@@ -1,11 +1,17 @@
-# exif-turbo User Manual
+# DonkeyLens User Manual
 
-**exif-turbo** lets you scan image folders, build a searchable index of all EXIF
+**DonkeyLens** lets you scan image folders, build a searchable index of all EXIF
 metadata, and instantly find any photo by camera model, lens, date, location, or any
 other tag — across thousands of images. Video files (MP4, MOV, AVI, MKV, WMV,
 M4V, MTS, M2TS, 3GP, WebM, FLV) are indexed alongside still images, with
 thumbnails and previews extracted from the embedded thumbnail or a frame at
 1/3 of the duration.
+
+**Starting with 2.0.0:** DonkeyLens does not transfer your previous database or
+settings. Add your photo folders and scan them again. Keep each `.sidecar.json`
+beside its original file, with matching filenames, to recover custom tags,
+descriptions, and embedded-metadata exclusions. Restore any files you still
+want from your previous app's encrypted Recycle Bin before retiring it.
 
 ---
 
@@ -34,7 +40,7 @@ thumbnails and previews extracted from the embedded thumbnail or a frame at
 
 ### ExifTool
 
-exif-turbo requires **ExifTool** on your `PATH` to extract metadata from images.
+DonkeyLens requires **ExifTool** on your `PATH` to extract metadata from images.
 
 | Platform | Install |
 |----------|---------|
@@ -49,9 +55,9 @@ exif-turbo requires **ExifTool** on your `PATH` to extract metadata from images.
 
 ### Windows installer (recommended)
 
-Download `exif-turbo-<version>-windows.msi` from the
-[Releases page](https://github.com/baddonkey/exif-turbo/releases).
-The installer adds an entry to **Start Menu** and puts `exif-turbo` on your `PATH`.
+Download `donkeylens-<version>-windows.msi` from the
+[Releases page](https://github.com/baddonkey/donkeylens/releases).
+The installer adds an entry to **Start Menu** and puts `donkeylens` on your `PATH`.
 ExifTool is **included in the MSI** — you do not need to download it separately.
 If you already have ExifTool installed system-wide, that version takes priority.
 
@@ -60,7 +66,7 @@ ImageMagick are separate entries, not grouped under derivative tooling:
 
 | Component | Purpose | Default |
 |-----------|---------|---------|
-| **exif-turbo** | The application | Selected |
+| **DonkeyLens** | The application | Selected |
 | **ExifTool (bundled, recommended)** | Reading and writing image metadata | Selected |
 | **FFmpeg** | Extracting video frames for derivative export; includes FFprobe and shared libraries | Selected |
 | **ImageMagick** | Converting and encoding derivative images | Selected |
@@ -81,27 +87,27 @@ folder includes the complete
 
 ### macOS installer
 
-Download `exif-turbo-<version>-macos-arm64.dmg` for Apple silicon from the
-Releases page, open it, and drag **exif-turbo.app** into your **Applications**
+Download `donkeylens-<version>-macos-arm64.dmg` for Apple silicon from the
+Releases page, open it, and drag **donkeylens.app** into your **Applications**
 folder.
 
 ### Linux package
 
-Download `exif-turbo-<version>-linux-amd64.deb` or
-`exif-turbo-<version>-linux-arm64.deb` (Debian/Ubuntu), or
-`exif-turbo-<version>-linux-x86_64.rpm` (Fedora/openSUSE), from the Releases page
+Download `donkeylens-<version>-linux-amd64.deb` or
+`donkeylens-<version>-linux-arm64.deb` (Debian/Ubuntu), or
+`donkeylens-<version>-linux-x86_64.rpm` (Fedora/openSUSE), from the Releases page
 and install it with your package manager:
 
 ```bash
 # Debian / Ubuntu
-sudo apt install ./exif-turbo-<version>-linux-amd64.deb
+sudo apt install ./donkeylens-<version>-linux-amd64.deb
 
 # Fedora / openSUSE
-sudo dnf install ./exif-turbo-<version>-linux-x86_64.rpm
+sudo dnf install ./donkeylens-<version>-linux-x86_64.rpm
 ```
 
-The package installs the application to `/opt/exif-turbo/`, registers a
-desktop launcher, and creates a `/usr/bin/exif-turbo` symlink.
+The package installs the application to `/usr/lib/donkeylens/`, registers a
+desktop launcher, and provides the `/usr/bin/donkeylens` command.
 
 ### From source
 
@@ -124,27 +130,27 @@ so their AI features are unavailable; metadata search remains available.
 ### Command-line options
 
 ```
-exif-turbo [--db NAME] [--version]
+donkeylens [--db NAME] [--version]
 ```
 
 | Option | Description |
 |--------|-------------|
-| `--db NAME` | Open (or create) a named database instead of the default one. The database is always stored in `~/.exif-turbo/data/<NAME>/<NAME>.db`. Useful for keeping separate libraries — e.g. `exif-turbo --db work` and `exif-turbo --db holidays`. |
-| `--version` | Print the installed exif-turbo version and exit. |
+| `--db NAME` | Open (or create) a named database instead of the default one. The database is always stored in `~/.donkeylens/data/<NAME>/<NAME>.db`. Useful for keeping separate libraries — e.g. `donkeylens --db work` and `donkeylens --db holidays`. |
+| `--version` | Print the installed DonkeyLens version and exit. |
 
-If `--db` is omitted, the default database `~/.exif-turbo/data/index/index.db` is used.
+If `--db` is omitted, the default database `~/.donkeylens/data/index/index.db` is used.
 
 ---
 
 ## 3. First Launch — Unlocking the Database
 
-When you start exif-turbo you are greeted by the **lock screen**:
+When you start DonkeyLens you are greeted by the **lock screen**:
 
 ![Lock screen](screenshots/01_lock_screen.png)
 
 ### First-time setup — creating a new database
 
-If this is the first time you have launched exif-turbo (or you are using a new
+If this is the first time you have launched DonkeyLens (or you are using a new
 named database), the lock screen shows a **New passphrase** field, a
 **Confirm passphrase** field, and a **Create Database** button. Choose a strong
 passphrase of at least 12 characters that mixes letters, numbers, and symbols —
@@ -339,7 +345,7 @@ images" after a scan completes).
 
 ### Self-healing cache cleanup
 
-At the end of every successful folder index run, exif-turbo runs a quick
+At the end of every successful folder index run, DonkeyLens runs a quick
 garbage-collection pass over the thumbnail and preview cache directories.
 Any cached file whose source image is no longer present in the index (because
 the file was deleted, moved, or renamed since the last scan) is removed. The
@@ -350,7 +356,7 @@ you never need to manually clear the cache directory.
 ### Pause and resume
 
 If you close the application while indexing is in progress, the current folder
-is saved as **QUEUED**. The next time you open exif-turbo and unlock the
+is saved as **QUEUED**. The next time you open DonkeyLens and unlock the
 database the scan queue is automatically restored and indexing resumes where
 it left off.
 
@@ -367,7 +373,7 @@ The **Search** tab is the main way to find photos:
 ### Running a search
 
 Type any word or phrase into the **Search EXIF metadata…** bar and press
-**Enter** (or click **Search**). exif-turbo performs a full-text search across
+**Enter** (or click **Search**). DonkeyLens performs a full-text search across
 every metadata field — camera make and model, lens name, date, GPS coordinates,
 keywords, copyright, and more.
 
@@ -597,7 +603,7 @@ Use the **Sort** dropdown at the top-right of the results panel:
 | Smallest | File size, smallest first |
 
 **Date taken ↓/↑** sorts by the capture timestamp stored during indexing.
-exif-turbo resolves this timestamp from a prioritised chain: primary EXIF
+DonkeyLens resolves this timestamp from a prioritised chain: primary EXIF
 fields (`DateTimeOriginal`, `CreateDate`) are tried first; if none are present,
 XMP, IPTC, and QuickTime creation fields are consulted; as a last resort the
 file-system creation time (macOS/Windows) or modification time (Linux) is used.
@@ -1460,7 +1466,7 @@ hidden by the current filter. The preview uses the same controls as Search:
 double-tap to reset. Zoom is limited to **16×** and resets to fit when the
 preview source changes.
 
-Before removing an original, exif-turbo stages and verifies a copy of the
+Before removing an original, DonkeyLens stages and verifies a copy of the
 image and any `.sidecar.json` tagging sidecar in Recycle Bin storage. The
 stored copies remain there until restored or permanently emptied.
 
@@ -1482,7 +1488,7 @@ no-overwrite rename where the operating system and filesystem support it.
 If neither method is available, the operation fails without overwriting an
 existing file; the entry remains tracked for review and recovery.
 
-After a successful restore, exif-turbo reindexes a destination inside an
+After a successful restore, DonkeyLens reindexes a destination inside an
 enabled indexed folder and tries to preserve its saved set memberships. A
 restore outside indexed folders is reported separately and is not added to the
 index. Restoring to a new filename also updates the held sidecar's stored
@@ -1507,7 +1513,7 @@ stay in the Recycle Bin.
 **Empty Recycle Bin** asks for confirmation and permanently deletes every
 tracked entry, including entries outside the current search/filter. The
 confirmation shows the entry count and stored logical byte size. This operation
-cannot be undone. exif-turbo does not measure how much physical disk space
+cannot be undone. DonkeyLens does not measure how much physical disk space
 is freed; logical stored sizes may differ from actual disk allocation.
 
 Entries retain 7, 30, or 90 days depending on the duplicate setting when they
@@ -1560,13 +1566,11 @@ EXIF query box and syntax. Folder scans and
 **Refresh Tags** synchronize new, changed, and deleted sidecars without
 re-extracting EXIF. Malformed sidecars are reported and left untouched.
 
-On the first unlock after upgrading, EXIF Turbo removes old accepted vocabulary
-tags from sidecars and purges their database caches. Custom tags, embedded-tag
-exclusions, unknown sidecar fields, and original images are preserved. A
-malformed or externally changed sidecar is left intact and cleanup retries on a
-later unlock.
+When importing older sidecars, DonkeyLens can clear obsolete controlled-vocabulary
+tags, such as Wikidata entries. Custom tags, embedded-metadata exclusions,
+unknown sidecar fields, and original images are preserved.
 
-Move or rename a sidecar together with its image. EXIF Turbo does not infer an
+Move or rename a sidecar together with its image. DonkeyLens does not infer an
 external rename. Removing an image or indexed folder clears only database
 cache rows; it does not delete a sidecar. Deleting a sidecar removes its custom
 tags and custom description from FTS after the next synchronization.
@@ -1735,7 +1739,7 @@ Each converted flavour uses one of three metadata modes:
 
 - **None** strips removable metadata, including embedded profiles and DPI.
   Required format/container fields remain.
-- **Original** preserves compatible source metadata and does not add exif-turbo
+- **Original** preserves compatible source metadata and does not add DonkeyLens
   tags or descriptions.
 - **Custom** applies the existing embedded keyword and description merge,
   custom tags, and per-image exclusions.
@@ -2060,9 +2064,9 @@ password. The dialog asks for:
 - **Confirm new password** — must match the new password exactly.
 
 Click **Change Password** to apply. A busy indicator and the message
-**“Changing password… This may take a moment.”** are shown while exif-turbo
+**“Changing password… This may take a moment.”** are shown while DonkeyLens
 re-encrypts every page of the database. Existing **thumbnails are preserved**
-— exif-turbo uses a wrapped-key model, so only the wrapping key (which
+— DonkeyLens uses a wrapped-key model, so only the wrapping key (which
 protects the thumbnail key) is re-encrypted under the new password; the
 thumbnail cache on disk does not have to be rebuilt.
 
@@ -2143,14 +2147,15 @@ the status bar lets you know it is still working. You can continue searching
 and browsing while indexing proceeds.
 
 **Q: I closed the app mid-scan. Will I lose my progress?**  
-A: No. exif-turbo saves the queue state when it closes. Next time you unlock the
+A: No. DonkeyLens saves the queue state when it closes. Next time you unlock the
 database, any interrupted scans are automatically resumed.
 
 **Q: The search finds nothing even though I can see files in the folder.**  
 A: The files must be indexed first. Go to the **Indexed Folders** tab, add the
 folder, and click **Scan**.
 
-**Q: Does exif-turbo modify my image files?**  
+**Q: Does DonkeyLens modify my image files?**
+
 A: Tagging, indexing, and derivative generation never modify originals.
 **Move Marked Images to Recycle Bin** is an explicit removal action that
 stages selected originals and sidecars, removes the originals after verification,
@@ -2181,11 +2186,11 @@ at 1/3 of the duration. Rotation is applied so portrait phone clips render
 upright.
 
 **Q: Where is the database stored?**  
-A: By default at `~/.exif-turbo/data/index/index.db` on all platforms.
+A: By default at `~/.donkeylens/data/index/index.db` on all platforms.
 
 **Q: How do I change the database password?**  
 A: Open the **Settings** tab and click **Change Password…**. Enter your
-current password and a new one — exif-turbo will re-encrypt the database in
+current password and a new one — DonkeyLens will re-encrypt the database in
 place. Thumbnails are preserved (no re-indexing required). See
 [Change Password](#change-password) for details.
 
@@ -2205,7 +2210,7 @@ published on Wikimedia Commons under the
 
 Mandatory attribution: © Giles Laurent, gileslaurent.com, License CC BY-SA
 
-The photographs are scaled and/or cropped inside the exif-turbo interface.
+The photographs are scaled and/or cropped inside the DonkeyLens interface.
 Those screenshot composites are distributed under CC BY-SA 4.0. Exact
 screenshot-to-source mappings and direct Wikimedia links are maintained in
 [the sample-data attribution manifest](../tests/sample-data/ATTRIBUTION.md).

@@ -6,7 +6,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from exif_turbo.indexing.exact_duplicates import find_exact_duplicates
+from donkeylens.indexing.exact_duplicates import find_exact_duplicates
 
 
 def test_find_exact_duplicates_renamed_copies_groups_by_content(tmp_path: Path) -> None:

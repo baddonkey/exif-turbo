@@ -4,8 +4,8 @@ from pathlib import Path
 
 import pytest
 
-from exif_turbo.data.image_index_repository import ImageIndexRepository
-from exif_turbo.ui.workers.image_set_membership_worker import (
+from donkeylens.data.image_index_repository import ImageIndexRepository
+from donkeylens.ui.workers.image_set_membership_worker import (
     ImageSetMembershipWorker,
 )
 

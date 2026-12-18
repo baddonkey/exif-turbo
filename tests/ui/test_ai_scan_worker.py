@@ -8,11 +8,11 @@ import numpy as np
 import pytest
 from PIL import Image
 
-from exif_turbo.config import database_data_dir
-from exif_turbo.data.ai_vec1_repository import AiVec1Repository
-from exif_turbo.data.image_index_repository import ImageIndexRepository
-from exif_turbo.data.indexed_folder_repository import IndexedFolderRepository
-from exif_turbo.ui.workers.ai_scan_worker import AiScanWorker
+from donkeylens.config import database_data_dir
+from donkeylens.data.ai_vec1_repository import AiVec1Repository
+from donkeylens.data.image_index_repository import ImageIndexRepository
+from donkeylens.data.indexed_folder_repository import IndexedFolderRepository
+from donkeylens.ui.workers.ai_scan_worker import AiScanWorker
 
 
 def _make_jpeg(path: Path, size: tuple[int, int] = (256, 192)) -> None:
@@ -21,14 +21,14 @@ def _make_jpeg(path: Path, size: tuple[int, int] = (256, 192)) -> None:
 
 
 def _vec1_extension(monkeypatch: pytest.MonkeyPatch) -> Path:
-    extension_value = os.environ.get("EXIF_TURBO_VEC1_EXTENSION")
+    extension_value = os.environ.get("DONKEYLENS_VEC1_EXTENSION")
     if not extension_value:
-        pytest.skip("EXIF_TURBO_VEC1_EXTENSION is not configured")
+        pytest.skip("DONKEYLENS_VEC1_EXTENSION is not configured")
     extension = Path(extension_value)
     if not extension.is_file():
-        pytest.fail("EXIF_TURBO_VEC1_EXTENSION does not point to a file")
+        pytest.fail("DONKEYLENS_VEC1_EXTENSION does not point to a file")
     monkeypatch.setattr(
-        "exif_turbo.ui.workers.ai_scan_worker.bundled_vec1_extension",
+        "donkeylens.ui.workers.ai_scan_worker.bundled_vec1_extension",
         lambda: extension,
     )
     return extension
@@ -127,7 +127,7 @@ class _FakeAiIndexerService:
 
 def _patch_indexer(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(
-        "exif_turbo.ui.workers.ai_scan_worker.AiIndexerService",
+        "donkeylens.ui.workers.ai_scan_worker.AiIndexerService",
         _FakeAiIndexerService,
     )
 
@@ -309,11 +309,11 @@ def test_ai_scan_worker_cancellation_persists_partial_vec1_results(
             return 1, 0
 
     monkeypatch.setattr(
-        "exif_turbo.ui.workers.ai_scan_worker.bundled_vec1_extension",
+        "donkeylens.ui.workers.ai_scan_worker.bundled_vec1_extension",
         lambda: extension,
     )
     monkeypatch.setattr(
-        "exif_turbo.ui.workers.ai_scan_worker.AiIndexerService",
+        "donkeylens.ui.workers.ai_scan_worker.AiIndexerService",
         CancelAfterFirstVector,
     )
     canceled: list[int] = []

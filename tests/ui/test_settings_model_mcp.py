@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from exif_turbo.ui.models.settings_model import SettingsModel
+from donkeylens.ui.models.settings_model import SettingsModel
 
 
 def test_mcp_settings_default_disabled_localhost(tmp_path: Path) -> None:

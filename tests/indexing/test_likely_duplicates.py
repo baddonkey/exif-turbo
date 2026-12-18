@@ -5,9 +5,9 @@ from pathlib import Path
 import pytest
 from PIL import Image, ImageDraw
 
-from exif_turbo.indexing.exact_duplicates import FileIdentity
-from exif_turbo.indexing.likely_duplicates import find_likely_duplicates
-from exif_turbo.indexing.perceptual_hash import PerceptualHash
+from donkeylens.indexing.exact_duplicates import FileIdentity
+from donkeylens.indexing.likely_duplicates import find_likely_duplicates
+from donkeylens.indexing.perceptual_hash import PerceptualHash
 
 
 def test_find_likely_duplicates_resized_export_is_discovered(tmp_path: Path) -> None:
@@ -42,7 +42,7 @@ def test_find_likely_duplicates_similarity_is_not_transitive(
         third: PerceptualHash(3, identity),
     }
     monkeypatch.setattr(
-        "exif_turbo.indexing.likely_duplicates.perceptual_hash",
+        "donkeylens.indexing.likely_duplicates.perceptual_hash",
         lambda path: hashes[path],
     )
 

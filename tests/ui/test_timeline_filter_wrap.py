@@ -55,21 +55,21 @@ from PySide6.QtQml import QQmlApplicationEngine, QQmlComponent
 from PySide6.QtQuick import QQuickItem
 from pytestqt.qtbot import QtBot
 
-from exif_turbo.data.image_index_repository import ImageIndexRepository
-from exif_turbo.ui.models.exif_list_model import ExifListModel
-from exif_turbo.ui.models.checked_filter_proxy_model import CheckedFilterProxyModel
-from exif_turbo.ui.models.folder_list_model import FolderListModel
-from exif_turbo.ui.models.search_list_model import SearchListModel
-from exif_turbo.ui.models.settings_model import SettingsModel
-from exif_turbo.ui.providers.preview_image_provider import PreviewImageProvider
-from exif_turbo.ui.providers.raw_image_provider import RawImageProvider
-from exif_turbo.ui.providers.thumb_image_provider import ThumbnailImageProvider
-from exif_turbo.ui.view_models.app_controller import AppController
-from exif_turbo.utils.thumb_cache import thumb_cache_name_from_stamp
+from donkeylens.data.image_index_repository import ImageIndexRepository
+from donkeylens.ui.models.exif_list_model import ExifListModel
+from donkeylens.ui.models.checked_filter_proxy_model import CheckedFilterProxyModel
+from donkeylens.ui.models.folder_list_model import FolderListModel
+from donkeylens.ui.models.search_list_model import SearchListModel
+from donkeylens.ui.models.settings_model import SettingsModel
+from donkeylens.ui.providers.preview_image_provider import PreviewImageProvider
+from donkeylens.ui.providers.raw_image_provider import RawImageProvider
+from donkeylens.ui.providers.thumb_image_provider import ThumbnailImageProvider
+from donkeylens.ui.view_models.app_controller import AppController
+from donkeylens.utils.thumb_cache import thumb_cache_name_from_stamp
 
 _QML_PATH = (
     Path(__file__).resolve().parents[2]
-    / "src" / "exif_turbo" / "ui" / "qml" / "Main.qml"
+    / "src" / "donkeylens" / "ui" / "qml" / "Main.qml"
 )
 _DATE_FILTER_ROW_QML_PATH = _QML_PATH.with_name("DateFilterRow.qml")
 

@@ -18,7 +18,7 @@ Vec1 is packaged and smoke-tested on Windows x64, Linux x86_64/aarch64 and
 macOS arm64. The complete behavior, configuration and limitations are
 documented in [`ai-performance.md`](../ai-performance.md) and
 [`user-manual.md`](../user-manual.md). The original handoff is preserved in
-[`EXIF_TURBO_VEC1_IMPLEMENTATION_PLAN.md`](EXIF_TURBO_VEC1_IMPLEMENTATION_PLAN.md).
+[`DONKEYLENS_VEC1_IMPLEMENTATION_PLAN.md`](DONKEYLENS_VEC1_IMPLEMENTATION_PLAN.md).
 
 The feasibility experiments and migration experiments in the sections below
 are retained as historical evidence. Statements in those sections that refer
@@ -40,21 +40,21 @@ changing production storage.
 
 ## Audited baseline
 
-- [`_connection.py`](../../../src/exif_turbo/data/_connection.py) opens the
+- [`_connection.py`](../../../src/donkeylens/data/_connection.py) opens the
   application database with SQLCipher, enables WAL, sets `temp_store=MEMORY`,
   and enables foreign keys.
-- [`image_index_repository.py`](../../../src/exif_turbo/data/image_index_repository.py)
+- [`image_index_repository.py`](../../../src/donkeylens/data/image_index_repository.py)
   owns the `images` table, FTS5 indexes, foreign-key relationships, and the
   `completed_migrations` migration ledger.
 - At the baseline, AI vectors were held in a separate FAISS `IndexFlatIP`
   snapshot, not in the metadata database. The former vector repository used
   normalized float32 inner-product vectors, the configured model
   dimension, and path/view mappings. The default profile is 512-dimensional.
-- [`ai_indexer_service.py`](../../../src/exif_turbo/indexing/ai_indexer_service.py)
+- [`ai_indexer_service.py`](../../../src/donkeylens/indexing/ai_indexer_service.py)
   builds a full-image view plus four corner crops where the image supports
   cropping, and normalizes image and text vectors. Search pools views by the
   maximum similarity per image.
-- [`ai_search_worker.py`](../../../src/exif_turbo/ui/workers/ai_search_worker.py)
+- [`ai_search_worker.py`](../../../src/donkeylens/ui/workers/ai_search_worker.py)
   applies eligible-path restrictions before the display cap, returns exact
   threshold-qualified facet paths, and caps displayed AI results at 2,000.
   The existing AI mode remains available alongside Hybrid.

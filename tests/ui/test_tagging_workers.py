@@ -5,8 +5,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from exif_turbo.ui.workers import copy_tags_worker as copy_module
-from exif_turbo.ui.workers.copy_tags_worker import CopyTagsWorker
+from donkeylens.ui.workers import copy_tags_worker as copy_module
+from donkeylens.ui.workers.copy_tags_worker import CopyTagsWorker
 
 
 class FakeRepository:

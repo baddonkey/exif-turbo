@@ -10,34 +10,34 @@ import numpy as np
 import pytest
 from PIL import Image
 
-from exif_turbo.config import thumb_cache_dir
-from exif_turbo.data.ai_search_session import AiSearchSession
-from exif_turbo.data.ai_vec1_repository import AiVec1Repository
-from exif_turbo.data.image_index_repository import ImageIndexRepository
-from exif_turbo.data.indexed_folder_repository import IndexedFolderRepository
-from exif_turbo.indexing.ai_indexer_service import AiIndexerService
-from exif_turbo.models.image_search_query import ImageSearchFile, ImageSearchPixels
-from exif_turbo.ui.workers.ai_search_worker import AiSearchWorker
-from exif_turbo.utils.preview_cache import preview_cache_name_from_stamp, preview_dir
-from exif_turbo.utils.thumb_cache import thumb_cache_name_from_stamp
+from donkeylens.config import thumb_cache_dir
+from donkeylens.data.ai_search_session import AiSearchSession
+from donkeylens.data.ai_vec1_repository import AiVec1Repository
+from donkeylens.data.image_index_repository import ImageIndexRepository
+from donkeylens.data.indexed_folder_repository import IndexedFolderRepository
+from donkeylens.indexing.ai_indexer_service import AiIndexerService
+from donkeylens.models.image_search_query import ImageSearchFile, ImageSearchPixels
+from donkeylens.ui.workers.ai_search_worker import AiSearchWorker
+from donkeylens.utils.preview_cache import preview_cache_name_from_stamp, preview_dir
+from donkeylens.utils.thumb_cache import thumb_cache_name_from_stamp
 from tests.conftest import make_jpeg
 
 
 @pytest.fixture(autouse=True)
 def _fake_backend_state(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(
-        "exif_turbo.data.ai_search_session.bundled_vec1_extension", lambda: Path(".")
+        "donkeylens.data.ai_search_session.bundled_vec1_extension", lambda: Path(".")
     )
     monkeypatch.setattr(
-        "exif_turbo.data.ai_index_revision.AiIndexRevision.state",
+        "donkeylens.data.ai_index_revision.AiIndexRevision.state",
         lambda _selector: ("vec1", 0),
     )
 
 
 def _extension() -> Path:
-    value = os.environ.get("EXIF_TURBO_VEC1_EXTENSION")
+    value = os.environ.get("DONKEYLENS_VEC1_EXTENSION")
     if not value:
-        pytest.skip("EXIF_TURBO_VEC1_EXTENSION is not configured")
+        pytest.skip("DONKEYLENS_VEC1_EXTENSION is not configured")
     return Path(value)
 
 
@@ -146,7 +146,7 @@ def test_ai_search_worker_shared_session_returns_results_across_queries(
         def encode_text(self, text: str) -> np.ndarray:
             return vector
 
-    monkeypatch.setattr("exif_turbo.ui.workers.ai_search_worker.AiIndexerService", FakeEncoder)
+    monkeypatch.setattr("donkeylens.ui.workers.ai_search_worker.AiIndexerService", FakeEncoder)
     session = AiSearchSession(db_path, extension_resolver=lambda: extension)
     emitted: list[list[tuple]] = []
     failures: list[str] = []
@@ -278,7 +278,7 @@ def test_image_search_unreadable_reference_logs_underlying_cause(
     worker = AiSearchWorker(tmp_path / "search.db", "", ImageSearchFile(unreadable), 1)
 
     # Act
-    with caplog.at_level("WARNING", logger="exif_turbo.ui.workers.ai_search_worker"):
+    with caplog.at_level("WARNING", logger="donkeylens.ui.workers.ai_search_worker"):
         worker.run()
 
     # Assert
@@ -494,7 +494,7 @@ def test_image_search_raw_reference_without_cache_renders_original(
         rendered.append(path)
         return Image.new("RGB", (36, 24), "green")
 
-    monkeypatch.setattr("exif_turbo.ui.workers.ai_search_worker.render_preview", render)
+    monkeypatch.setattr("donkeylens.ui.workers.ai_search_worker.render_preview", render)
     encoded_sizes: list[tuple[int, int]] = []
 
     def encode(_self: AiIndexerService, image: Image.Image) -> np.ndarray:
@@ -605,9 +605,9 @@ def test_ai_search_worker_backend_changes_during_search_discards_results(
                 changed.close()
             return vector
 
-    monkeypatch.setattr("exif_turbo.ui.workers.ai_search_worker.AiIndexerService", ChangingEncoder)
-    from exif_turbo.data._connection import open_encrypted_connection
-    from exif_turbo.data.ai_index_revision import AiIndexRevision
+    monkeypatch.setattr("donkeylens.ui.workers.ai_search_worker.AiIndexerService", ChangingEncoder)
+    from donkeylens.data._connection import open_encrypted_connection
+    from donkeylens.data.ai_index_revision import AiIndexRevision
 
     def state(selector: AiIndexRevision) -> tuple[str, int]:
         conn = open_encrypted_connection(db_path, "")
@@ -658,11 +658,11 @@ def test_ai_search_worker_excludes_disabled_folder_hits(
         (str(enabled_path), 0.90),
     ]
     monkeypatch.setattr(
-        "exif_turbo.data.ai_search_session.AiVec1Repository",
+        "donkeylens.data.ai_search_session.AiVec1Repository",
         _FakeAiVectorRepository,
     )
     monkeypatch.setattr(
-        "exif_turbo.ui.workers.ai_search_worker.AiIndexerService",
+        "donkeylens.ui.workers.ai_search_worker.AiIndexerService",
         _FakeAiIndexerService,
     )
 
@@ -713,11 +713,11 @@ def test_ai_search_worker_applies_path_filter_to_hits(
         (str(alpha_path), 0.90),
     ]
     monkeypatch.setattr(
-        "exif_turbo.data.ai_search_session.AiVec1Repository",
+        "donkeylens.data.ai_search_session.AiVec1Repository",
         _FakeAiVectorRepository,
     )
     monkeypatch.setattr(
-        "exif_turbo.ui.workers.ai_search_worker.AiIndexerService",
+        "donkeylens.ui.workers.ai_search_worker.AiIndexerService",
         _FakeAiIndexerService,
     )
 
@@ -773,11 +773,11 @@ def test_ai_search_worker_applies_image_set_filter_to_hits(
         (str(member_path), 0.90),
     ]
     monkeypatch.setattr(
-        "exif_turbo.data.ai_search_session.AiVec1Repository",
+        "donkeylens.data.ai_search_session.AiVec1Repository",
         _FakeAiVectorRepository,
     )
     monkeypatch.setattr(
-        "exif_turbo.ui.workers.ai_search_worker.AiIndexerService",
+        "donkeylens.ui.workers.ai_search_worker.AiIndexerService",
         _FakeAiIndexerService,
     )
     emitted: list[tuple[list[tuple], int, list, int]] = []
@@ -839,11 +839,11 @@ def test_ai_search_worker_filters_before_candidate_cap(
         (str(allowed_path), 0.80),
     ]
     monkeypatch.setattr(
-        "exif_turbo.data.ai_search_session.AiVec1Repository",
+        "donkeylens.data.ai_search_session.AiVec1Repository",
         _FakeAiVectorRepository,
     )
     monkeypatch.setattr(
-        "exif_turbo.ui.workers.ai_search_worker.AiIndexerService",
+        "donkeylens.ui.workers.ai_search_worker.AiIndexerService",
         _FakeAiIndexerService,
     )
 
@@ -903,11 +903,11 @@ def test_ai_search_worker_applies_ext_and_date_filters_to_hits(
         (str(jpg_path), 0.95),
     ]
     monkeypatch.setattr(
-        "exif_turbo.data.ai_search_session.AiVec1Repository",
+        "donkeylens.data.ai_search_session.AiVec1Repository",
         _FakeAiVectorRepository,
     )
     monkeypatch.setattr(
-        "exif_turbo.ui.workers.ai_search_worker.AiIndexerService",
+        "donkeylens.ui.workers.ai_search_worker.AiIndexerService",
         _FakeAiIndexerService,
     )
 
@@ -967,11 +967,11 @@ def test_ai_search_worker_date_filter_keeps_facet_paths_for_all_years(
         (str(path_2024), 0.95),
     ]
     monkeypatch.setattr(
-        "exif_turbo.data.ai_search_session.AiVec1Repository",
+        "donkeylens.data.ai_search_session.AiVec1Repository",
         _FakeAiVectorRepository,
     )
     monkeypatch.setattr(
-        "exif_turbo.ui.workers.ai_search_worker.AiIndexerService",
+        "donkeylens.ui.workers.ai_search_worker.AiIndexerService",
         _FakeAiIndexerService,
     )
 
@@ -1023,8 +1023,8 @@ def test_ai_search_worker_date_eligibility_precedes_cap_and_facets_are_uncapped(
     repository.commit()
     repository.close()
     _FakeAiVectorRepository.hits = [(path, 0.9) for path in outside_paths] + [(target, 0.8)]
-    monkeypatch.setattr("exif_turbo.data.ai_search_session.AiVec1Repository", _FakeAiVectorRepository)
-    monkeypatch.setattr("exif_turbo.ui.workers.ai_search_worker.AiIndexerService", _FakeAiIndexerService)
+    monkeypatch.setattr("donkeylens.data.ai_search_session.AiVec1Repository", _FakeAiVectorRepository)
+    monkeypatch.setattr("donkeylens.ui.workers.ai_search_worker.AiIndexerService", _FakeAiIndexerService)
     worker = AiSearchWorker(db_path, "", "photo", 31,
                             date_from=1704067200 if date_filter_enabled else None,
                             date_to=1735689599 if date_filter_enabled else None)
@@ -1071,8 +1071,8 @@ def test_ai_search_worker_date_boundaries_and_open_ranges_preserve_facets(
     repository.commit()
     repository.close()
     _FakeAiVectorRepository.hits = [(path, 0.9) for path in paths]
-    monkeypatch.setattr("exif_turbo.data.ai_search_session.AiVec1Repository", _FakeAiVectorRepository)
-    monkeypatch.setattr("exif_turbo.ui.workers.ai_search_worker.AiIndexerService", _FakeAiIndexerService)
+    monkeypatch.setattr("donkeylens.data.ai_search_session.AiVec1Repository", _FakeAiVectorRepository)
+    monkeypatch.setattr("donkeylens.ui.workers.ai_search_worker.AiIndexerService", _FakeAiIndexerService)
     worker = AiSearchWorker(db_path, "", query, 32, date_from=date_from, date_to=date_to)
     emitted: list[list[tuple]] = []
     failures: list[str] = []
@@ -1105,11 +1105,11 @@ def test_ai_search_worker_computes_facet_and_display_hits_once(
     _FakeAiVectorRepository.last_top_k = 800
     _FakeAiVectorRepository.searches = 0
     monkeypatch.setattr(
-        "exif_turbo.data.ai_search_session.AiVec1Repository",
+        "donkeylens.data.ai_search_session.AiVec1Repository",
         _FakeAiVectorRepository,
     )
     monkeypatch.setattr(
-        "exif_turbo.ui.workers.ai_search_worker.AiIndexerService",
+        "donkeylens.ui.workers.ai_search_worker.AiIndexerService",
         _FakeAiIndexerService,
     )
 
@@ -1155,11 +1155,11 @@ def test_ai_search_worker_empty_query_returns_all_allowed_paths(
     _FakeAiVectorRepository.hits = []
     _FakeAiVectorRepository.last_top_k = 800
     monkeypatch.setattr(
-        "exif_turbo.data.ai_search_session.AiVec1Repository",
+        "donkeylens.data.ai_search_session.AiVec1Repository",
         _FakeAiVectorRepository,
     )
     monkeypatch.setattr(
-        "exif_turbo.ui.workers.ai_search_worker.AiIndexerService",
+        "donkeylens.ui.workers.ai_search_worker.AiIndexerService",
         _FakeAiIndexerService,
     )
 

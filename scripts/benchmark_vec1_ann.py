@@ -19,12 +19,12 @@ from typing import Any, Mapping
 import numpy as np
 from PIL import Image
 
-from exif_turbo.data.ai_vec1_repository import AiVec1Repository
-from exif_turbo.data.duplicate_review_repository import DuplicateReviewRepository
-from exif_turbo.data.image_index_repository import ImageIndexRepository
-from exif_turbo.data.indexed_folder_repository import IndexedFolderRepository
-from exif_turbo.indexing.duplicate_scan import DuplicateScanService
-from exif_turbo.models.ai_model_profile import DEFAULT_AI_MODEL_PROFILE
+from donkeylens.data.ai_vec1_repository import AiVec1Repository
+from donkeylens.data.duplicate_review_repository import DuplicateReviewRepository
+from donkeylens.data.image_index_repository import ImageIndexRepository
+from donkeylens.data.indexed_folder_repository import IndexedFolderRepository
+from donkeylens.indexing.duplicate_scan import DuplicateScanService
+from donkeylens.models.ai_model_profile import DEFAULT_AI_MODEL_PROFILE
 
 _DATABASE_KEY = "synthetic-vec1-benchmark-only"
 _DEFAULT_NEIGHBORS = (5, 20, 100)

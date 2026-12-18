@@ -5,14 +5,14 @@ from pathlib import Path
 
 import pytest
 
-from exif_turbo.data.image_index_repository import ImageIndexRepository
-from exif_turbo.models.image_sidecar import ImageSidecar, SidecarSource
-from exif_turbo.models.image_tag import ImageTag, TagProvenance
-from exif_turbo.tagging.sidecar_repository import (
+from donkeylens.data.image_index_repository import ImageIndexRepository
+from donkeylens.models.image_sidecar import ImageSidecar, SidecarSource
+from donkeylens.models.image_tag import ImageTag, TagProvenance
+from donkeylens.tagging.sidecar_repository import (
     FilesystemSidecarRepository,
     SidecarRevision,
 )
-from exif_turbo.tagging.tagging_service import (
+from donkeylens.tagging.tagging_service import (
     BulkTagStatus,
     CopyTagsMode,
     TaggingConflictError,

@@ -28,7 +28,7 @@ files rather than pipes, and enforces 120-second per-test and 900-second per-gro
 timeouts. Jobs have a separate 35-minute wall-clock limit. Native crashes fail
 CI without automatic retries.
 
-`HF_HUB_OFFLINE`, `TRANSFORMERS_OFFLINE`, and `EXIF_TURBO_TEST_OFFLINE` are enabled
+`HF_HUB_OFFLINE`, `TRANSFORMERS_OFFLINE`, and `DONKEYLENS_TEST_OFFLINE` are enabled
 in test jobs. The last activates an autouse pytest fixture that rejects Python
 socket connections before network access. AI tests must still mock model loading,
 including cached weights: offline mode is not a substitute for mocks. This guard

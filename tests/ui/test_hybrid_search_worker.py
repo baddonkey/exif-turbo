@@ -6,18 +6,18 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from exif_turbo.data.ai_search_session import AiSearchSession
-from exif_turbo.data.ai_vec1_repository import AiVec1Repository
-from exif_turbo.data.ai_vector_backend import AiVectorBackend
-from exif_turbo.data.image_index_repository import ImageIndexRepository
-from exif_turbo.ui.workers.hybrid_search_worker import HybridSearchWorker
+from donkeylens.data.ai_search_session import AiSearchSession
+from donkeylens.data.ai_vec1_repository import AiVec1Repository
+from donkeylens.data.ai_vector_backend import AiVectorBackend
+from donkeylens.data.image_index_repository import ImageIndexRepository
+from donkeylens.ui.workers.hybrid_search_worker import HybridSearchWorker
 
 
 @pytest.fixture
 def extension_path() -> Path:
-    value = os.environ.get("EXIF_TURBO_VEC1_EXTENSION")
+    value = os.environ.get("DONKEYLENS_VEC1_EXTENSION")
     if not value:
-        pytest.skip("EXIF_TURBO_VEC1_EXTENSION is not configured")
+        pytest.skip("DONKEYLENS_VEC1_EXTENSION is not configured")
     return Path(value)
 
 
@@ -46,7 +46,7 @@ def test_hybrid_worker_builds_ranked_generation_and_first_page(
         def encode_text(self, text: str) -> np.ndarray:
             return vector
 
-    monkeypatch.setattr("exif_turbo.ui.workers.hybrid_search_worker.AiIndexerService", FakeEncoder)
+    monkeypatch.setattr("donkeylens.ui.workers.hybrid_search_worker.AiIndexerService", FakeEncoder)
     session = AiSearchSession(db_path, extension_resolver=lambda: extension_path)
     worker = HybridSearchWorker(db_path, "", "Canon", 19, page_size=1, session=session)
     emitted: list[tuple[list, int, int]] = []

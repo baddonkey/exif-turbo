@@ -8,23 +8,23 @@ from threading import Event, Thread
 import numpy as np
 import pytest
 
-from exif_turbo.data.ai_search_session import AiSearchSession
-from exif_turbo.data.ai_vec1_repository import AiVec1Repository
-from exif_turbo.data.ai_vector_backend import (
+from donkeylens.data.ai_search_session import AiSearchSession
+from donkeylens.data.ai_vec1_repository import AiVec1Repository
+from donkeylens.data.ai_vector_backend import (
     AiVectorIndexError,
     AiVectorIndexMissingError,
 )
-from exif_turbo.data.image_index_repository import ImageIndexRepository
+from donkeylens.data.image_index_repository import ImageIndexRepository
 
 
 @pytest.fixture
 def extension_path() -> Path:
-    value = os.environ.get("EXIF_TURBO_VEC1_EXTENSION")
+    value = os.environ.get("DONKEYLENS_VEC1_EXTENSION")
     if not value:
-        pytest.skip("EXIF_TURBO_VEC1_EXTENSION is not configured")
+        pytest.skip("DONKEYLENS_VEC1_EXTENSION is not configured")
     path = Path(value)
     if not path.is_file():
-        pytest.fail("EXIF_TURBO_VEC1_EXTENSION does not point to a file")
+        pytest.fail("DONKEYLENS_VEC1_EXTENSION does not point to a file")
     return path
 
 

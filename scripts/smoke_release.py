@@ -12,13 +12,13 @@ from pathlib import Path
 
 def smoke_release(executable: Path) -> None:
     timeout = 600 if sys.platform == "linux" and platform.machine() == "aarch64" else 120
-    with tempfile.TemporaryDirectory(prefix="exif-turbo-release-check-") as work:
+    with tempfile.TemporaryDirectory(prefix="donkeylens-release-check-") as work:
         root = Path(work)
         report = root / "result.json"
         environment = os.environ.copy()
         environment["HF_HUB_OFFLINE"] = "1"
         environment["TRANSFORMERS_OFFLINE"] = "1"
-        environment.pop("EXIF_TURBO_VEC1_EXTENSION", None)
+        environment.pop("DONKEYLENS_VEC1_EXTENSION", None)
         with (root / "output.log").open("w", encoding="utf-8") as output:
             result = subprocess.run(
                 [str(executable.resolve()), "--release-smoke-test", str(report)],

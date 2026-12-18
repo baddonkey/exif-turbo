@@ -10,20 +10,20 @@ import pytest
 import numpy as np
 from PIL import Image
 
-from exif_turbo.data.duplicate_review_repository import DuplicateReviewRepository, SavedReviewGroup
-from exif_turbo.data.ai_vec1_repository import AiVec1IndexError, AiVec1Repository
-from exif_turbo.data.image_index_repository import ImageIndexRepository
-from exif_turbo.data.indexed_folder_repository import IndexedFolderRepository
-from exif_turbo.indexing.duplicate_scan import DuplicateScanService
-from exif_turbo.indexing import duplicate_scan
-from exif_turbo.indexing.exact_duplicates import FileIdentity
-from exif_turbo.indexing.exact_duplicates import fingerprint_file
-from exif_turbo.indexing.perceptual_hash import (
+from donkeylens.data.duplicate_review_repository import DuplicateReviewRepository, SavedReviewGroup
+from donkeylens.data.ai_vec1_repository import AiVec1IndexError, AiVec1Repository
+from donkeylens.data.image_index_repository import ImageIndexRepository
+from donkeylens.data.indexed_folder_repository import IndexedFolderRepository
+from donkeylens.indexing.duplicate_scan import DuplicateScanService
+from donkeylens.indexing import duplicate_scan
+from donkeylens.indexing.exact_duplicates import FileIdentity
+from donkeylens.indexing.exact_duplicates import fingerprint_file
+from donkeylens.indexing.perceptual_hash import (
     PERCEPTUAL_HASH_VERSION, PerceptualHash, perceptual_hash, perceptual_hash_image,
 )
-from exif_turbo.models.ai_model_profile import DEFAULT_AI_MODEL_PROFILE
-from exif_turbo.utils.preview_cache import CachedPreviewReader, preview_cache_name_from_stamp, preview_dir
-from exif_turbo.utils.thumb_cache import thumb_cache_name_from_stamp
+from donkeylens.models.ai_model_profile import DEFAULT_AI_MODEL_PROFILE
+from donkeylens.utils.preview_cache import CachedPreviewReader, preview_cache_name_from_stamp, preview_dir
+from donkeylens.utils.thumb_cache import thumb_cache_name_from_stamp
 from tests.conftest import seed_content_hashes
 
 
@@ -31,9 +31,9 @@ from tests.conftest import seed_content_hashes
 def native_visual_library(tmp_path: Path) -> Iterator[
     tuple[Path, list[Path], AiVec1Repository, DuplicateReviewRepository, DuplicateScanService]
 ]:
-    extension = os.environ.get("EXIF_TURBO_VEC1_EXTENSION")
+    extension = os.environ.get("DONKEYLENS_VEC1_EXTENSION")
     if not extension:
-        pytest.skip("EXIF_TURBO_VEC1_EXTENSION is not configured")
+        pytest.skip("DONKEYLENS_VEC1_EXTENSION is not configured")
     db_path = tmp_path / "index.db"
     images = ImageIndexRepository(db_path, key="duplicates-test-password")
     folders = IndexedFolderRepository(db_path, key="duplicates-test-password")

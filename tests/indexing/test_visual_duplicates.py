@@ -5,12 +5,12 @@ from collections.abc import Callable
 import numpy as np
 import pytest
 
-from exif_turbo.data.ai_vector_backend import AiVectorBackend
-from exif_turbo.indexing.visual_duplicates import find_visual_duplicates
-from exif_turbo.models.duplicate_candidates import (
+from donkeylens.data.ai_vector_backend import AiVectorBackend
+from donkeylens.indexing.visual_duplicates import find_visual_duplicates
+from donkeylens.models.duplicate_candidates import (
     DuplicateCandidates, DuplicateNeighbor, DuplicateSearchCanceled, DuplicateSearchInfo,
 )
-from exif_turbo.models.duplicate_settings import DuplicateSettings
+from donkeylens.models.duplicate_settings import DuplicateSettings
 
 
 class _VectorBackend(AiVectorBackend):

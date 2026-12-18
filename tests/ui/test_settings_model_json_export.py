@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 from pytestqt.qtbot import QtBot
 
-from exif_turbo.ui.models.settings_model import SettingsModel
+from donkeylens.ui.models.settings_model import SettingsModel
 
 
 @pytest.fixture

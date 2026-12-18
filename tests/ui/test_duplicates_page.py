@@ -12,16 +12,16 @@ from PySide6.QtQuick import QQuickItem, QQuickWindow
 from PySide6.QtTest import QTest
 from pytestqt.qtbot import QtBot
 
-from exif_turbo.data.duplicate_review_repository import (
+from donkeylens.data.duplicate_review_repository import (
     DuplicateReviewRepository, ReviewFile, SavedReviewGroup,
 )
-from exif_turbo.data.image_index_repository import ImageIndexRepository
-from exif_turbo.data.indexed_folder_repository import IndexedFolderRepository
-from exif_turbo.models.duplicate_evidence import VisualPairEvidence
-from exif_turbo.indexing.perceptual_hash import PERCEPTUAL_HASH_VERSION
-from exif_turbo.ui.models.settings_model import SettingsModel
-from exif_turbo.ui.view_models import duplicate_controller
-from exif_turbo.ui.view_models.duplicate_controller import DuplicateController
+from donkeylens.data.image_index_repository import ImageIndexRepository
+from donkeylens.data.indexed_folder_repository import IndexedFolderRepository
+from donkeylens.models.duplicate_evidence import VisualPairEvidence
+from donkeylens.indexing.perceptual_hash import PERCEPTUAL_HASH_VERSION
+from donkeylens.ui.models.settings_model import SettingsModel
+from donkeylens.ui.view_models import duplicate_controller
+from donkeylens.ui.view_models.duplicate_controller import DuplicateController
 from tests.ui.test_recycle_bin_page import _PreviewProvider, _wheel
 from tests.conftest import seed_content_hashes
 
@@ -69,7 +69,7 @@ def test_duplicates_page_detection_labels_align_with_controls(
     engine = QQmlEngine()
     component = QQmlComponent(engine, QUrl.fromLocalFile(str(
         Path(__file__).resolve().parents[2]
-        / "src" / "exif_turbo" / "ui" / "qml" / "DuplicatesPage.qml"
+        / "src" / "donkeylens" / "ui" / "qml" / "DuplicatesPage.qml"
     )))
     page = component.createWithInitialProperties({
         "duplicateController": controller, "appController": app_controller,
@@ -146,7 +146,7 @@ def test_duplicates_page_likely_precision_changes_scan_threshold_and_persists(
     engine.addImageProvider("preview", _PreviewProvider())
     component = QQmlComponent(engine, QUrl.fromLocalFile(str(
         Path(__file__).resolve().parents[2]
-        / "src" / "exif_turbo" / "ui" / "qml" / "DuplicatesPage.qml"
+        / "src" / "donkeylens" / "ui" / "qml" / "DuplicatesPage.qml"
     )))
     page = component.createWithInitialProperties({
         "duplicateController": controller, "appController": app_controller,
@@ -206,7 +206,7 @@ def test_duplicates_page_shows_error_report_link_and_opens_default_editor(
     engine = QQmlEngine()
     component = QQmlComponent(engine, QUrl.fromLocalFile(str(
         Path(__file__).resolve().parents[2]
-        / "src" / "exif_turbo" / "ui" / "qml" / "DuplicatesPage.qml"
+        / "src" / "donkeylens" / "ui" / "qml" / "DuplicatesPage.qml"
     )))
     page = component.createWithInitialProperties({
         "duplicateController": controller, "appController": app_controller,
@@ -273,7 +273,7 @@ def test_duplicates_page_keeps_reference_and_reviews_other_group_images_individu
     engine.addImageProvider("preview", _PreviewProvider())
     component = QQmlComponent(engine, QUrl.fromLocalFile(str(
         Path(__file__).resolve().parents[2]
-        / "src" / "exif_turbo" / "ui" / "qml" / "DuplicatesPage.qml"
+        / "src" / "donkeylens" / "ui" / "qml" / "DuplicatesPage.qml"
     )))
     page = component.createWithInitialProperties({
         "duplicateController": controller, "appController": app_controller,
@@ -395,7 +395,7 @@ def test_duplicates_page_arrow_keys_select_visible_results_and_keep_details_in_s
     engine = QQmlEngine()
     component = QQmlComponent(engine, QUrl.fromLocalFile(str(
         Path(__file__).resolve().parents[2]
-        / "src" / "exif_turbo" / "ui" / "qml" / "DuplicatesPage.qml"
+        / "src" / "donkeylens" / "ui" / "qml" / "DuplicatesPage.qml"
     )))
     page = component.createWithInitialProperties({
         "duplicateController": controller, "appController": app_controller,
@@ -465,7 +465,7 @@ def test_duplicates_page_confirms_and_applies_reviewed_group(
     engine.addImageProvider("preview", _PreviewProvider())
     component = QQmlComponent(engine, QUrl.fromLocalFile(str(
         Path(__file__).resolve().parents[2]
-        / "src" / "exif_turbo" / "ui" / "qml" / "DuplicatesPage.qml"
+        / "src" / "donkeylens" / "ui" / "qml" / "DuplicatesPage.qml"
     )))
     assert component.isReady(), [error.toString() for error in component.errors()]
     page = component.createWithInitialProperties({
@@ -539,7 +539,7 @@ def test_duplicates_page_choice_buttons_change_only_their_own_file(
     engine.addImageProvider("preview", _PreviewProvider())
     component = QQmlComponent(engine, QUrl.fromLocalFile(str(
         Path(__file__).resolve().parents[2]
-        / "src" / "exif_turbo" / "ui" / "qml" / "DuplicatesPage.qml"
+        / "src" / "donkeylens" / "ui" / "qml" / "DuplicatesPage.qml"
     )))
     page = component.createWithInitialProperties({
         "duplicateController": controller, "appController": _Folders(tmp_path),
@@ -614,7 +614,7 @@ def test_duplicates_page_backends_released_at_shutdown_no_qml_warnings(
     engine.addImageProvider("preview", _PreviewProvider())
     component = QQmlComponent(engine, QUrl.fromLocalFile(str(
         Path(__file__).resolve().parents[2]
-        / "src" / "exif_turbo" / "ui" / "qml" / "DuplicatesPage.qml"
+        / "src" / "donkeylens" / "ui" / "qml" / "DuplicatesPage.qml"
     )))
     page = component.createWithInitialProperties({
         "duplicateController": controller, "appController": _Folders(tmp_path),
@@ -663,7 +663,7 @@ def test_duplicates_page_zoom_and_pan_preserve_linked_comparison(
     engine.addImageProvider("preview", _PreviewProvider())
     component = QQmlComponent(engine, QUrl.fromLocalFile(str(
         Path(__file__).resolve().parents[2]
-        / "src" / "exif_turbo" / "ui" / "qml" / "DuplicatesPage.qml"
+        / "src" / "donkeylens" / "ui" / "qml" / "DuplicatesPage.qml"
     )))
     page = component.createWithInitialProperties({
         "duplicateController": controller, "appController": _Folders(tmp_path),
@@ -822,7 +822,7 @@ def test_duplicates_page_set_mode_scans_only_set_members(
     engine.addImageProvider("preview", _PreviewProvider())
     component = QQmlComponent(engine, QUrl.fromLocalFile(str(
         Path(__file__).resolve().parents[2]
-        / "src" / "exif_turbo" / "ui" / "qml" / "DuplicatesPage.qml"
+        / "src" / "donkeylens" / "ui" / "qml" / "DuplicatesPage.qml"
     )))
     page = component.createWithInitialProperties({
         "duplicateController": controller, "appController": app_controller,
@@ -902,7 +902,7 @@ def test_duplicates_page_reset_review_clears_all_group_decisions(
     engine.addImageProvider("preview", _PreviewProvider())
     component = QQmlComponent(engine, QUrl.fromLocalFile(str(
         Path(__file__).resolve().parents[2]
-        / "src" / "exif_turbo" / "ui" / "qml" / "DuplicatesPage.qml"
+        / "src" / "donkeylens" / "ui" / "qml" / "DuplicatesPage.qml"
     )))
     page = component.createWithInitialProperties({
         "duplicateController": controller, "appController": _Folders(tmp_path),
@@ -979,7 +979,7 @@ def test_duplicates_page_folder_filter_supports_subset_and_all(
     engine.addImageProvider("preview", _PreviewProvider())
     component = QQmlComponent(engine, QUrl.fromLocalFile(str(
         Path(__file__).resolve().parents[2]
-        / "src" / "exif_turbo" / "ui" / "qml" / "DuplicatesPage.qml"
+        / "src" / "donkeylens" / "ui" / "qml" / "DuplicatesPage.qml"
     )))
     page = component.createWithInitialProperties({
         "duplicateController": controller, "appController": app_controller,

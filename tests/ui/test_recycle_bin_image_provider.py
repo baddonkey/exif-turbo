@@ -6,8 +6,8 @@ from pathlib import Path
 from PIL import Image
 from PySide6.QtCore import QSize
 
-from exif_turbo.ui.providers.recycle_bin_image_provider import RecycleBinImageProvider
-from exif_turbo.utils.media_cipher import MediaCipher
+from donkeylens.ui.providers.recycle_bin_image_provider import RecycleBinImageProvider
+from donkeylens.utils.media_cipher import MediaCipher
 
 
 def _encrypted_png(tmp_path: Path, cipher: MediaCipher) -> Path:

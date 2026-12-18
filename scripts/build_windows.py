@@ -1,8 +1,8 @@
-"""Build a self-contained Windows distribution for exif-turbo.
+"""Build a self-contained Windows distribution for donkeylens.
 
 Produces:
-    dist/exif-turbo/                         — unified onedir bundle (GUI + CLI)
-    dist/exif-turbo-<version>-windows.msi    — distributable MSI installer
+    dist/donkeylens/                         — unified onedir bundle (GUI + CLI)
+    dist/donkeylens-<version>-windows.msi    — distributable MSI installer
 
 Requirements:
     pip install uv==0.13.10
@@ -127,7 +127,7 @@ def find_tool(name: str, venv_subpath: str | None = None) -> str:
 
 
 def read_version() -> str:
-    init_file = REPO_ROOT / "src" / "exif_turbo" / "__init__.py"
+    init_file = REPO_ROOT / "src" / "donkeylens" / "__init__.py"
     match = re.search(r"__version__\s*=\s*[\"']([^\"']+)[\"']", init_file.read_text())
     if not match:
         fail(f"Could not read __version__ from {init_file}")
@@ -137,7 +137,7 @@ def read_version() -> str:
 def compile_translations() -> None:
     print("  Compiling translation catalogs ...")
     pybabel = find_tool("pybabel", venv_subpath=".venv/Scripts/pybabel.exe")
-    locales_dir = REPO_ROOT / "src" / "exif_turbo" / "i18n" / "locales"
+    locales_dir = REPO_ROOT / "src" / "donkeylens" / "i18n" / "locales"
     for po in locales_dir.rglob("*.po"):
         mo = po.with_suffix(".mo")
         run([pybabel, "compile", "-i", str(po), "-o", str(mo)])
@@ -730,9 +730,9 @@ def audit_msi(msi: Path) -> None:
         )
         if result.returncode != 0:
             fail(f"Could not extract MSI for compliance audit ({result.returncode})")
-        executables = list(extracted.rglob("exif-turbo.exe"))
+        executables = list(extracted.rglob("donkeylens.exe"))
         if len(executables) != 1:
-            fail("Extracted MSI does not contain exactly one exif-turbo.exe")
+            fail("Extracted MSI does not contain exactly one donkeylens.exe")
         audit_release_payload(
             executables[0].parent,
             expect_exiftool=True,
@@ -743,7 +743,7 @@ def audit_msi(msi: Path) -> None:
 
 def generate_icon() -> Path:
     icon_file = REPO_ROOT / "assets" / "icon.ico"
-    logo_png = REPO_ROOT / "src" / "exif_turbo" / "assets" / "logo.png"
+    logo_png = REPO_ROOT / "src" / "donkeylens" / "assets" / "logo.png"
     if not icon_file.exists() and logo_png.exists():
         print("  Generating assets/icon.ico from logo.png ...")
         icon_file.parent.mkdir(parents=True, exist_ok=True)
@@ -760,7 +760,7 @@ def generate_icon() -> Path:
         print(f"WARNING: Icon file not found: {icon_file}", file=sys.stderr)
         print("WARNING: The MSI will be built without a custom icon.", file=sys.stderr)
         # WiX requires $(var.IconFile) to resolve — fall back to the EXE.
-        return REPO_ROOT / "dist" / "exif-turbo" / "exif-turbo.exe"
+        return REPO_ROOT / "dist" / "donkeylens" / "donkeylens.exe"
     return icon_file
 
 
@@ -770,20 +770,20 @@ def main() -> None:
     wix = find_tool("wix")
 
     version = read_version()
-    print(f"Building exif-turbo {version} for Windows ...")
+    print(f"Building donkeylens {version} for Windows ...")
 
     compile_translations()
 
     vec1_stage = stage_vec1()
-    run([pyinstaller, "exif-turbo.spec", "--noconfirm", "--clean"])
+    run([pyinstaller, "donkeylens.spec", "--noconfirm", "--clean"])
     print("  PyInstaller build complete.")
 
-    app_dir = (REPO_ROOT / "dist" / "exif-turbo").resolve()
+    app_dir = (REPO_ROOT / "dist" / "donkeylens").resolve()
     verify_staged_binary(
-        vec1_stage, app_dir / "_internal" / "exif_turbo" / "assets" / "native" / "vec1.dll"
+        vec1_stage, app_dir / "_internal" / "donkeylens" / "assets" / "native" / "vec1.dll"
     )
-    smoke_release(app_dir / "exif-turbo.exe")
-    msi_out = REPO_ROOT / "dist" / f"exif-turbo-{version}-windows.msi"
+    smoke_release(app_dir / "donkeylens.exe")
+    msi_out = REPO_ROOT / "dist" / f"donkeylens-{version}-windows.msi"
     icon_file = generate_icon()
     exiftool_dir = stage_exiftool()
     media_tools_dir = stage_media_tools()
@@ -793,7 +793,7 @@ def main() -> None:
         [
             wix,
             "build",
-            "installer/exif-turbo.wxs",
+            "installer/donkeylens.wxs",
             "-d",
             f"Version={version}",
             "-d",
@@ -816,7 +816,7 @@ def main() -> None:
 
     print()
     print("Done! Artifacts:")
-    print(r"  dist\exif-turbo\\")
+    print(r"  dist\donkeylens\\")
     print(f"  {msi_out}")
 
 

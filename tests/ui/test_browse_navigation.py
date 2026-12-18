@@ -39,16 +39,16 @@ from PySide6.QtTest import QTest
 from pytestqt.qtbot import QtBot
 from shiboken6 import isValid
 
-from exif_turbo.data.image_index_repository import ImageIndexRepository
-from exif_turbo.ui.models.checked_filter_proxy_model import CheckedFilterProxyModel
-from exif_turbo.ui.models.exif_list_model import ExifListModel
-from exif_turbo.ui.models.folder_list_model import FolderListModel
-from exif_turbo.ui.models.search_list_model import SearchListModel
-from exif_turbo.ui.models.settings_model import SettingsModel
-from exif_turbo.ui.providers.preview_image_provider import PreviewImageProvider
-from exif_turbo.ui.providers.raw_image_provider import RawImageProvider
-from exif_turbo.ui.view_models.app_controller import AppController
-from exif_turbo.tagging.custom_tag_migration import CustomTagMigrationService
+from donkeylens.data.image_index_repository import ImageIndexRepository
+from donkeylens.ui.models.checked_filter_proxy_model import CheckedFilterProxyModel
+from donkeylens.ui.models.exif_list_model import ExifListModel
+from donkeylens.ui.models.folder_list_model import FolderListModel
+from donkeylens.ui.models.search_list_model import SearchListModel
+from donkeylens.ui.models.settings_model import SettingsModel
+from donkeylens.ui.providers.preview_image_provider import PreviewImageProvider
+from donkeylens.ui.providers.raw_image_provider import RawImageProvider
+from donkeylens.ui.view_models.app_controller import AppController
+from donkeylens.tagging.custom_tag_migration import CustomTagMigrationService
 from tests.ui.conftest import _retire_controllers
 
 # Unlock opens SQLCipher and loads the first page; slow Windows CI runners
@@ -57,7 +57,7 @@ _UNLOCK_TIMEOUT_MS = 15000
 _PAUSE_MS = 300
 _QML_PATH = (
     Path(__file__).resolve().parents[2]
-    / "src" / "exif_turbo" / "ui" / "qml" / "Main.qml"
+    / "src" / "donkeylens" / "ui" / "qml" / "Main.qml"
 )
 
 # (subdir, filename, PIL format, camera make)
@@ -237,7 +237,7 @@ class TestBrowseNavigation:
         controller, _, _, folder_b = controller_with_images
         controller.setAiSearchMode(True)
 
-        with patch("exif_turbo.ui.view_models.app_controller.AiSearchWorker.run", autospec=True) as mocked_run:
+        with patch("donkeylens.ui.view_models.app_controller.AiSearchWorker.run", autospec=True) as mocked_run:
             def _emit_initial_results(worker: object) -> None:
                 worker.results_ready.emit([], 0, [], worker._serial)  # type: ignore[attr-defined]
 
@@ -249,7 +249,7 @@ class TestBrowseNavigation:
 
         # Act
         seen_queries: list[str] = []
-        with patch("exif_turbo.ui.view_models.app_controller.AiSearchWorker.run", autospec=True) as mocked_run:
+        with patch("donkeylens.ui.view_models.app_controller.AiSearchWorker.run", autospec=True) as mocked_run:
             def _emit_filtered_results(worker: object) -> None:
                 seen_queries.append(worker._query_text)  # type: ignore[attr-defined]
                 worker.results_ready.emit([], 0, [], worker._serial)  # type: ignore[attr-defined]
@@ -274,7 +274,7 @@ class TestBrowseNavigation:
         seen_path_filters: list[list[str] | None] = []
 
         # Act
-        with patch("exif_turbo.ui.view_models.app_controller.AiSearchWorker.run", autospec=True) as mocked_run:
+        with patch("donkeylens.ui.view_models.app_controller.AiSearchWorker.run", autospec=True) as mocked_run:
             def _emit_results(worker: object) -> None:
                 seen_path_filters.append(worker._path_filter)  # type: ignore[attr-defined]
                 worker.results_ready.emit([], 0, [], worker._serial)  # type: ignore[attr-defined]
@@ -302,7 +302,7 @@ class TestBrowseNavigation:
         seen_date_to: list[int | None] = []
 
         # Act
-        with patch("exif_turbo.ui.view_models.app_controller.AiSearchWorker.run", autospec=True) as mocked_run:
+        with patch("donkeylens.ui.view_models.app_controller.AiSearchWorker.run", autospec=True) as mocked_run:
             def _emit_results(worker: object) -> None:
                 seen_ext_filters.append(worker._ext_filter)  # type: ignore[attr-defined]
                 seen_date_from.append(worker._date_from)  # type: ignore[attr-defined]
@@ -328,7 +328,7 @@ class TestBrowseNavigation:
         controller, _, _, _ = controller_with_images
         controller.setAiSearchMode(True)
 
-        with patch("exif_turbo.ui.view_models.app_controller.AiSearchWorker.run", autospec=True) as mocked_run:
+        with patch("donkeylens.ui.view_models.app_controller.AiSearchWorker.run", autospec=True) as mocked_run:
             def _emit_initial_results(worker: object) -> None:
                 worker.results_ready.emit([], 0, [], worker._serial)  # type: ignore[attr-defined]
 
@@ -339,7 +339,7 @@ class TestBrowseNavigation:
 
         # Act
         seen_queries: list[str] = []
-        with patch("exif_turbo.ui.view_models.app_controller.AiSearchWorker.run", autospec=True) as mocked_run:
+        with patch("donkeylens.ui.view_models.app_controller.AiSearchWorker.run", autospec=True) as mocked_run:
             def _emit_filtered_results(worker: object) -> None:
                 seen_queries.append(worker._query_text)  # type: ignore[attr-defined]
                 worker.results_ready.emit([], 0, [], worker._serial)  # type: ignore[attr-defined]
@@ -361,7 +361,7 @@ class TestBrowseNavigation:
         controller, _, _, _ = controller_with_images
         controller.setAiSearchMode(True)
 
-        with patch("exif_turbo.ui.view_models.app_controller.AiSearchWorker.run", autospec=True) as mocked_run:
+        with patch("donkeylens.ui.view_models.app_controller.AiSearchWorker.run", autospec=True) as mocked_run:
             def _emit_initial_results(worker: object) -> None:
                 worker.results_ready.emit([], 0, [], worker._serial)  # type: ignore[attr-defined]
 
@@ -372,7 +372,7 @@ class TestBrowseNavigation:
 
         # Act
         seen_queries: list[str] = []
-        with patch("exif_turbo.ui.view_models.app_controller.AiSearchWorker.run", autospec=True) as mocked_run:
+        with patch("donkeylens.ui.view_models.app_controller.AiSearchWorker.run", autospec=True) as mocked_run:
             def _emit_filtered_results(worker: object) -> None:
                 seen_queries.append(worker._query_text)  # type: ignore[attr-defined]
                 worker.results_ready.emit([], 0, [], worker._serial)  # type: ignore[attr-defined]
@@ -394,7 +394,7 @@ class TestBrowseNavigation:
         controller, _, _, _ = controller_with_images
         controller.setAiSearchMode(True)
 
-        with patch("exif_turbo.ui.view_models.app_controller.AiSearchWorker.run", autospec=True) as mocked_run:
+        with patch("donkeylens.ui.view_models.app_controller.AiSearchWorker.run", autospec=True) as mocked_run:
             def _emit_initial_results(worker: object) -> None:
                 worker.results_ready.emit([], 0, [], worker._serial)  # type: ignore[attr-defined]
 
@@ -405,7 +405,7 @@ class TestBrowseNavigation:
 
         # Act
         seen_queries: list[str] = []
-        with patch("exif_turbo.ui.view_models.app_controller.AiSearchWorker.run", autospec=True) as mocked_run:
+        with patch("donkeylens.ui.view_models.app_controller.AiSearchWorker.run", autospec=True) as mocked_run:
             def _emit_filtered_results(worker: object) -> None:
                 seen_queries.append(worker._query_text)  # type: ignore[attr-defined]
                 worker.results_ready.emit([], 0, [], worker._serial)  # type: ignore[attr-defined]
@@ -447,7 +447,7 @@ class TestBrowseNavigation:
         ]
 
         # Act
-        with patch("exif_turbo.ui.view_models.app_controller.AiSearchWorker.run", autospec=True) as mocked_run:
+        with patch("donkeylens.ui.view_models.app_controller.AiSearchWorker.run", autospec=True) as mocked_run:
             def _emit_results(worker: object) -> None:
                 worker.results_ready.emit(fake_rows, 2, [], worker._serial)  # type: ignore[attr-defined]
 
@@ -492,7 +492,7 @@ class TestBrowseNavigation:
         ]
 
         # Act
-        with patch("exif_turbo.ui.view_models.app_controller.AiSearchWorker.run", autospec=True) as mocked_run:
+        with patch("donkeylens.ui.view_models.app_controller.AiSearchWorker.run", autospec=True) as mocked_run:
             def _emit_results(worker: object) -> None:
                 worker.results_ready.emit(fake_rows, 1, [], worker._serial)  # type: ignore[attr-defined]
 
@@ -543,7 +543,7 @@ class TestBrowseNavigation:
         ]
 
         # Act
-        with patch("exif_turbo.ui.view_models.app_controller.AiSearchWorker.run", autospec=True) as mocked_run:
+        with patch("donkeylens.ui.view_models.app_controller.AiSearchWorker.run", autospec=True) as mocked_run:
             def _emit_results(worker: object) -> None:
                 worker.results_ready.emit(fake_rows, 3, [], worker._serial)  # type: ignore[attr-defined]
 
@@ -575,7 +575,7 @@ class TestBrowseNavigation:
         ]
 
         # Act
-        with patch("exif_turbo.ui.view_models.app_controller.AiSearchWorker.run", autospec=True) as mocked_run:
+        with patch("donkeylens.ui.view_models.app_controller.AiSearchWorker.run", autospec=True) as mocked_run:
             def _emit_results(worker: object) -> None:
                 worker.results_ready.emit(fake_rows, 1, [], worker._serial)  # type: ignore[attr-defined]
             mocked_run.side_effect = _emit_results
@@ -961,7 +961,7 @@ class TestBrowseNavigation:
         qtbot.wait(_PAUSE_MS)
 
         controller.setAiSearchMode(True)
-        with patch("exif_turbo.ui.view_models.app_controller.AiSearchWorker.run", autospec=True) as mocked_run:
+        with patch("donkeylens.ui.view_models.app_controller.AiSearchWorker.run", autospec=True) as mocked_run:
             def _emit_results(worker: object) -> None:
                 worker.results_ready.emit(fake_rows, len(fake_rows), [], worker._serial)  # type: ignore[attr-defined]
 
@@ -1005,9 +1005,9 @@ class TestBrowseNavigation:
         """browseFolder(folder, target_id) should load the slice containing the
         target image directly instead of paging from row 0.
         """
-        from exif_turbo.ui.models.exif_list_model import ExifListModel
-        from exif_turbo.ui.models.folder_list_model import FolderListModel
-        from exif_turbo.ui.models.settings_model import SettingsModel
+        from donkeylens.ui.models.exif_list_model import ExifListModel
+        from donkeylens.ui.models.folder_list_model import FolderListModel
+        from donkeylens.ui.models.settings_model import SettingsModel
 
         folder = tmp_path / "large_folder"
         folder.mkdir()
@@ -1128,7 +1128,7 @@ class TestBrowseNavigation:
 
 def search_model_path(controller: AppController) -> str | None:
     """Return the file path of the currently selected result."""
-    from exif_turbo.ui.models.search_list_model import SearchListModel
+    from donkeylens.ui.models.search_list_model import SearchListModel
     model: SearchListModel = controller._search_model  # type: ignore[attr-defined]
     return model.get_path(controller.currentResultRow)
 
@@ -1726,7 +1726,7 @@ class TestBrowseNavigationQml:
         root.setProperty("_aiSearchMode", True)
         controller.setAiSearchMode(True)
 
-        with patch("exif_turbo.ui.view_models.app_controller.AiSearchWorker.run", autospec=True) as mocked_run:
+        with patch("donkeylens.ui.view_models.app_controller.AiSearchWorker.run", autospec=True) as mocked_run:
             def _emit_results(worker: object) -> None:
                 worker.results_ready.emit([target_row], 1, [], worker._serial)  # type: ignore[attr-defined]
 

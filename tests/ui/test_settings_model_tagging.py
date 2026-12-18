@@ -6,8 +6,8 @@ from pathlib import Path
 
 import pytest
 
-from exif_turbo.models.derivative_export_flavour import default_derivative_export_flavours
-from exif_turbo.ui.models.settings_model import SettingsModel
+from donkeylens.models.derivative_export_flavour import default_derivative_export_flavours
+from donkeylens.ui.models.settings_model import SettingsModel
 
 
 def test_tagging_settings_default_custom_tags_disabled(tmp_path: Path) -> None:

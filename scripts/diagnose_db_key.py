@@ -25,7 +25,7 @@ def try_open(db_path: Path, password: str) -> tuple[bool, str]:
 
 
 def main() -> None:
-    db = Path.home() / ".exif-turbo" / "data" / "index" / "index.db"
+    db = Path.home() / ".donkeylens" / "data" / "index" / "index.db"
     print(f"DB: {db}")
     print(f"Size: {db.stat().st_size:,} bytes\n")
     while True:

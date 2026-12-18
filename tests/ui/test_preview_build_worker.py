@@ -7,10 +7,10 @@ import pytest  # noqa: F401  — used implicitly via qtbot
 from PIL import Image
 from pytestqt.qtbot import QtBot
 
-from exif_turbo.data.image_index_repository import ImageIndexRepository
-from exif_turbo.data.indexed_folder_repository import IndexedFolderRepository
-from exif_turbo.ui.workers.preview_build_worker import PreviewBuildWorker
-from exif_turbo.utils.preview_cache import preview_cache_name_from_stamp, preview_dir
+from donkeylens.data.image_index_repository import ImageIndexRepository
+from donkeylens.data.indexed_folder_repository import IndexedFolderRepository
+from donkeylens.ui.workers.preview_build_worker import PreviewBuildWorker
+from donkeylens.utils.preview_cache import preview_cache_name_from_stamp, preview_dir
 
 
 def _make_jpeg(path: Path, size: tuple[int, int] = (256, 192)) -> None:
@@ -185,7 +185,7 @@ def test_preview_worker_emits_oversized_signal_for_too_large_images(
     # Arrange — seed one normal image and one that is "too large" according to the
     # pixel-budget guard.  We fake the oversized condition by monkey-patching
     # render_preview to raise the expected RuntimeError for that specific file.
-    import exif_turbo.ui.workers.preview_build_worker as _mod
+    import donkeylens.ui.workers.preview_build_worker as _mod
 
     src_dir = tmp_path / "src"
     src_dir.mkdir()

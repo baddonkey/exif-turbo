@@ -42,13 +42,13 @@ from PIL import Image
 from PySide6.QtCore import QSize
 from pytestqt.qtbot import QtBot
 
-from exif_turbo.data.image_index_repository import ImageIndexRepository
-from exif_turbo.ui.models.exif_list_model import ExifListModel
-from exif_turbo.ui.models.folder_list_model import FolderListModel
-from exif_turbo.ui.models.search_list_model import SearchListModel
-from exif_turbo.ui.providers.thumb_image_provider import ThumbnailImageProvider
-from exif_turbo.ui.view_models.app_controller import AppController
-from exif_turbo.utils.thumb_crypto import ThumbCrypto
+from donkeylens.data.image_index_repository import ImageIndexRepository
+from donkeylens.ui.models.exif_list_model import ExifListModel
+from donkeylens.ui.models.folder_list_model import FolderListModel
+from donkeylens.ui.models.search_list_model import SearchListModel
+from donkeylens.ui.providers.thumb_image_provider import ThumbnailImageProvider
+from donkeylens.ui.view_models.app_controller import AppController
+from donkeylens.utils.thumb_crypto import ThumbCrypto
 
 _PASSWORD = "correct horse battery staple"
 _THUMB_KEY_FILE = ".thumb_key"

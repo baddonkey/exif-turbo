@@ -6,14 +6,14 @@ from pathlib import Path
 
 import pytest
 
-from exif_turbo.data.duplicate_review_repository import (
+from donkeylens.data.duplicate_review_repository import (
     DuplicateReviewRepository, ReviewFile, SavedReviewGroup,
 )
-from exif_turbo.data.image_index_repository import ImageIndexRepository
-from exif_turbo.data.recycle_bin_repository import RecycleBinRepository
-from exif_turbo.indexing.duplicate_apply import DuplicateApplyGroup, DuplicateApplyService
-from exif_turbo.indexing.recycle_bin_storage import RecycleBinStorage
-from exif_turbo.tagging.sidecar_repository import FilesystemSidecarRepository
+from donkeylens.data.image_index_repository import ImageIndexRepository
+from donkeylens.data.recycle_bin_repository import RecycleBinRepository
+from donkeylens.indexing.duplicate_apply import DuplicateApplyGroup, DuplicateApplyService
+from donkeylens.indexing.recycle_bin_storage import RecycleBinStorage
+from donkeylens.tagging.sidecar_repository import FilesystemSidecarRepository
 
 
 def _review_file(path: Path) -> ReviewFile:

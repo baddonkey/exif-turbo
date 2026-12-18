@@ -1,6 +1,6 @@
 # Third-Party Licenses
 
-This source-level overview lists exif-turbo's direct third-party software and
+This source-level overview lists donkeylens's direct third-party software and
 separately distributed assets, along with their licenses and upstream URLs.
 
 Release bundles include the exact license files collected from the active build
@@ -28,7 +28,7 @@ These packages are required at runtime by the application.
 | [cryptography](https://pypi.org/project/cryptography/) | Thumbnail and preview cache encryption — AES-256-GCM symmetric encryption of cached thumbnail PNGs and preview JPEGs on disk; key derivation and wrapped-key model for password changes | Apache-2.0 OR BSD-3-Clause | https://cryptography.io |
 | [pyvips](https://pypi.org/project/pyvips/) | Large-image rendering — Python bindings for libvips; used to decode images exceeding 100 MP (panoramas, large TIFFs, medium-format scans) via streaming tile I/O so memory use stays constant; initialised lazily | MIT | https://github.com/libvips/pyvips |
 | [pyvips-binary](https://pypi.org/project/pyvips-binary/) | Pre-built libvips shared library — bundled libvips binary wheels that provide the native library for `pyvips` on Windows and Linux without a separate system install | LGPL-3.0-or-later | https://github.com/kleisauke/pyvips-binary |
-| [open-clip-torch](https://pypi.org/project/open-clip-torch/) | AI search and AI indexing — loads the CLIP model/tokenizer used to embed images and text; downloads its runtime cache into the per-database user folder under `~/.exif-turbo/data/<db-stem>/open_clip/` | MIT | https://github.com/mlfoundations/open_clip |
+| [open-clip-torch](https://pypi.org/project/open-clip-torch/) | AI search and AI indexing — loads the CLIP model/tokenizer used to embed images and text; downloads its runtime cache into the per-database user folder under `~/.donkeylens/data/<db-stem>/open_clip/` | MIT | https://github.com/mlfoundations/open_clip |
 | [transformers](https://pypi.org/project/transformers/) | Loads the XLM-R text encoder and tokenizer used by the multilingual OpenCLIP model | Apache-2.0 | https://github.com/huggingface/transformers |
 | [sentencepiece](https://pypi.org/project/sentencepiece/) | Tokenizes multilingual XLM-R text for AI image search | Apache-2.0 | https://github.com/google/sentencepiece |
 
@@ -38,7 +38,7 @@ Release recipients can replace those files with interface-compatible modified
 builds. Exact versioned source and build links are shipped in
 `licenses/libvips/<version>/SOURCE-AND-REPLACEMENT.txt`. On macOS, replacing a
 signed `.dylib` invalidates the app signature; the modified app must be signed
-again locally, for example with `codesign --force --deep --sign - exif-turbo.app`.
+again locally, for example with `codesign --force --deep --sign - donkeylens.app`.
 
 ---
 
@@ -46,7 +46,7 @@ again locally, for example with `codesign --force --deep --sign - exif-turbo.app
 
 These assets are **not bundled in the installer**. They are downloaded on first
 AI use and cached in the per-database user folder under
-`~/.exif-turbo/data/<db-stem>/open_clip/`.
+`~/.donkeylens/data/<db-stem>/open_clip/`.
 
 | Asset | Used for | License | URL |
 |-------|----------|---------|-----|
@@ -54,20 +54,20 @@ AI use and cached in the per-database user folder under
 
 > **CLIP attribution:** The multilingual checkpoint is loaded through OpenCLIP
 > and its model card requests citation of OpenAI CLIP, OpenCLIP, and LAION-5B.
-> Runtime downloads are not bundled with exif-turbo.
+> Runtime downloads are not bundled with donkeylens.
 
 ---
 
 ## Build System
 
-These packages are used to build and package exif-turbo from source.
+These packages are used to build and package donkeylens from source.
 
 | Package | Used for | License | URL |
 |---------|----------|---------|-----|
-| [setuptools](https://pypi.org/project/setuptools/) | Python package build backend — compiles the `exif-turbo` wheel and installs the entry-point scripts | MIT | https://github.com/pypa/setuptools |
+| [setuptools](https://pypi.org/project/setuptools/) | Python package build backend — compiles the `donkeylens` wheel and installs the entry-point scripts | MIT | https://github.com/pypa/setuptools |
 | [wheel](https://pypi.org/project/wheel/) | Builds the standard Python wheel distribution from the setuptools backend | MIT | https://github.com/pypa/wheel |
-| [PyInstaller](https://pypi.org/project/pyinstaller/) | Freezes the GUI into a self-contained binary (`exif-turbo.app` / `exif-turbo.exe`) that runs without a Python installation | GPL-2.0-or-later with Bootloader Exception | https://pyinstaller.org |
-| [WiX Toolset v6](https://www.nuget.org/packages/wix) *(Windows installer)* | Compiles the `exif-turbo.wxs` descriptor into a distributable MSI installer for Windows | Microsoft Reciprocal License (MS-RL) | https://wixtoolset.org |
+| [PyInstaller](https://pypi.org/project/pyinstaller/) | Freezes the GUI into a self-contained binary (`donkeylens.app` / `donkeylens.exe`) that runs without a Python installation | GPL-2.0-or-later with Bootloader Exception | https://pyinstaller.org |
+| [WiX Toolset v6](https://www.nuget.org/packages/wix) *(Windows installer)* | Compiles the `donkeylens.wxs` descriptor into a distributable MSI installer for Windows | Microsoft Reciprocal License (MS-RL) | https://wixtoolset.org |
 
 > **PyInstaller Bootloader Exception:** The PyInstaller bootloader (the stub
 > that loads your frozen application) is licensed under the Apache 2.0 License.
@@ -137,7 +137,7 @@ when its entry is selected; there is no combined derivative-tooling entry.
 
 The Windows MSI installer includes third-party binaries as optional,
 pre-selected features. They are installed in subfolders inside the application
-directory and are **not** added to the system PATH. exif-turbo prefers tools on
+directory and are **not** added to the system PATH. donkeylens prefers tools on
 `PATH` and falls back to these bundled copies.
 
 ### ExifTool (Windows 64-bit executable)
@@ -206,7 +206,7 @@ Mandatory attribution per the license:
 | Documentation screenshots | Search (all / eagle / Milky Way), Browse, folder-filter, AI-mode, Sets, saved-filter, tagging, copy-panel, and set-action screenshot composites (`02`, `03`, `04`, `05`, `07`, and `09`–`14`) contain scaled/cropped Giles Laurent photographs and are distributed under CC BY-SA 4.0 |
 | Duplicates documentation screenshots | `17_duplicates_overview.png` and `19_duplicates_apply_reviewed.png` contain scaled/cropped Giles Laurent photographs and are distributed under CC BY-SA 4.0; `18_duplicates_settings.png` contains only project UI |
 | Search by image documentation screenshots | `20_search_by_image_input.png` and `21_search_by_image_results.png` contain scaled/cropped Giles Laurent photographs and are distributed under CC BY-SA 4.0 |
-| README walkthrough | `exif-turbo-demo-poster.png` and `exif-turbo-demo.mp4` contain scaled/cropped Giles Laurent photographs and are distributed under CC BY-SA 4.0 |
+| README walkthrough | `donkeylens-demo-poster.png` and `donkeylens-demo.mp4` contain scaled/cropped Giles Laurent photographs and are distributed under CC BY-SA 4.0 |
 | `tests/sample-data/schweiz/` | 13 wildlife, landscape, and astrophotography test images |
 
 Full per-file attribution is listed in
