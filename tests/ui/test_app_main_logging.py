@@ -5,7 +5,7 @@ import logging
 import pytest
 from PySide6.QtCore import QtMsgType
 
-from exif_turbo.ui.app_main import (
+from donkeylens.ui.app_main import (
     _configure_third_party_logging,
     _qt_message_handler,
 )

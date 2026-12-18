@@ -3,7 +3,7 @@ name: rebuild-documentation
 description: "Rebuild everything: demo DB, index, thumbnails, screenshots, user manual content, and PDF"
 disable-model-invocation: true
 ---
-Fully rebuild the exif-turbo documentation artefacts from scratch.
+Fully rebuild the donkeylens documentation artefacts from scratch.
 
 ## Steps
 

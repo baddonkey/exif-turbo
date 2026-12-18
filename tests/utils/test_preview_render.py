@@ -8,8 +8,8 @@ from pathlib import Path
 import pytest
 from PIL import Image
 
-from exif_turbo.utils.decode_process import DecodeTimeoutError, run_decode_process
-from exif_turbo.utils.preview_render import (
+from donkeylens.utils.decode_process import DecodeTimeoutError, run_decode_process
+from donkeylens.utils.preview_render import (
     DEFAULT_VIPS_ALLOWED_EXTENSIONS,
     MAX_PREVIEW_PX,
     MAX_PREVIEW_SOURCE_PX,
@@ -82,7 +82,7 @@ def test_render_preview_video_uses_decode_process(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     # Arrange
-    import exif_turbo.utils.preview_render as preview_render
+    import donkeylens.utils.preview_render as preview_render
 
     path = tmp_path / "video.mp4"
     expected = Image.new("RGB", (20, 10))
@@ -101,7 +101,7 @@ def test_render_preview_video_uses_decode_process(
     assert result is expected
     assert calls == [
         (
-            "exif_turbo.utils.video_frame",
+            "donkeylens.utils.video_frame",
             "extract_video_frame",
             (str(path), 128),
             300.0,
@@ -139,8 +139,8 @@ def test_render_preview_rejects_oversized_source_images(
         def thumbnail(self, *_args: object, **_kwargs: object) -> None:
             raise AssertionError("thumbnail() should not be called for oversized images")
 
-    monkeypatch.setattr("exif_turbo.utils.preview_render._PYVIPS_AVAILABLE", False)
-    monkeypatch.setattr("exif_turbo.utils.preview_render.Image.open", lambda _buf: FakeImage())
+    monkeypatch.setattr("donkeylens.utils.preview_render._PYVIPS_AVAILABLE", False)
+    monkeypatch.setattr("donkeylens.utils.preview_render.Image.open", lambda _buf: FakeImage())
 
     # Act / Assert
     with pytest.raises(RuntimeError, match="preview source too large"):
@@ -172,11 +172,11 @@ def test_render_preview_uses_vips_for_oversized_source_images(
         vips_calls.append(path)
         return expected
 
-    import exif_turbo.utils.preview_render as _mod
+    import donkeylens.utils.preview_render as _mod
 
     monkeypatch.setattr(_mod, "_PYVIPS_AVAILABLE", True)
     monkeypatch.setattr(_mod, "_load_vips", _fake_load_vips)
-    monkeypatch.setattr("exif_turbo.utils.preview_render.Image.open", lambda _buf: _FakeImg())
+    monkeypatch.setattr("donkeylens.utils.preview_render.Image.open", lambda _buf: _FakeImg())
 
     # Act
     result = render_preview(str(src), 128)
@@ -190,7 +190,7 @@ def test_load_vips_disallowed_extension_rejects_before_native_decode(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     # Arrange
-    import exif_turbo.utils.preview_render as preview_render
+    import donkeylens.utils.preview_render as preview_render
 
     src = tmp_path / "crafted.bmp"
     native_calls: list[str] = []
@@ -215,7 +215,7 @@ def test_load_vips_user_added_extension_reaches_native_decode(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     # Arrange
-    import exif_turbo.utils.preview_render as preview_render
+    import donkeylens.utils.preview_render as preview_render
 
     src = tmp_path / "scan.BMP"
     configure_vips_allowed_extensions(["bmp"])
@@ -258,7 +258,7 @@ def test_ensure_pyvips_enables_untrusted_block_before_initialization(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     # Arrange
-    import exif_turbo.utils.preview_render as preview_render
+    import donkeylens.utils.preview_render as preview_render
 
     class FakePylibvips:
         @staticmethod
@@ -297,7 +297,7 @@ def test_render_preview_mid_size_allowed_extension_uses_vips(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     # Arrange
-    import exif_turbo.utils.preview_render as preview_render
+    import donkeylens.utils.preview_render as preview_render
 
     src = tmp_path / "pano.tif"
     src.write_bytes(b"not-a-real-image")
@@ -325,7 +325,7 @@ def test_render_preview_mid_size_disallowed_extension_uses_pillow(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     # Arrange
-    import exif_turbo.utils.preview_render as preview_render
+    import donkeylens.utils.preview_render as preview_render
 
     src = tmp_path / "scan.bmp"
     Image.new("RGB", (40, 20), "blue").save(src, "BMP")
@@ -349,7 +349,7 @@ def test_render_preview_mid_size_vips_failure_falls_back_to_pillow(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     # Arrange
-    import exif_turbo.utils.preview_render as preview_render
+    import donkeylens.utils.preview_render as preview_render
 
     src = tmp_path / "photo.png"
     Image.new("RGB", (40, 20), "green").save(src, "PNG")

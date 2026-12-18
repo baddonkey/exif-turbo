@@ -7,17 +7,17 @@ from PySide6.QtQml import QQmlApplicationEngine
 from PySide6.QtQuick import QQuickItem, QQuickWindow
 from pytestqt.qtbot import QtBot
 
-from exif_turbo.ui.models.checked_filter_proxy_model import CheckedFilterProxyModel
-from exif_turbo.ui.models.exif_list_model import ExifListModel
-from exif_turbo.ui.models.folder_list_model import FolderListModel
-from exif_turbo.ui.models.search_list_model import SearchListModel
-from exif_turbo.ui.models.settings_model import SettingsModel
-from exif_turbo.ui.providers.preview_image_provider import PreviewImageProvider
-from exif_turbo.ui.providers.raw_image_provider import RawImageProvider
-from exif_turbo.ui.view_models.app_controller import AppController
+from donkeylens.ui.models.checked_filter_proxy_model import CheckedFilterProxyModel
+from donkeylens.ui.models.exif_list_model import ExifListModel
+from donkeylens.ui.models.folder_list_model import FolderListModel
+from donkeylens.ui.models.search_list_model import SearchListModel
+from donkeylens.ui.models.settings_model import SettingsModel
+from donkeylens.ui.providers.preview_image_provider import PreviewImageProvider
+from donkeylens.ui.providers.raw_image_provider import RawImageProvider
+from donkeylens.ui.view_models.app_controller import AppController
 
 
-_QML_DIR = Path(__file__).resolve().parents[2] / "src" / "exif_turbo" / "ui" / "qml"
+_QML_DIR = Path(__file__).resolve().parents[2] / "src" / "donkeylens" / "ui" / "qml"
 
 
 def test_tagging_qml_contract_keeps_custom_tagging_and_removes_vocabulary_suggestions() -> None:

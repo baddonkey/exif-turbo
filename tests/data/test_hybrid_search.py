@@ -6,13 +6,13 @@ from unittest.mock import Mock
 import numpy as np
 import pytest
 
-from exif_turbo.data.ai_vector_backend import AiVectorBackend
-from exif_turbo.data.hybrid_search import (
+from donkeylens.data.ai_vector_backend import AiVectorBackend
+from donkeylens.data.hybrid_search import (
     HybridSearchCanceled,
     HybridSearchStaleError,
     build_hybrid_results,
 )
-from exif_turbo.data.image_index_repository import ImageIndexRepository
+from donkeylens.data.image_index_repository import ImageIndexRepository
 
 
 def _insert(

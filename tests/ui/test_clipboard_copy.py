@@ -27,11 +27,11 @@ from PySide6.QtCore import QUrl
 from PySide6.QtGui import QGuiApplication
 from pytestqt.qtbot import QtBot
 
-from exif_turbo.ui.view_models import app_controller as app_controller_module
-from exif_turbo.ui.models.exif_list_model import ExifListModel
-from exif_turbo.ui.models.folder_list_model import FolderListModel
-from exif_turbo.ui.models.search_list_model import SearchListModel
-from exif_turbo.ui.view_models.app_controller import AppController
+from donkeylens.ui.view_models import app_controller as app_controller_module
+from donkeylens.ui.models.exif_list_model import ExifListModel
+from donkeylens.ui.models.folder_list_model import FolderListModel
+from donkeylens.ui.models.search_list_model import SearchListModel
+from donkeylens.ui.view_models.app_controller import AppController
 
 
 # ── Helpers ───────────────────────────────────────────────────────────────────

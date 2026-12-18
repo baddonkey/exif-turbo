@@ -13,13 +13,13 @@ import pytest
 from PIL import Image
 from pytestqt.qtbot import QtBot
 
-from exif_turbo.data.image_index_repository import ImageIndexRepository
-from exif_turbo.data.indexed_folder_repository import IndexedFolderRepository
-from exif_turbo.models.image_sidecar import ImageSidecar, SidecarSource
-from exif_turbo.models.image_tag import ImageTag, TagProvenance
-from exif_turbo.tagging.sidecar_repository import FilesystemSidecarRepository
-from exif_turbo.ui.workers.maintenance_worker import MaintenanceWorker
-from exif_turbo.utils.preview_cache import preview_cache_name_from_stamp, preview_dir
+from donkeylens.data.image_index_repository import ImageIndexRepository
+from donkeylens.data.indexed_folder_repository import IndexedFolderRepository
+from donkeylens.models.image_sidecar import ImageSidecar, SidecarSource
+from donkeylens.models.image_tag import ImageTag, TagProvenance
+from donkeylens.tagging.sidecar_repository import FilesystemSidecarRepository
+from donkeylens.ui.workers.maintenance_worker import MaintenanceWorker
+from donkeylens.utils.preview_cache import preview_cache_name_from_stamp, preview_dir
 
 
 def _make_image(path: Path, color: tuple[int, int, int]) -> tuple[float, int]:

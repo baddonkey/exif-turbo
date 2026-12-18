@@ -29,7 +29,7 @@ if Path(sys.prefix).resolve() != _venv.resolve():
         returncode=1,
     )
 
-from exif_turbo.data.image_index_repository import ImageIndexRepository
+from donkeylens.data.image_index_repository import ImageIndexRepository
 
 
 def seed_content_hashes(images: ImageIndexRepository, paths: Iterable[str | Path]) -> None:
@@ -46,7 +46,7 @@ def seed_content_hashes(images: ImageIndexRepository, paths: Iterable[str | Path
 
 @pytest.fixture(autouse=True)
 def _block_ci_network(monkeypatch: pytest.MonkeyPatch) -> None:
-    if os.environ.get("EXIF_TURBO_TEST_OFFLINE") != "1":
+    if os.environ.get("DONKEYLENS_TEST_OFFLINE") != "1":
         return
 
     def reject_connection(*args: object, **kwargs: object) -> None:

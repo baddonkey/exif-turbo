@@ -18,23 +18,23 @@ from PySide6.QtQuick import QQuickItem, QQuickWindow
 from PySide6.QtWidgets import QApplication
 from pytestqt.qtbot import QtBot
 
-from exif_turbo.data.image_index_repository import ImageIndexRepository
-from exif_turbo.data.indexed_folder_repository import IndexedFolderRepository
-from exif_turbo.ui.models.settings_model import SettingsModel
-from exif_turbo.ui.view_models.duplicate_controller import DuplicateController
-from exif_turbo.ui.view_models.recycle_bin_controller import RecycleBinController
+from donkeylens.data.image_index_repository import ImageIndexRepository
+from donkeylens.data.indexed_folder_repository import IndexedFolderRepository
+from donkeylens.ui.models.settings_model import SettingsModel
+from donkeylens.ui.view_models.duplicate_controller import DuplicateController
+from donkeylens.ui.view_models.recycle_bin_controller import RecycleBinController
 from tests.ui.test_duplicates_page import _Folders, _find_visual_item
 from tests.ui.test_recycle_bin_page import _PreviewProvider
 from tests.conftest import seed_content_hashes
 
 _ROOT = Path(__file__).resolve().parents[2]
-_SOURCE = _ROOT / "src" / "exif_turbo"
+_SOURCE = _ROOT / "src" / "donkeylens"
 
 
 class _CatalogTranslator(QTranslator):
     def __init__(self, language: str) -> None:
         super().__init__()
-        path = _SOURCE / "i18n" / "locales" / language / "LC_MESSAGES" / "exif_turbo.po"
+        path = _SOURCE / "i18n" / "locales" / language / "LC_MESSAGES" / "donkeylens.po"
         with path.open(encoding="utf-8") as source:
             catalog = read_po(source)
         output = BytesIO()
@@ -60,7 +60,7 @@ def catalog_translator(qapp: QApplication, language: str) -> Iterator[_CatalogTr
 @pytest.mark.parametrize("language", ["de", "fr", "it", "rm"])
 def test_feature_page_catalogs_translate_strings_and_preserve_placeholders(language: str) -> None:
     # Arrange
-    path = _SOURCE / "i18n" / "locales" / language / "LC_MESSAGES" / "exif_turbo.po"
+    path = _SOURCE / "i18n" / "locales" / language / "LC_MESSAGES" / "donkeylens.po"
     with path.open(encoding="utf-8") as source:
         catalog = read_po(source)
     pattern = re.compile(r'qsTr\("((?:[^"\\]|\\.)*)"\)')
@@ -80,7 +80,7 @@ def test_feature_page_catalogs_translate_strings_and_preserve_placeholders(langu
 @pytest.mark.parametrize("language", ["de", "fr", "it", "rm"])
 def test_feature_error_catalogs_translate_templates(language: str) -> None:
     # Arrange
-    path = _SOURCE / "i18n" / "locales" / language / "LC_MESSAGES" / "exif_turbo.po"
+    path = _SOURCE / "i18n" / "locales" / language / "LC_MESSAGES" / "donkeylens.po"
     with path.open(encoding="utf-8") as source:
         catalog = read_po(source)
     files = [

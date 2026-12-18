@@ -14,11 +14,11 @@ project does not maintain long-term-support branches.
 ## Reporting a Vulnerability
 
 Please report suspected vulnerabilities through [GitHub's private vulnerability
-reporting form](https://github.com/baddonkey/exif-turbo/security/advisories/new).
+reporting form](https://github.com/baddonkey/donkeylens/security/advisories/new).
 Private reporting is enabled for this repository. Do not report security issues
 in public GitHub Issues, pull requests, or other public channels.
 
-Include the affected exif-turbo version, operating system, affected component,
+Include the affected donkeylens version, operating system, affected component,
 impact, reproduction steps, and any proof-of-concept needed to verify the issue.
 Redact personal paths and identifiers. Do not attach image libraries, database
 files, passwords, encryption keys, or other sensitive user data.

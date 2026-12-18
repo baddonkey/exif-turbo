@@ -15,10 +15,10 @@ from typing import Generator
 
 import pytest
 
-from exif_turbo.ui.models.exif_list_model import ExifListModel
-from exif_turbo.ui.models.folder_list_model import FolderListModel
-from exif_turbo.ui.models.search_list_model import SearchListModel
-from exif_turbo.ui.view_models.app_controller import AppController
+from donkeylens.ui.models.exif_list_model import ExifListModel
+from donkeylens.ui.models.folder_list_model import FolderListModel
+from donkeylens.ui.models.search_list_model import SearchListModel
+from donkeylens.ui.view_models.app_controller import AppController
 
 
 # ── Fixtures ──────────────────────────────────────────────────────────────────

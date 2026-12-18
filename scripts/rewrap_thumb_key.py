@@ -12,11 +12,11 @@ import getpass
 import sys
 from pathlib import Path
 
-from exif_turbo.utils.thumb_crypto import ThumbCrypto, WrongPasswordError
+from donkeylens.utils.thumb_crypto import ThumbCrypto, WrongPasswordError
 
 
 def main() -> None:
-    cache_dir = Path.home() / ".exif-turbo" / "data" / "index" / "thumbs"
+    cache_dir = Path.home() / ".donkeylens" / "data" / "index" / "thumbs"
     key_file = cache_dir / ".thumb_key"
     if not key_file.exists():
         raise SystemExit(f"No .thumb_key found at {key_file}")

@@ -26,15 +26,15 @@ import pytest
 from PIL import Image
 from pytestqt.qtbot import QtBot
 
-from exif_turbo.data.image_index_repository import ImageIndexRepository
-from exif_turbo.data.indexed_folder_repository import IndexedFolderRepository
-from exif_turbo.tagging.custom_tag_migration import CustomTagMigrationService
-from exif_turbo.ui.models.exif_list_model import ExifListModel
-from exif_turbo.ui.models.folder_list_model import FolderListModel
-from exif_turbo.ui.models.search_list_model import SearchListModel
-from exif_turbo.ui.models.settings_model import SettingsModel
-from exif_turbo.ui.view_models.app_controller import AppController
-from exif_turbo.utils.thumb_cache import thumb_cache_name_from_stamp
+from donkeylens.data.image_index_repository import ImageIndexRepository
+from donkeylens.data.indexed_folder_repository import IndexedFolderRepository
+from donkeylens.tagging.custom_tag_migration import CustomTagMigrationService
+from donkeylens.ui.models.exif_list_model import ExifListModel
+from donkeylens.ui.models.folder_list_model import FolderListModel
+from donkeylens.ui.models.search_list_model import SearchListModel
+from donkeylens.ui.models.settings_model import SettingsModel
+from donkeylens.ui.view_models.app_controller import AppController
+from donkeylens.utils.thumb_cache import thumb_cache_name_from_stamp
 
 # ── Module-scoped indexed DB ───────────────────────────────────────────────────
 

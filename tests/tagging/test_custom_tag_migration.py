@@ -3,12 +3,12 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from exif_turbo.config import database_data_dir
-from exif_turbo.data.image_index_repository import ImageIndexRepository
-from exif_turbo.models.image_sidecar import ImageSidecar, SidecarSource
-from exif_turbo.models.image_tag import ImageTag, TagProvenance
-from exif_turbo.tagging.custom_tag_migration import CustomTagMigrationService
-from exif_turbo.tagging.sidecar_repository import FilesystemSidecarRepository
+from donkeylens.config import database_data_dir
+from donkeylens.data.image_index_repository import ImageIndexRepository
+from donkeylens.models.image_sidecar import ImageSidecar, SidecarSource
+from donkeylens.models.image_tag import ImageTag, TagProvenance
+from donkeylens.tagging.custom_tag_migration import CustomTagMigrationService
+from donkeylens.tagging.sidecar_repository import FilesystemSidecarRepository
 
 
 def test_custom_tag_migration_removes_vocabulary_tags_and_preserves_custom_data(

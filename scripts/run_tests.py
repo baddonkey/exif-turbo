@@ -1,4 +1,4 @@
-"""Process-isolated test runner for exif-turbo.
+"""Process-isolated test runner for donkeylens.
 
 The UI test suite initializes QtWebEngine and spawns background ``QThread``
 workers (``IndexWorker`` / ``ThumbWorker``) that touch SQLCipher/OpenSSL

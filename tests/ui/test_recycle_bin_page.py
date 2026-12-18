@@ -13,12 +13,12 @@ from PySide6.QtQuick import QQuickImageProvider, QQuickItem, QQuickWindow
 from PySide6.QtTest import QTest
 from pytestqt.qtbot import QtBot
 
-from exif_turbo.data.image_index_repository import ImageIndexRepository
-from exif_turbo.data.indexed_folder_repository import IndexedFolderRepository
-from exif_turbo.data.recycle_bin_repository import RecycleBinRepository, RemovalSource
-from exif_turbo.ui.models.settings_model import SettingsModel
-from exif_turbo.ui.view_models.duplicate_controller import DuplicateController
-from exif_turbo.ui.view_models.recycle_bin_controller import RecycleBinController
+from donkeylens.data.image_index_repository import ImageIndexRepository
+from donkeylens.data.indexed_folder_repository import IndexedFolderRepository
+from donkeylens.data.recycle_bin_repository import RecycleBinRepository, RemovalSource
+from donkeylens.ui.models.settings_model import SettingsModel
+from donkeylens.ui.view_models.duplicate_controller import DuplicateController
+from donkeylens.ui.view_models.recycle_bin_controller import RecycleBinController
 from tests.conftest import seed_content_hashes
 
 
@@ -71,7 +71,7 @@ def test_bin_page_hidden_refresh_keeps_large_bin_paged(tmp_path: Path, qtbot: Qt
     engine.addImageProvider("recyclebin", _PreviewProvider())
     component = QQmlComponent(engine, QUrl.fromLocalFile(str(
         Path(__file__).resolve().parents[2]
-        / "src" / "exif_turbo" / "ui" / "qml" / "RecycleBinPage.qml"
+        / "src" / "donkeylens" / "ui" / "qml" / "RecycleBinPage.qml"
     )))
     page = component.createWithInitialProperties({"binController": controller, "visible": False})
     assert isinstance(page, QQuickItem), [error.toString() for error in component.errors()]
@@ -132,7 +132,7 @@ def test_bin_page_filters_by_filename_and_source(tmp_path: Path, qtbot: QtBot) -
         engine,
         QUrl.fromLocalFile(str(
             Path(__file__).resolve().parents[2]
-            / "src" / "exif_turbo" / "ui" / "qml" / "RecycleBinPage.qml"
+            / "src" / "donkeylens" / "ui" / "qml" / "RecycleBinPage.qml"
         )),
     )
     assert component.isReady(), [error.toString() for error in component.errors()]
@@ -205,7 +205,7 @@ def test_bin_page_duplicate_moved_while_hidden_appears_when_opened(
     component = QQmlComponent(
         engine, QUrl.fromLocalFile(str(
             Path(__file__).resolve().parents[2]
-            / "src" / "exif_turbo" / "ui" / "qml" / "RecycleBinPage.qml"
+            / "src" / "donkeylens" / "ui" / "qml" / "RecycleBinPage.qml"
         )),
     )
     page = component.createWithInitialProperties({"binController": controller})
@@ -300,7 +300,7 @@ def test_bin_page_empty_confirmation_covers_filtered_out_entries(
         engine,
         QUrl.fromLocalFile(str(
             Path(__file__).resolve().parents[2]
-            / "src" / "exif_turbo" / "ui" / "qml" / "RecycleBinPage.qml"
+            / "src" / "donkeylens" / "ui" / "qml" / "RecycleBinPage.qml"
         )),
     )
     page = component.createWithInitialProperties({"binController": controller})
@@ -356,7 +356,7 @@ def test_bin_page_delete_selected_requires_typed_count_and_keeps_unselected(
         engine,
         QUrl.fromLocalFile(str(
             Path(__file__).resolve().parents[2]
-            / "src" / "exif_turbo" / "ui" / "qml" / "RecycleBinPage.qml"
+            / "src" / "donkeylens" / "ui" / "qml" / "RecycleBinPage.qml"
         )),
     )
     page = component.createWithInitialProperties({"binController": controller})
@@ -417,7 +417,7 @@ def test_bin_page_shown_selects_first_row_with_in_row_actions_and_clear_selectio
         engine,
         QUrl.fromLocalFile(str(
             Path(__file__).resolve().parents[2]
-            / "src" / "exif_turbo" / "ui" / "qml" / "RecycleBinPage.qml"
+            / "src" / "donkeylens" / "ui" / "qml" / "RecycleBinPage.qml"
         )),
     )
     page = component.createWithInitialProperties({"binController": controller})
@@ -477,7 +477,7 @@ def test_bin_page_interrupted_entry_shows_only_retry_pill(tmp_path: Path, qtbot:
         engine,
         QUrl.fromLocalFile(str(
             Path(__file__).resolve().parents[2]
-            / "src" / "exif_turbo" / "ui" / "qml" / "RecycleBinPage.qml"
+            / "src" / "donkeylens" / "ui" / "qml" / "RecycleBinPage.qml"
         )),
     )
     page = component.createWithInitialProperties({"binController": controller})

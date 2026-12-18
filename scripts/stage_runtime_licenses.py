@@ -396,7 +396,7 @@ library with a modified, interface-compatible build by replacing the matching
 file in the application's internal library directory. Keep the original
 filename because the Python extension loads that name. Back up the application
 first. On macOS, replacing a dylib invalidates the app signature; ad-hoc re-sign
-the modified app with: codesign --force --deep --sign - exif-turbo.app
+the modified app with: codesign --force --deep --sign - donkeylens.app
 
 NATIVE-FILES.sha256 identifies the native libvips files as supplied by the
 pyvips-binary wheel. Packaging tools may rewrite ELF or Mach-O loader metadata,

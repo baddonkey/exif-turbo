@@ -49,7 +49,7 @@ def run(cmd: list[str], *, capture: bool = False) -> str:
 
 
 def read_version() -> str:
-    init_file = REPO_ROOT / "src" / "exif_turbo" / "__init__.py"
+    init_file = REPO_ROOT / "src" / "donkeylens" / "__init__.py"
     text = init_file.read_text(encoding="utf-8")
     match = re.search(r"__version__\s*=\s*['\"]([^'\"]+)['\"]", text)
     if not match:
@@ -66,7 +66,7 @@ def version_from_tag(tag: str) -> str:
 
 
 def ensure_release_exists(tag: str) -> None:
-    run(["gh", "release", "view", tag, "--repo", "baddonkey/exif-turbo"])
+    run(["gh", "release", "view", tag, "--repo", "baddonkey/donkeylens"])
 
 
 def build_dmg(arch: str, sign_identity: str | None) -> None:
@@ -80,7 +80,7 @@ def delete_existing_dmg_asset(tag: str, dmg_name: str) -> None:
     out = run(
         [
             "gh", "release", "view", tag,
-            "--repo", "baddonkey/exif-turbo",
+            "--repo", "baddonkey/donkeylens",
             "--json", "assets",
         ],
         capture=True,
@@ -91,7 +91,7 @@ def delete_existing_dmg_asset(tag: str, dmg_name: str) -> None:
             run(
                 [
                     "gh", "release", "delete-asset", tag, dmg_name,
-                    "--repo", "baddonkey/exif-turbo",
+                    "--repo", "baddonkey/donkeylens",
                     "--yes",
                 ]
             )
@@ -104,7 +104,7 @@ def upload_dmg(tag: str, dmg: Path) -> None:
     run(
         [
             "gh", "release", "upload", tag, str(dmg),
-            "--repo", "baddonkey/exif-turbo",
+            "--repo", "baddonkey/donkeylens",
             "--clobber",
         ]
     )
@@ -114,7 +114,7 @@ def print_summary(tag: str) -> None:
     out = run(
         [
             "gh", "release", "view", tag,
-            "--repo", "baddonkey/exif-turbo",
+            "--repo", "baddonkey/donkeylens",
             "--json", "assets,url",
         ],
         capture=True,
@@ -126,7 +126,7 @@ def print_summary(tag: str) -> None:
         if name.endswith(".dmg"):
             size = int(asset.get("size", 0))
             print(f"  {name} ({size:,} bytes)")
-    url = data.get("url", f"https://github.com/baddonkey/exif-turbo/releases/tag/{tag}")
+    url = data.get("url", f"https://github.com/baddonkey/donkeylens/releases/tag/{tag}")
     print(f"\nRelease URL: {url}")
 
 
@@ -142,7 +142,7 @@ def main() -> int:
     )
     parser.add_argument(
         "--tag",
-        help="Release tag (e.g. v1.14.7). Defaults to the version in src/exif_turbo/__init__.py.",
+        help="Release tag (e.g. v1.14.7). Defaults to the version in src/donkeylens/__init__.py.",
     )
     parser.add_argument(
         "--skip-build",
@@ -162,7 +162,7 @@ def main() -> int:
         tag = normalize_tag(args.tag or current_version)
         version = version_from_tag(tag)
         suffix = ARCH_SUFFIX[args.arch]
-        dmg_name = f"exif-turbo-{version}-macos-{suffix}.dmg"
+        dmg_name = f"donkeylens-{version}-macos-{suffix}.dmg"
         dmg = REPO_ROOT / "dist" / dmg_name
 
         print(f"Target release : {tag}")

@@ -91,7 +91,7 @@ def test_create_package_staging_generated_licenses_installs_standard_doc_tree(
     (dependency_dir / "LICENSE").write_text("dependency terms", encoding="utf-8")
     bundle_dir = tmp_path / "bundle"
     bundle_dir.mkdir()
-    (bundle_dir / "exif-turbo").write_text("binary", encoding="utf-8")
+    (bundle_dir / "donkeylens").write_text("binary", encoding="utf-8")
     monkeypatch.setattr(build_linux, "REPO_ROOT", project_root)
     staging = tmp_path / "staging"
 
@@ -99,7 +99,7 @@ def test_create_package_staging_generated_licenses_installs_standard_doc_tree(
     build_linux.create_package_staging(bundle_dir, "1.0", staging)
 
     # Assert
-    doc_dir = staging / "usr" / "share" / "doc" / "exif-turbo"
+    doc_dir = staging / "usr" / "share" / "doc" / "donkeylens"
     assert (doc_dir / "python" / "demo-1.0" / "LICENSE").read_text(
         encoding="utf-8"
     ) == "dependency terms"
@@ -123,7 +123,7 @@ def test_create_package_staging_normalizes_bundled_file_permissions(
     bundle_dir = tmp_path / "bundle"
     metadata_dir = bundle_dir / "demo-1.0.dist-info"
     metadata_dir.mkdir(parents=True)
-    executable = bundle_dir / "exif-turbo"
+    executable = bundle_dir / "donkeylens"
     executable.write_bytes(b"\x7fELFbinary")
     metadata = metadata_dir / "METADATA"
     metadata.write_text("Name: demo\n")
@@ -146,7 +146,7 @@ def test_create_package_staging_normalizes_bundled_file_permissions(
     build_linux.create_package_staging(bundle_dir, "1.0", staging)
 
     # Assert
-    installed = staging / "usr" / "lib" / "exif-turbo"
+    installed = staging / "usr" / "lib" / "donkeylens"
     installed_modes = {
         path.relative_to(installed): mode & 0o111
         for path, mode in chmod_calls
@@ -155,8 +155,8 @@ def test_create_package_staging_normalizes_bundled_file_permissions(
     assert installed_modes == {
         Path("demo-1.0.dist-info/METADATA"): 0,
         Path("demo.py"): 0,
-        Path("exif-turbo"): 0o111,
+        Path("donkeylens"): 0o111,
         Path("ambiguous.py"): 0,
     }
-    doc_dir = staging / "usr" / "share" / "doc" / "exif-turbo"
+    doc_dir = staging / "usr" / "share" / "doc" / "donkeylens"
     assert all(path.stat().st_mode & 0o111 == 0 for path in doc_dir.rglob("*") if path.is_file())

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from exif_turbo.search_query import (
+from donkeylens.search_query import (
     SearchQueryParseError,
     parse_hybrid_search_query,
     parse_search_query,

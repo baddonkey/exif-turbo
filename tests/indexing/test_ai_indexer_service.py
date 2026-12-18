@@ -15,15 +15,15 @@ from unittest.mock import MagicMock, patch
 import numpy as np
 import pytest
 
-from exif_turbo.data.ai_vector_backend import AiVectorBackend
-from exif_turbo.indexing.ai_indexer_service import AiIndexerService
-from exif_turbo.models.ai_model_profile import (
+from donkeylens.data.ai_vector_backend import AiVectorBackend
+from donkeylens.indexing.ai_indexer_service import AiIndexerService
+from donkeylens.models.ai_model_profile import (
     AiModelProfile,
     DEFAULT_AI_MODEL_PROFILE,
     LEGACY_OPENAI_CLIP_PROFILE,
 )
-from exif_turbo.utils.preview_cache import preview_cache_name_from_stamp, preview_cache_path, preview_dir
-from exif_turbo.utils.thumb_crypto import ThumbCrypto
+from donkeylens.utils.preview_cache import preview_cache_name_from_stamp, preview_cache_path, preview_dir
+from donkeylens.utils.thumb_crypto import ThumbCrypto
 
 
 # ── helpers / fixtures ────────────────────────────────────────────────────────
@@ -109,7 +109,7 @@ def _patch_clip(monkeypatch: pytest.MonkeyPatch) -> MagicMock:
     )
 
     monkeypatch.setattr(
-        "exif_turbo.indexing.ai_indexer_service.open_clip",
+        "donkeylens.indexing.ai_indexer_service.open_clip",
         fake_open_clip,
         raising=False,
     )
@@ -140,11 +140,11 @@ def test_ai_indexer_service_build_index_vectorises_images(
     fake_model.encode_image.side_effect = _fake_image_vectors
     fake_preprocess = MagicMock(return_value=torch.zeros(3, 224, 224))
     monkeypatch.setattr(
-        "exif_turbo.indexing.ai_indexer_service._cached_model",
+        "donkeylens.indexing.ai_indexer_service._cached_model",
         fake_model,
     )
     monkeypatch.setattr(
-        "exif_turbo.indexing.ai_indexer_service._cached_preprocess",
+        "donkeylens.indexing.ai_indexer_service._cached_preprocess",
         fake_preprocess,
     )
 
@@ -236,11 +236,11 @@ def test_ai_indexer_service_build_index_prefers_cached_preview_when_available(
     fake_model.encode_image.side_effect = _fake_image_vectors
 
     monkeypatch.setattr(
-        "exif_turbo.indexing.ai_indexer_service._cached_model",
+        "donkeylens.indexing.ai_indexer_service._cached_model",
         fake_model,
     )
     monkeypatch.setattr(
-        "exif_turbo.indexing.ai_indexer_service._cached_preprocess",
+        "donkeylens.indexing.ai_indexer_service._cached_preprocess",
         _fake_preprocess,
     )
 
@@ -287,11 +287,11 @@ def test_ai_indexer_service_build_index_uses_db_stamp_to_load_cached_preview(
     fake_model.encode_image.side_effect = _fake_image_vectors
 
     monkeypatch.setattr(
-        "exif_turbo.indexing.ai_indexer_service._cached_model",
+        "donkeylens.indexing.ai_indexer_service._cached_model",
         fake_model,
     )
     monkeypatch.setattr(
-        "exif_turbo.indexing.ai_indexer_service._cached_preprocess",
+        "donkeylens.indexing.ai_indexer_service._cached_preprocess",
         _fake_preprocess,
     )
 
@@ -331,11 +331,11 @@ def test_ai_indexer_service_build_index_falls_back_to_original_when_preview_is_i
     fake_model.encode_image.side_effect = _fake_image_vectors
 
     monkeypatch.setattr(
-        "exif_turbo.indexing.ai_indexer_service._cached_model",
+        "donkeylens.indexing.ai_indexer_service._cached_model",
         fake_model,
     )
     monkeypatch.setattr(
-        "exif_turbo.indexing.ai_indexer_service._cached_preprocess",
+        "donkeylens.indexing.ai_indexer_service._cached_preprocess",
         _fake_preprocess,
     )
 
@@ -376,9 +376,9 @@ def test_ai_indexer_service_build_index_renders_raw_and_video_without_preview(
 
     fake_model = MagicMock()
     fake_model.encode_image.side_effect = _fake_image_vectors
-    monkeypatch.setattr("exif_turbo.utils.preview_render.render_preview", _fake_render)
-    monkeypatch.setattr("exif_turbo.indexing.ai_indexer_service._cached_model", fake_model)
-    monkeypatch.setattr("exif_turbo.indexing.ai_indexer_service._cached_preprocess", _fake_preprocess)
+    monkeypatch.setattr("donkeylens.utils.preview_render.render_preview", _fake_render)
+    monkeypatch.setattr("donkeylens.indexing.ai_indexer_service._cached_model", fake_model)
+    monkeypatch.setattr("donkeylens.indexing.ai_indexer_service._cached_preprocess", _fake_preprocess)
     service = AiIndexerService(_make_repo(tmp_path), preview_cache_dir=tmp_path / "thumbs")
 
     # Act
@@ -483,11 +483,11 @@ def test_ai_indexer_service_encode_text_downloads_bpe_vocab_into_repo_storage(
     monkeypatch.setitem(sys.modules, "open_clip", fake_open_clip)
     monkeypatch.setitem(sys.modules, "torch", fake_torch)
     monkeypatch.setattr(
-        "exif_turbo.indexing.ai_indexer_service._cached_model",
+        "donkeylens.indexing.ai_indexer_service._cached_model",
         fake_model,
     )
     monkeypatch.setattr(
-        "exif_turbo.indexing.ai_indexer_service._cached_preprocess",
+        "donkeylens.indexing.ai_indexer_service._cached_preprocess",
         MagicMock(),
     )
 
@@ -502,7 +502,7 @@ def test_ai_indexer_service_encode_text_downloads_bpe_vocab_into_repo_storage(
             return b"fake-bpe-data"
 
     monkeypatch.setattr(
-        "exif_turbo.indexing.ai_indexer_service.urllib.request.urlopen",
+        "donkeylens.indexing.ai_indexer_service.urllib.request.urlopen",
         lambda request, timeout=60: _FakeResponse(),
     )
 
@@ -557,11 +557,11 @@ def test_ai_indexer_service_encode_text_moves_gpu_model_back_to_cpu(
     service._tokenizer = MagicMock(side_effect=lambda texts: texts)
     monkeypatch.setitem(sys.modules, "torch", SimpleNamespace(no_grad=nullcontext))
     monkeypatch.setattr(
-        "exif_turbo.utils.ai_device.is_gpu_enabled",
+        "donkeylens.utils.ai_device.is_gpu_enabled",
         lambda: True,
     )
     monkeypatch.setattr(
-        "exif_turbo.utils.ai_device.resolve_device",
+        "donkeylens.utils.ai_device.resolve_device",
         lambda: SimpleNamespace(type="cuda"),
     )
 
@@ -597,19 +597,19 @@ def test_ai_indexer_service_encode_text_reuses_tokenizer_across_services(
     monkeypatch.setitem(sys.modules, "open_clip", fake_open_clip)
     monkeypatch.setitem(sys.modules, "torch", SimpleNamespace(no_grad=nullcontext))
     monkeypatch.setattr(
-        "exif_turbo.indexing.ai_indexer_service._cached_model",
+        "donkeylens.indexing.ai_indexer_service._cached_model",
         fake_model,
     )
     monkeypatch.setattr(
-        "exif_turbo.indexing.ai_indexer_service._cached_preprocess",
+        "donkeylens.indexing.ai_indexer_service._cached_preprocess",
         MagicMock(),
     )
     monkeypatch.setattr(
-        "exif_turbo.indexing.ai_indexer_service._cached_tokenizer",
+        "donkeylens.indexing.ai_indexer_service._cached_tokenizer",
         None,
     )
     monkeypatch.setattr(
-        "exif_turbo.indexing.ai_indexer_service._cached_tokenizer_profile_identifier",
+        "donkeylens.indexing.ai_indexer_service._cached_tokenizer_profile_identifier",
         None,
     )
 
@@ -652,9 +652,9 @@ def test_ai_indexer_service_offline_tokenizer_without_vocab_falls_back_online(
 
     fake_open_clip = SimpleNamespace(get_tokenizer=MagicMock(side_effect=_get_tokenizer))
     monkeypatch.setitem(sys.modules, "open_clip", fake_open_clip)
-    monkeypatch.setattr("exif_turbo.indexing.ai_indexer_service._cached_tokenizer", None)
+    monkeypatch.setattr("donkeylens.indexing.ai_indexer_service._cached_tokenizer", None)
     monkeypatch.setattr(
-        "exif_turbo.indexing.ai_indexer_service._cached_tokenizer_profile_identifier",
+        "donkeylens.indexing.ai_indexer_service._cached_tokenizer_profile_identifier",
         None,
     )
 
@@ -693,9 +693,9 @@ def test_ai_indexer_service_missing_fast_tokenizer_vocab_retries_online(
         return SimpleNamespace(tokenizer=complete_tokenizer)
 
     monkeypatch.setitem(sys.modules, "open_clip", SimpleNamespace(get_tokenizer=get_tokenizer))
-    monkeypatch.setattr("exif_turbo.indexing.ai_indexer_service._cached_tokenizer", None)
+    monkeypatch.setattr("donkeylens.indexing.ai_indexer_service._cached_tokenizer", None)
     monkeypatch.setattr(
-        "exif_turbo.indexing.ai_indexer_service._cached_tokenizer_profile_identifier", None,
+        "donkeylens.indexing.ai_indexer_service._cached_tokenizer_profile_identifier", None,
     )
     service = AiIndexerService(_make_repo(tmp_path))
 
@@ -716,7 +716,7 @@ def test_ai_indexer_service_unrelated_tokenizer_attribute_error_is_not_retried(
     error = AttributeError("Unexpected tokenizer attribute", name="missing_method", obj=None)
     factory = MagicMock(side_effect=error)
     monkeypatch.setitem(sys.modules, "open_clip", SimpleNamespace(get_tokenizer=factory))
-    monkeypatch.setattr("exif_turbo.indexing.ai_indexer_service._cached_tokenizer", None)
+    monkeypatch.setattr("donkeylens.indexing.ai_indexer_service._cached_tokenizer", None)
     service = AiIndexerService(_make_repo(tmp_path))
 
     # Act / Assert
@@ -732,7 +732,7 @@ def test_ai_indexer_service_model_cache_miss_restores_online_retry(
     # Arrange
     import huggingface_hub.constants as hf_constants
     import transformers.utils.hub as transformers_hub
-    from exif_turbo.indexing.ai_indexer_service import _reset_huggingface_sessions
+    from donkeylens.indexing.ai_indexer_service import _reset_huggingface_sessions
 
     monkeypatch.delenv("HF_HUB_OFFLINE", raising=False)
     monkeypatch.delenv("TRANSFORMERS_OFFLINE", raising=False)
@@ -755,9 +755,9 @@ def test_ai_indexer_service_model_cache_miss_restores_online_retry(
         sys.modules, "open_clip",
         SimpleNamespace(create_model_and_transforms=create_model),
     )
-    monkeypatch.setattr("exif_turbo.indexing.ai_indexer_service._cached_model", None)
-    monkeypatch.setattr("exif_turbo.indexing.ai_indexer_service._cached_preprocess", None)
-    monkeypatch.setattr("exif_turbo.indexing.ai_indexer_service._cached_profile_identifier", None)
+    monkeypatch.setattr("donkeylens.indexing.ai_indexer_service._cached_model", None)
+    monkeypatch.setattr("donkeylens.indexing.ai_indexer_service._cached_preprocess", None)
+    monkeypatch.setattr("donkeylens.indexing.ai_indexer_service._cached_profile_identifier", None)
 
     # Act
     try:
@@ -779,8 +779,8 @@ def test_huggingface_offline_error_preserves_explicit_offline_mode(
     # Arrange
     import huggingface_hub.constants as hf_constants
     import transformers.utils.hub as transformers_hub
-    from exif_turbo.indexing.ai_indexer_service import _reset_huggingface_sessions
-    from exif_turbo.indexing.ai_indexer_service import _huggingface_offline
+    from donkeylens.indexing.ai_indexer_service import _reset_huggingface_sessions
+    from donkeylens.indexing.ai_indexer_service import _huggingface_offline
 
     monkeypatch.delenv("HF_HUB_OFFLINE", raising=False)
     monkeypatch.delenv("TRANSFORMERS_OFFLINE", raising=False)
@@ -811,7 +811,7 @@ def test_huggingface_offline_blocks_hub_http_requests(
     import huggingface_hub.constants as hf_constants
     from huggingface_hub.errors import OfflineModeIsEnabled
     from huggingface_hub.utils import get_session
-    from exif_turbo.indexing.ai_indexer_service import _huggingface_offline
+    from donkeylens.indexing.ai_indexer_service import _huggingface_offline
 
     monkeypatch.delenv("HF_HUB_OFFLINE", raising=False)
     monkeypatch.setattr(hf_constants, "HF_HUB_OFFLINE", False)
@@ -846,11 +846,11 @@ def test_ai_indexer_service_model_load_uses_repo_storage_cache_dir(
     monkeypatch.setitem(sys.modules, "open_clip", fake_open_clip)
     monkeypatch.setitem(sys.modules, "torch", SimpleNamespace())
     monkeypatch.setattr(
-        "exif_turbo.indexing.ai_indexer_service._cached_model",
+        "donkeylens.indexing.ai_indexer_service._cached_model",
         None,
     )
     monkeypatch.setattr(
-        "exif_turbo.indexing.ai_indexer_service._cached_preprocess",
+        "donkeylens.indexing.ai_indexer_service._cached_preprocess",
         None,
     )
     (tmp_path / "open_clip").mkdir(parents=True, exist_ok=True)
@@ -890,8 +890,8 @@ def test_ai_indexer_service_model_load_routes_global_hf_cache_to_app_cache_dir(
     )
     monkeypatch.setitem(sys.modules, "open_clip", fake_open_clip)
     monkeypatch.setitem(sys.modules, "torch", SimpleNamespace())
-    monkeypatch.setattr("exif_turbo.indexing.ai_indexer_service._cached_model", None)
-    monkeypatch.setattr("exif_turbo.indexing.ai_indexer_service._cached_preprocess", None)
+    monkeypatch.setattr("donkeylens.indexing.ai_indexer_service._cached_model", None)
+    monkeypatch.setattr("donkeylens.indexing.ai_indexer_service._cached_preprocess", None)
 
     # Act
     service._ensure_model_loaded()
@@ -952,7 +952,7 @@ def test_ai_indexer_service_model_load_imports_open_clip_with_user_bpe_fallback(
         return original_import(name, globals, locals, fromlist, level)
 
     monkeypatch.setattr(
-        "exif_turbo.indexing.ai_indexer_service.urllib.request.urlopen",
+        "donkeylens.indexing.ai_indexer_service.urllib.request.urlopen",
         lambda request, timeout=60: _FakeResponse(),
     )
     monkeypatch.setattr(
@@ -961,11 +961,11 @@ def test_ai_indexer_service_model_load_imports_open_clip_with_user_bpe_fallback(
     )
     monkeypatch.setitem(sys.modules, "torch", SimpleNamespace())
     monkeypatch.setattr(
-        "exif_turbo.indexing.ai_indexer_service._cached_model",
+        "donkeylens.indexing.ai_indexer_service._cached_model",
         None,
     )
     monkeypatch.setattr(
-        "exif_turbo.indexing.ai_indexer_service._cached_preprocess",
+        "donkeylens.indexing.ai_indexer_service._cached_preprocess",
         None,
     )
 

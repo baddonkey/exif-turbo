@@ -6,7 +6,7 @@ from pathlib import Path
 
 import babel.messages.pofile as pofile  # type: ignore[import-untyped]
 
-LOCALES_DIR = Path(__file__).parent.parent / "src" / "exif_turbo" / "i18n" / "locales"
+LOCALES_DIR = Path(__file__).parent.parent / "src" / "donkeylens" / "i18n" / "locales"
 
 # fmt: off
 TRANSLATIONS: dict[str, dict[str, str]] = {
@@ -30,7 +30,7 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "Indexed Folders": "Indizierte Ordner",
         "Settings": "Einstellungen",
         # ── Menu ────────────────────────────────────────────────────────────
-        "About exif-turbo": "Über exif-turbo",
+        "About DonkeyLens": "Über donkeylens",
         "&File": "&Datei",
         "E&xit": "&Beenden",
         "&Help": "&Hilfe",
@@ -234,7 +234,7 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "ExifTool not found": "ExifTool nicht gefunden",
         "ExifTool was not found on your system. Indexing is disabled until ExifTool is installed and available on your PATH.": "ExifTool wurde auf Ihrem System nicht gefunden. Die Indizierung ist deaktiviert, bis ExifTool installiert und auf Ihrem PATH verf\u00fcgbar ist.",
         "Download ExifTool from:": "ExifTool herunterladen unter:",
-        "After installing ExifTool, restart exif-turbo.": "Starten Sie exif-turbo nach der Installation von ExifTool neu.",        "ExifTool is required for indexing. It must be installed and available on your PATH.": "ExifTool wird für die Indizierung benötigt. Es muss installiert und auf Ihrem PATH verfügbar sein.",
+        "After installing ExifTool, restart DonkeyLens.": "Starten Sie donkeylens nach der Installation von ExifTool neu.",        "ExifTool is required for indexing. It must be installed and available on your PATH.": "ExifTool wird für die Indizierung benötigt. Es muss installiert und auf Ihrem PATH verfügbar sein.",
         "Check": "Prüfen",
         "Not found": "Nicht gefunden",
         "Found \u2014 ExifTool %1": "Gefunden \u2014 ExifTool %1",        "License: MIT": "Lizenz: MIT",
@@ -391,7 +391,7 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "Indexed Folders": "Dossiers index\u00e9s",
         "Settings": "Param\u00e8tres",
         # ── Menu ────────────────────────────────────────────────────────────
-        "About exif-turbo": "\u00c0 propos d\u2019exif-turbo",
+        "About DonkeyLens": "\u00c0 propos d\u2019donkeylens",
         "&File": "&Fichier",
         "E&xit": "&Quitter",
         "&Help": "&Aide",
@@ -597,7 +597,7 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "ExifTool not found": "ExifTool introuvable",
         "ExifTool was not found on your system. Indexing is disabled until ExifTool is installed and available on your PATH.": "ExifTool n\u2019a pas \u00e9t\u00e9 trouv\u00e9 sur votre syst\u00e8me. L\u2019indexation est d\u00e9sactiv\u00e9e jusqu\u2019\u00e0 ce qu\u2019ExifTool soit install\u00e9 et disponible dans votre PATH.",
         "Download ExifTool from:": "T\u00e9l\u00e9charger ExifTool sur\u00a0:",
-        "After installing ExifTool, restart exif-turbo.": "Apr\u00e8s avoir install\u00e9 ExifTool, red\u00e9marrez exif-turbo.",
+        "After installing ExifTool, restart DonkeyLens.": "Apr\u00e8s avoir install\u00e9 ExifTool, red\u00e9marrez donkeylens.",
         "ExifTool is required for indexing. It must be installed and available on your PATH.": "ExifTool est n\u00e9cessaire pour l\u2019indexation. Il doit \u00eatre install\u00e9 et disponible dans votre PATH.",
         "Check": "V\u00e9rifier",
         "Not found": "Introuvable",
@@ -757,7 +757,7 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "Indexed Folders": "Cartelle indicizzate",
         "Settings": "Impostazioni",
         # ── Menu ────────────────────────────────────────────────────────────
-        "About exif-turbo": "Informazioni su exif-turbo",
+        "About DonkeyLens": "Informazioni su donkeylens",
         "&File": "&File",
         "E&xit": "&Esci",
         "&Help": "A&iuto",
@@ -968,7 +968,7 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "ExifTool not found": "ExifTool non trovato",
         "ExifTool was not found on your system. Indexing is disabled until ExifTool is installed and available on your PATH.": "ExifTool non \u00e8 stato trovato sul tuo sistema. L\u2019indicizzazione \u00e8 disabilitata finch\u00e9 ExifTool non viene installato e reso disponibile nel tuo PATH.",
         "Download ExifTool from:": "Scarica ExifTool da:",
-        "After installing ExifTool, restart exif-turbo.": "Dopo aver installato ExifTool, riavvia exif-turbo.",
+        "After installing ExifTool, restart DonkeyLens.": "Dopo aver installato ExifTool, riavvia donkeylens.",
         "ExifTool is required for indexing. It must be installed and available on your PATH.": "ExifTool \u00e8 necessario per l\u2019indicizzazione. Deve essere installato e disponibile nel tuo PATH.",
         "Check": "Verifica",
         "Not found": "Non trovato",
@@ -1128,7 +1128,7 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "Indexed Folders": "Cartellas indexadas",
         "Settings": "Parameters",
         # ── Menu ────────────────────────────────────────────────────────────
-        "About exif-turbo": "Davart exif-turbo",
+        "About DonkeyLens": "Davart donkeylens",
         "&File": "&Datoteca",
         "E&xit": "&Serrar",
         "&Help": "&Agid",
@@ -1336,7 +1336,7 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "ExifTool not found": "ExifTool betg chattà",
         "ExifTool was not found on your system. Indexing is disabled until ExifTool is installed and available on your PATH.": "ExifTool n\u2019\u00e8 betg vegnì chattà sin voss sistem. L\u2019indexaziun \u00e8 deactivada fin che ExifTool \u00e8 installà ed disponibel sin voss PATH.",
         "Download ExifTool from:": "Telechargiar ExifTool da:",
-        "After installing ExifTool, restart exif-turbo.": "Suenter installar ExifTool, restartà exif-turbo.",
+        "After installing ExifTool, restart DonkeyLens.": "Suenter installar ExifTool, restartà donkeylens.",
         "ExifTool is required for indexing. It must be installed and available on your PATH.": "ExifTool è necessari per l\u2019indexaziun. El sto vegnir installà ed ëss disponibel sin voss PATH.",
         "Check": "Controlliar",
         "Not found": "Betg chattà",
@@ -3424,7 +3424,7 @@ for _msgid, _variants in _DUPLICATE_REVIEW_TRANSLATIONS.items():
 
 
 def populate(lang: str, translations: dict[str, str]) -> None:
-    po_path = LOCALES_DIR / lang / "LC_MESSAGES" / "exif_turbo.po"
+    po_path = LOCALES_DIR / lang / "LC_MESSAGES" / "donkeylens.po"
     if not po_path.exists():
         print(f"  WARNING: {po_path} not found — skipping")
         return

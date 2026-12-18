@@ -4,9 +4,9 @@ from pathlib import Path
 
 import pytest
 
-from exif_turbo.utils.media_cache_cleanup import remove_media_caches
-from exif_turbo.utils.preview_cache import preview_cache_name_from_stamp, preview_dir
-from exif_turbo.utils.thumb_cache import thumb_cache_name_from_stamp
+from donkeylens.utils.media_cache_cleanup import remove_media_caches
+from donkeylens.utils.preview_cache import preview_cache_name_from_stamp, preview_dir
+from donkeylens.utils.thumb_cache import thumb_cache_name_from_stamp
 
 
 def test_cache_cleanup_permission_failure_reports_path(

@@ -7,14 +7,14 @@ from typing import Callable
 
 import pytest
 
-from exif_turbo.data.image_index_repository import ImageIndexRepository
-from exif_turbo.data.indexed_folder_repository import IndexedFolderRepository
-from exif_turbo.data.recycle_bin_repository import RecycleBinRepository
-from exif_turbo.indexing.exact_duplicates import FileIdentity
-from exif_turbo.indexing.recycle_bin_storage import RecycleBinStorage
-from exif_turbo.tagging.sidecar_repository import FilesystemSidecarRepository
-from exif_turbo.ui.workers import recycle_bin_worker
-from exif_turbo.ui.workers.recycle_bin_worker import RecycleBinBatchResult, RecycleBinWorker
+from donkeylens.data.image_index_repository import ImageIndexRepository
+from donkeylens.data.indexed_folder_repository import IndexedFolderRepository
+from donkeylens.data.recycle_bin_repository import RecycleBinRepository
+from donkeylens.indexing.exact_duplicates import FileIdentity
+from donkeylens.indexing.recycle_bin_storage import RecycleBinStorage
+from donkeylens.tagging.sidecar_repository import FilesystemSidecarRepository
+from donkeylens.ui.workers import recycle_bin_worker
+from donkeylens.ui.workers.recycle_bin_worker import RecycleBinBatchResult, RecycleBinWorker
 
 
 class _Extractor:

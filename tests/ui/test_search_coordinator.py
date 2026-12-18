@@ -1,4 +1,4 @@
-from exif_turbo.ui.view_models.search_coordinator import SearchCoordinator
+from donkeylens.ui.view_models.search_coordinator import SearchCoordinator
 
 
 def test_search_coordinator_coalesces_active_requests_to_latest_parameters() -> None:

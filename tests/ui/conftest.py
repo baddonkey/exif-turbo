@@ -18,14 +18,14 @@ from PySide6.QtWebEngineQuick import QtWebEngineQuick
 from pytestqt.qtbot import QtBot
 from shiboken6 import delete as delete_qobject, isValid
 
-from exif_turbo.ui.view_models.app_controller import AppController
+from donkeylens.ui.view_models.app_controller import AppController
 
 # Disable the NSProcessInfo App-Nap activity assertion that IndexWorker /
 # ThumbWorker take when they start.  The assertion is a power-management
 # hint with no functional impact, but invoking the Objective-C runtime via
 # ctypes from many concurrent QThreads has been observed to abort the
 # process on Apple Silicon during heavy test runs.
-os.environ.setdefault("EXIF_TURBO_DISABLE_APPNAP_ASSERTION", "1")
+os.environ.setdefault("DONKEYLENS_DISABLE_APPNAP_ASSERTION", "1")
 
 
 def pytest_configure(config: pytest.Config) -> None:

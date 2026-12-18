@@ -15,18 +15,18 @@ import pytest
 from babel.messages.mofile import write_mo
 from babel.messages.pofile import read_po
 
-from exif_turbo.config import RECYCLE_BIN_MARKER, recycle_bin_dir
-from exif_turbo.data.image_index_repository import ImageIndexRepository
-from exif_turbo.data.recycle_bin_repository import RecycleBinRepository
-from exif_turbo import i18n
-from exif_turbo.i18n.translator import Translator
-from exif_turbo.indexing.image_finder import ImageFinder
-from exif_turbo.indexing.indexer_service import IndexerService
-from exif_turbo.indexing import recycle_bin_storage
-from exif_turbo.indexing.recycle_bin_storage import RecycleBinStorage
-from exif_turbo.tagging.sidecar_repository import FilesystemSidecarRepository
-from exif_turbo.utils.media_mutation_lock import MediaMutationLock
-from exif_turbo.utils.media_path_lock import MediaPathLock
+from donkeylens.config import RECYCLE_BIN_MARKER, recycle_bin_dir
+from donkeylens.data.image_index_repository import ImageIndexRepository
+from donkeylens.data.recycle_bin_repository import RecycleBinRepository
+from donkeylens import i18n
+from donkeylens.i18n.translator import Translator
+from donkeylens.indexing.image_finder import ImageFinder
+from donkeylens.indexing.indexer_service import IndexerService
+from donkeylens.indexing import recycle_bin_storage
+from donkeylens.indexing.recycle_bin_storage import RecycleBinStorage
+from donkeylens.tagging.sidecar_repository import FilesystemSidecarRepository
+from donkeylens.utils.media_mutation_lock import MediaMutationLock
+from donkeylens.utils.media_path_lock import MediaPathLock
 
 
 def test_recycle_bin_dir_databases_with_same_stem_are_distinct(tmp_path: Path) -> None:
@@ -74,8 +74,8 @@ def test_restore_unavailable_folder_reports_translated_error(
     images, repository, storage, entry_id, _image = _prepared_entry(tmp_path)
     entry = storage.move_prepared(entry_id)
     po = (
-        Path(__file__).resolve().parents[2] / "src" / "exif_turbo" / "i18n"
-        / "locales" / language / "LC_MESSAGES" / "exif_turbo.po"
+        Path(__file__).resolve().parents[2] / "src" / "donkeylens" / "i18n"
+        / "locales" / language / "LC_MESSAGES" / "donkeylens.po"
     )
     with po.open(encoding="utf-8") as file:
         catalog = read_po(file)

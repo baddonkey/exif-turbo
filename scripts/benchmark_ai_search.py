@@ -10,9 +10,9 @@ from pathlib import Path
 
 import numpy as np
 
-from exif_turbo.data.ai_vec1_repository import AiVec1Repository
-from exif_turbo.data.image_index_repository import ImageIndexRepository
-from exif_turbo.utils.process_memory import current_rss_bytes
+from donkeylens.data.ai_vec1_repository import AiVec1Repository
+from donkeylens.data.image_index_repository import ImageIndexRepository
+from donkeylens.utils.process_memory import current_rss_bytes
 
 _VIEWS: tuple[str, ...] = ("full", "top_left", "top_right", "bottom_left", "bottom_right")
 
@@ -25,7 +25,7 @@ def run_benchmark(
     if not extension.is_file():
         raise FileNotFoundError("Vec1 extension is unavailable")
     rng = np.random.default_rng(20261127)
-    with tempfile.TemporaryDirectory(prefix="exif-turbo-vec1-benchmark-") as work:
+    with tempfile.TemporaryDirectory(prefix="donkeylens-vec1-benchmark-") as work:
         root = Path(work)
         db_path = root / "index.db"
         key = "synthetic-benchmark-password"

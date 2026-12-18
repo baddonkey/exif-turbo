@@ -5,8 +5,8 @@ from pathlib import Path
 import pytest
 import sqlcipher3
 
-from exif_turbo.data.image_index_repository import ImageIndexRepository
-from exif_turbo.models.hybrid_search_state import HybridSearchState
+from donkeylens.data.image_index_repository import ImageIndexRepository
+from donkeylens.models.hybrid_search_state import HybridSearchState
 
 
 def test_hybrid_search_state_persists_without_changing_existing_set_filter(tmp_path: Path) -> None:

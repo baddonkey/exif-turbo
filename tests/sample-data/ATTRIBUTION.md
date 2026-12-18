@@ -68,7 +68,7 @@ provided here for completeness:
 ## Documentation Screenshot Use
 
 The following screenshots scale and/or crop sample photographs inside the
-exif-turbo interface. Screenshot composites containing Giles Laurent photos
+donkeylens interface. Screenshot composites containing Giles Laurent photos
 are distributed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
 
 | Screenshot | Visible sample photograph(s) |

@@ -4,7 +4,7 @@ Given either ``major minor patch``, ``x.y.z``, or a bump keyword
 (``patch``, ``minor``, ``major``) this script will:
 
 Prepare-PR stage (default):
-1. Bump version in ``src/exif_turbo/__init__.py``, ``pyproject.toml`` and
+1. Bump version in ``src/donkeylens/__init__.py``, ``pyproject.toml`` and
    the Windows exe-metadata file ``version_info.py``.
 2. Commit the version bump on the current branch.
 3. Push the branch and create (or reuse) a PR to ``main``.
@@ -15,8 +15,8 @@ Publish stage (``--stage publish``):
 3. Create a GitHub release and upload Windows binaries.
 
 Uploaded assets:
-    - dist/exif-turbo-<version>-windows.msi
-    - dist/exif-turbo-<version>-windows.zip (zipped onedir bundle)
+    - dist/donkeylens-<version>-windows.msi
+    - dist/donkeylens-<version>-windows.zip (zipped onedir bundle)
 
 Usage:
     python scripts/release_windows.py patch
@@ -41,7 +41,7 @@ from gen_version_info import write_version_info  # noqa: E402
 
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-INIT_FILE = REPO_ROOT / "src" / "exif_turbo" / "__init__.py"
+INIT_FILE = REPO_ROOT / "src" / "donkeylens" / "__init__.py"
 PYPROJECT_FILE = REPO_ROOT / "pyproject.toml"
 VERSION_INFO_FILE = REPO_ROOT / "version_info.py"
 LOCK_FILE = REPO_ROOT / "uv.lock"
@@ -179,17 +179,17 @@ def build_windows() -> None:
 
 
 def create_zip_bundle(version: str) -> Path:
-    source_dir = REPO_ROOT / "dist" / "exif-turbo"
+    source_dir = REPO_ROOT / "dist" / "donkeylens"
     if not source_dir.exists():
         raise ShellError(f"Missing expected build output directory: {source_dir}")
 
-    zip_path = REPO_ROOT / "dist" / f"exif-turbo-{version}-windows.zip"
+    zip_path = REPO_ROOT / "dist" / f"donkeylens-{version}-windows.zip"
     if zip_path.exists():
         zip_path.unlink()
 
     with zipfile.ZipFile(zip_path, "w", compression=zipfile.ZIP_DEFLATED) as zf:
         for path in source_dir.rglob("*"):
-            arcname = Path("exif-turbo") / path.relative_to(source_dir)
+            arcname = Path("donkeylens") / path.relative_to(source_dir)
             if path.is_dir():
                 continue
             zf.write(path, arcname)
@@ -300,7 +300,7 @@ def create_release(
             "--repo",
             repo,
             "--title",
-            f"exif-turbo v{version}",
+            f"DonkeyLens v{version}",
             "--notes",
             f"Release v{version}",
             str(msi),
@@ -334,7 +334,7 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument(
         "--repo",
-        default="baddonkey/exif-turbo",
+        default="baddonkey/donkeylens",
         help="GitHub repository in owner/repo format",
     )
     return parser.parse_args()
@@ -400,7 +400,7 @@ def main() -> int:
             )
 
         build_windows()
-        msi = REPO_ROOT / "dist" / f"exif-turbo-{version}-windows.msi"
+        msi = REPO_ROOT / "dist" / f"donkeylens-{version}-windows.msi"
         bundle_zip = create_zip_bundle(version)
 
         create_and_push_tag(tag)

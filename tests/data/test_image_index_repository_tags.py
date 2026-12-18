@@ -6,10 +6,10 @@ from dataclasses import replace
 import pytest
 import sqlcipher3
 
-from exif_turbo.data.image_index_repository import ImageIndexRepository
-from exif_turbo.models.image_sidecar import ImageSidecar, SidecarSource
-from exif_turbo.tagging.sidecar_repository import FilesystemSidecarRepository
-from exif_turbo.tagging.sidecar_synchronizer import SidecarSynchronizer
+from donkeylens.data.image_index_repository import ImageIndexRepository
+from donkeylens.models.image_sidecar import ImageSidecar, SidecarSource
+from donkeylens.tagging.sidecar_repository import FilesystemSidecarRepository
+from donkeylens.tagging.sidecar_synchronizer import SidecarSynchronizer
 
 
 def _sidecar(*, free_tags: tuple[str, ...] = ()) -> ImageSidecar:

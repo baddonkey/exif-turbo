@@ -10,20 +10,20 @@ import numpy as np
 import pytest
 import sqlcipher3
 
-from exif_turbo.data._connection import open_encrypted_connection
-from exif_turbo.data.ai_vec1_repository import (
+from donkeylens.data._connection import open_encrypted_connection
+from donkeylens.data.ai_vec1_repository import (
     AiVec1IndexError,
     AiVec1Repository,
     AiVec1TrainingCanceled,
     _bounded_cosine_similarity,
 )
-from exif_turbo.data.image_index_repository import ImageIndexRepository
-from exif_turbo.models.ai_model_profile import (
+from donkeylens.data.image_index_repository import ImageIndexRepository
+from donkeylens.models.ai_model_profile import (
     DEFAULT_AI_MODEL_PROFILE,
     LEGACY_OPENAI_CLIP_PROFILE,
     AiModelProfile,
 )
-from exif_turbo.models.duplicate_candidates import DuplicateSearchCanceled
+from donkeylens.models.duplicate_candidates import DuplicateSearchCanceled
 
 _DATABASE_KEY = "test-vec1-database-password"
 
@@ -31,12 +31,12 @@ _DATABASE_KEY = "test-vec1-database-password"
 @pytest.fixture
 def vec1_extension_path() -> Path:
     # The native extension is built per platform and supplied by the test job.
-    extension_value = os.environ.get("EXIF_TURBO_VEC1_EXTENSION")
+    extension_value = os.environ.get("DONKEYLENS_VEC1_EXTENSION")
     if not extension_value:
-        pytest.skip("EXIF_TURBO_VEC1_EXTENSION is not configured")
+        pytest.skip("DONKEYLENS_VEC1_EXTENSION is not configured")
     extension_path = Path(extension_value)
     if not extension_path.is_file():
-        pytest.fail("EXIF_TURBO_VEC1_EXTENSION does not point to a file")
+        pytest.fail("DONKEYLENS_VEC1_EXTENSION does not point to a file")
     return extension_path
 
 

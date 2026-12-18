@@ -2,8 +2,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from exif_turbo.config import RECYCLE_BIN_MARKER
-from exif_turbo.indexing.image_finder import ImageFinder
+from donkeylens.config import RECYCLE_BIN_MARKER
+from donkeylens.indexing.image_finder import ImageFinder
 
 
 def test_iter_images_recycle_bin_under_indexed_root_is_excluded(tmp_path: Path) -> None:

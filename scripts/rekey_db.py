@@ -15,8 +15,8 @@ from pathlib import Path
 
 import sqlcipher3
 
-from exif_turbo.data._connection import open_encrypted_connection, rekey_connection
-from exif_turbo.data.password_policy import validate_new_database_password
+from donkeylens.data._connection import open_encrypted_connection, rekey_connection
+from donkeylens.data.password_policy import validate_new_database_password
 
 
 def rekey(db_path: Path, old_password: str, new_password: str) -> None:
@@ -41,7 +41,7 @@ def rekey(db_path: Path, old_password: str, new_password: str) -> None:
 
 
 def main() -> None:
-    db = Path.home() / ".exif-turbo" / "data" / "index" / "index.db"
+    db = Path.home() / ".donkeylens" / "data" / "index" / "index.db"
     if not db.exists():
         raise SystemExit(f"Database not found: {db}")
     print(f"DB:   {db}")

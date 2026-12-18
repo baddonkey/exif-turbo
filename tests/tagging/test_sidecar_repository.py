@@ -6,17 +6,17 @@ from pathlib import Path
 
 import pytest
 
-from exif_turbo.models.image_sidecar import ImageSidecar, SidecarSource
-from exif_turbo.models.image_tag import (
+from donkeylens.models.image_sidecar import ImageSidecar, SidecarSource
+from donkeylens.models.image_tag import (
     ImageTag,
     SidecarValidationError,
     TagProvenance,
 )
-from exif_turbo.tagging.sidecar_repository import (
+from donkeylens.tagging.sidecar_repository import (
     FilesystemSidecarRepository,
     SidecarConflictError,
 )
-from exif_turbo.utils.media_path_lock import MediaPathLock
+from donkeylens.utils.media_path_lock import MediaPathLock
 
 
 def _sidecar(filename: str = "photo.jpg") -> ImageSidecar:

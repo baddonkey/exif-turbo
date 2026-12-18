@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 import sqlcipher3
 
-from exif_turbo.data.image_index_repository import (
+from donkeylens.data.image_index_repository import (
     ImageIndexRepository,
     ImageSetFilterReapplyCanceled,
 )

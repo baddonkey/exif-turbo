@@ -1,8 +1,8 @@
-# EXIF Turbo Project Specification
+# DonkeyLens Project Specification
 
 ## 1. Overview
 
-EXIF Turbo is a cross-platform desktop application and CLI for indexing,
+DonkeyLens is a cross-platform desktop application and CLI for indexing,
 searching, browsing, and non-destructively tagging image libraries. It extracts
 metadata with ExifTool, stores the searchable index in SQLCipher, and exposes
 full-text search through SQLite FTS5. Optional CLIP image vectors support
@@ -42,7 +42,7 @@ The source uses a `src/` package layout with domain and persistence code kept
 separate from the Qt/QML adapter.
 
 ```text
-src/exif_turbo/
+src/donkeylens/
   data/                 SQLCipher repositories, image sets, and connection helpers
   indexing/             filesystem scan, metadata extraction, image AI indexing
   models/               image, folder, search, and sidecar data types

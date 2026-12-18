@@ -7,7 +7,7 @@ from unittest.mock import patch
 
 import pytest
 
-from exif_turbo.utils.folder_labels import friendly_folder_label
+from donkeylens.utils.folder_labels import friendly_folder_label
 
 
 class TestFriendlyFolderLabel:
@@ -27,7 +27,7 @@ class TestFriendlyFolderLabel:
     @pytest.mark.skipif(sys.platform != "win32", reason="Windows-only")
     def test_windows_drive_root_with_label_returns_label_and_letter(self) -> None:
         with patch(
-            "exif_turbo.utils.folder_labels._windows_volume_label",
+            "donkeylens.utils.folder_labels._windows_volume_label",
             return_value="OS",
         ):
             assert friendly_folder_label("C:\\") == "OS (C:)"
@@ -35,7 +35,7 @@ class TestFriendlyFolderLabel:
     @pytest.mark.skipif(sys.platform != "win32", reason="Windows-only")
     def test_windows_drive_root_without_label_returns_drive_root(self) -> None:
         with patch(
-            "exif_turbo.utils.folder_labels._windows_volume_label",
+            "donkeylens.utils.folder_labels._windows_volume_label",
             return_value="",
         ):
             assert friendly_folder_label("D:\\") == "D:\\"
@@ -43,7 +43,7 @@ class TestFriendlyFolderLabel:
     @pytest.mark.skipif(sys.platform != "win32", reason="Windows-only")
     def test_windows_drive_root_forward_slash_normalises(self) -> None:
         with patch(
-            "exif_turbo.utils.folder_labels._windows_volume_label",
+            "donkeylens.utils.folder_labels._windows_volume_label",
             return_value="",
         ):
             assert friendly_folder_label("E:/") == "E:\\"
@@ -51,7 +51,7 @@ class TestFriendlyFolderLabel:
     @pytest.mark.skipif(sys.platform != "win32", reason="Windows-only")
     def test_windows_drive_root_no_separator_treated_as_root(self) -> None:
         with patch(
-            "exif_turbo.utils.folder_labels._windows_volume_label",
+            "donkeylens.utils.folder_labels._windows_volume_label",
             return_value="Data",
         ):
             assert friendly_folder_label("F:") == "Data (F:)"

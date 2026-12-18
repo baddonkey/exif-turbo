@@ -4,7 +4,7 @@ import socket
 import pytest
 
 
-@pytest.mark.skipif(os.environ.get("EXIF_TURBO_TEST_OFFLINE") != "1", reason="CI offline mode only")
+@pytest.mark.skipif(os.environ.get("DONKEYLENS_TEST_OFFLINE") != "1", reason="CI offline mode only")
 def test_ci_offline_socket_connection_is_rejected_before_network_access() -> None:
     # Arrange
     connection = socket.socket()

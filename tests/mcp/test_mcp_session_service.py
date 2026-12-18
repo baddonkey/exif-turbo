@@ -5,8 +5,8 @@ from collections.abc import Sequence
 
 import pytest
 
-from exif_turbo.mcp.mcp_session_service import McpSessionError, McpSessionService
-from exif_turbo.mcp.selected_image_snapshot import SelectedImageSnapshot
+from donkeylens.mcp.mcp_session_service import McpSessionError, McpSessionService
+from donkeylens.mcp.selected_image_snapshot import SelectedImageSnapshot
 
 
 class _FakePort:
@@ -288,7 +288,7 @@ def test_mcp_session_service_get_image_set_page_includes_preview_data() -> None:
 
     # Assert
     image = page["images"][0]
-    assert image["preview_uri"] == "exif-turbo://images/5/preview"
+    assert image["preview_uri"] == "donkeylens://images/5/preview"
     assert image["preview_jpeg_base64"] == "anBlZw=="
     assert image["metadata"] == {"Make": "Canon"}
 
@@ -388,13 +388,13 @@ def test_mcp_session_service_add_custom_tags_success_logs_target_and_tags(
     )
 
     # Act
-    with caplog.at_level(logging.INFO, logger="exif_turbo.mcp.mcp_session_service"):
+    with caplog.at_level(logging.INFO, logger="donkeylens.mcp.mcp_session_service"):
         service.add_custom_tags([" new "])
 
     # Assert
     assert caplog.record_tuples == [
         (
-            "exif_turbo.mcp.mcp_session_service",
+            "donkeylens.mcp.mcp_session_service",
             logging.INFO,
             "MCP add_custom_tags succeeded: image_id=7 path='/photos/a.jpg' "
             "mode=append requested_tags=['new'] free_tags=['existing', 'new']",
@@ -415,7 +415,7 @@ def test_mcp_session_service_tag_batch_logs_each_success_not_failed_updates(
     ]
 
     # Act
-    with caplog.at_level(logging.INFO, logger="exif_turbo.mcp.mcp_session_service"):
+    with caplog.at_level(logging.INFO, logger="donkeylens.mcp.mcp_session_service"):
         result = service.set_custom_tags_batch(updates)
 
     # Assert
@@ -423,13 +423,13 @@ def test_mcp_session_service_tag_batch_logs_each_success_not_failed_updates(
     assert result["failed"] == 2
     assert caplog.record_tuples == [
         (
-            "exif_turbo.mcp.mcp_session_service",
+            "donkeylens.mcp.mcp_session_service",
             logging.INFO,
             "MCP set_custom_tags_batch succeeded: image_id=1 path='/photos/a.jpg' "
             "mode=append requested_tags=['alpha'] free_tags=['alpha']",
         ),
         (
-            "exif_turbo.mcp.mcp_session_service",
+            "donkeylens.mcp.mcp_session_service",
             logging.INFO,
             "MCP set_custom_tags_batch succeeded: image_id=3 path='/photos/c.jpg' "
             "mode=replace requested_tags=[] free_tags=[]",
@@ -444,7 +444,7 @@ def test_mcp_session_service_add_custom_tags_without_selection_does_not_log_succ
     service = McpSessionService(_FakePort())
 
     # Act / Assert
-    with caplog.at_level(logging.INFO, logger="exif_turbo.mcp.mcp_session_service"):
+    with caplog.at_level(logging.INFO, logger="donkeylens.mcp.mcp_session_service"):
         with pytest.raises(McpSessionError, match="No image is currently selected"):
             service.add_custom_tags(["new"])
     assert caplog.records == []

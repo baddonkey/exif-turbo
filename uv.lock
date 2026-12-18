@@ -255,8 +255,8 @@ wheels = [
 ]
 
 [[package]]
-name = "exif-turbo"
-version = "1.26.1"
+name = "donkeylens"
+version = "2.0.0"
 source = { editable = "." }
 dependencies = [
     { name = "av" },
@@ -310,7 +310,7 @@ requires-dist = [
     { name = "babel", marker = "extra == 'build'" },
     { name = "certifi" },
     { name = "cryptography", specifier = ">=49.0" },
-    { name = "exif-turbo", extras = ["build"], marker = "extra == 'dev'" },
+    { name = "donkeylens", extras = ["build"], marker = "extra == 'dev'" },
     { name = "huggingface-hub", specifier = ">=2.5,<3" },
     { name = "markdown", specifier = ">=3.10" },
     { name = "mcp", specifier = ">=2.3,<3" },

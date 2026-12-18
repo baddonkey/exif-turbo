@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from exif_turbo.models.derivative_export_flavour import (
+from donkeylens.models.derivative_export_flavour import (
     DerivativeExportFlavour,
     DerivativeFormat,
     MetadataMode,

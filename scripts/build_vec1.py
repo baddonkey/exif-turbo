@@ -19,7 +19,7 @@ _SOURCE_URL = f"https://raw.githubusercontent.com/sqlite/sqlite/{_COMMIT}/ext/ve
 _SOURCE_SHA256 = "2fdaf637bf06639780f4c26ee165dbdbaa50849362f87d86e8388537567a2701"
 _HEADERS_URL = "https://www.sqlite.org/2025/sqlite-amalgamation-3510100.zip"
 _HEADERS_SHA256 = "84a85d6a1b920234349f01720912c12391a4f0cb5cb998087e641dee3ef8ef2e"
-STAGE_ENV = "EXIF_TURBO_BUILD_VEC1_STAGE"
+STAGE_ENV = "DONKEYLENS_BUILD_VEC1_STAGE"
 
 
 def binary_name(system: str, machine: str) -> str | None:
@@ -110,7 +110,7 @@ def spec_inputs() -> tuple[list[str], list[tuple[str, str]], list[str]]:
     name = binary_name(sys.platform, platform.machine())
     if name is None or not (root / name).is_file() or not (root / "_vec1_release_hash.py").is_file():
         raise RuntimeError("Invalid Vec1 build stage")
-    return [str(root)], [(str(root / name), "exif_turbo/assets/native")], ["_vec1_release_hash"]
+    return [str(root)], [(str(root / name), "donkeylens/assets/native")], ["_vec1_release_hash"]
 
 
 def verify_staged_binary(stage: Path, binary: Path) -> None:

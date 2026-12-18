@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate user-manual screenshots for exif-turbo.
+"""Generate user-manual screenshots for donkeylens.
 
 Usage (from the project root, with the venv active):
     python scripts/take_screenshots.py
@@ -95,23 +95,23 @@ from PySide6.QtQml import QQmlApplicationEngine  # noqa: E402
 from PySide6.QtQuick import QQuickWindow  # noqa: E402
 from PySide6.QtQuickControls2 import QQuickStyle  # noqa: E402
 
-from exif_turbo.data.image_index_repository import ImageIndexRepository  # noqa: E402
-from exif_turbo.data.indexed_folder_repository import IndexedFolderRepository  # noqa: E402
-from exif_turbo.indexing.indexer_service import IndexerService  # noqa: E402
-from exif_turbo.tagging.sidecar_repository import FilesystemSidecarRepository  # noqa: E402
-from exif_turbo.tagging.tagging_service import TaggingService  # noqa: E402
-from exif_turbo.ui.models.checked_filter_proxy_model import CheckedFilterProxyModel  # noqa: E402
-from exif_turbo.ui.models.exif_list_model import ExifListModel  # noqa: E402
-from exif_turbo.ui.models.folder_list_model import FolderListModel  # noqa: E402
-from exif_turbo.ui.models.search_list_model import SearchListModel  # noqa: E402
-from exif_turbo.ui.models.settings_model import SettingsModel  # noqa: E402
-from exif_turbo.ui.providers.preview_image_provider import PreviewImageProvider  # noqa: E402
-from exif_turbo.ui.providers.raw_image_provider import RawImageProvider  # noqa: E402
-from exif_turbo.ui.providers.thumb_image_provider import ThumbnailImageProvider  # noqa: E402
-from exif_turbo.ui.view_models.app_controller import AppController  # noqa: E402
-from exif_turbo.utils.preview_cache import preview_cache_name_from_stamp, preview_dir  # noqa: E402
-from exif_turbo.utils.preview_render import MAX_PREVIEW_PX, render_preview  # noqa: E402
-from exif_turbo.utils.thumb_cache import thumb_cache_name_from_stamp  # noqa: E402
+from donkeylens.data.image_index_repository import ImageIndexRepository  # noqa: E402
+from donkeylens.data.indexed_folder_repository import IndexedFolderRepository  # noqa: E402
+from donkeylens.indexing.indexer_service import IndexerService  # noqa: E402
+from donkeylens.tagging.sidecar_repository import FilesystemSidecarRepository  # noqa: E402
+from donkeylens.tagging.tagging_service import TaggingService  # noqa: E402
+from donkeylens.ui.models.checked_filter_proxy_model import CheckedFilterProxyModel  # noqa: E402
+from donkeylens.ui.models.exif_list_model import ExifListModel  # noqa: E402
+from donkeylens.ui.models.folder_list_model import FolderListModel  # noqa: E402
+from donkeylens.ui.models.search_list_model import SearchListModel  # noqa: E402
+from donkeylens.ui.models.settings_model import SettingsModel  # noqa: E402
+from donkeylens.ui.providers.preview_image_provider import PreviewImageProvider  # noqa: E402
+from donkeylens.ui.providers.raw_image_provider import RawImageProvider  # noqa: E402
+from donkeylens.ui.providers.thumb_image_provider import ThumbnailImageProvider  # noqa: E402
+from donkeylens.ui.view_models.app_controller import AppController  # noqa: E402
+from donkeylens.utils.preview_cache import preview_cache_name_from_stamp, preview_dir  # noqa: E402
+from donkeylens.utils.preview_render import MAX_PREVIEW_PX, render_preview  # noqa: E402
+from donkeylens.utils.thumb_cache import thumb_cache_name_from_stamp  # noqa: E402
 
 _STEPS = [
     "01_lock_screen",
@@ -402,7 +402,7 @@ def _run_gui(
     image_search_only: bool = False,
 ) -> None:
     app = QGuiApplication(sys.argv)
-    app.setApplicationName("Exif-Turbo")
+    app.setApplicationName("DonkeyLens")
 
     if os.name == "nt":
         ui_font = Path(os.environ.get("WINDIR", r"C:\Windows")) / "Fonts" / "segoeui.ttf"
@@ -410,7 +410,7 @@ def _run_gui(
             app.setFont(QFont("Segoe UI", 10))
         try:
             ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(
-                "exif-turbo.screenshots"
+                "donkeylens.screenshots"
             )
         except Exception:
             pass
@@ -420,7 +420,7 @@ def _run_gui(
     except Exception:
         pass
 
-    icon_path = _SRC / "exif_turbo" / "assets" / "logo.png"
+    icon_path = _SRC / "donkeylens" / "assets" / "logo.png"
     if icon_path.exists():
         app.setWindowIcon(QIcon(str(icon_path)))
 
@@ -465,7 +465,7 @@ def _run_gui(
     ctx.setContextProperty("thirdPartyLicensesHtml", "")
     ctx.setContextProperty("userManualUrl", "")
 
-    qml_path = _SRC / "exif_turbo" / "ui" / "qml" / "Main.qml"
+    qml_path = _SRC / "donkeylens" / "ui" / "qml" / "Main.qml"
     engine.load(QUrl.fromLocalFile(str(qml_path)))
 
     if not engine.rootObjects():
@@ -1130,9 +1130,9 @@ def main() -> None:
         from contextlib import closing
 
         import torch
-        from exif_turbo.data.ai_vec1_repository import AiVec1Repository
-        from exif_turbo.indexing.ai_indexer_service import AiIndexerService
-        from exif_turbo.utils.vec1_extension import bundled_vec1_extension
+        from donkeylens.data.ai_vec1_repository import AiVec1Repository
+        from donkeylens.indexing.ai_indexer_service import AiIndexerService
+        from donkeylens.utils.vec1_extension import bundled_vec1_extension
 
         if len(sys.argv) != 3 or not Path(sys.argv[2]).is_dir():
             raise SystemExit("Usage: take_screenshots.py --image-search-only OPEN_CLIP_CACHE")
@@ -1189,7 +1189,7 @@ def main() -> None:
             build_thumbs_and_previews()
             _run_gui(tagged_sample=tagged_sample, duplicates_only=True)
         return
-    with tempfile.TemporaryDirectory(prefix="exif-turbo-docs-") as temp_dir:
+    with tempfile.TemporaryDirectory(prefix="donkeylens-docs-") as temp_dir:
         tagged_folder = Path(temp_dir) / "Wildlife"
         tagged_folder.mkdir()
         tagged_sample = tagged_folder / TAGGING_SAMPLE_SOURCE.name

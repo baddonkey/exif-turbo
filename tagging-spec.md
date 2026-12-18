@@ -2,7 +2,7 @@
 
 Status: Implemented
 
-This document describes EXIF Turbo's custom-tagging workflow. Tagging is
+This document describes DonkeyLens's custom-tagging workflow. Tagging is
 non-destructive: sidecars hold user-created tags and embedded-keyword exclusion
 choices; the original image is never modified by tagging.
 

@@ -1,15 +1,13 @@
-# exif-turbo
+# DonkeyLens
 
-Find photos by their metadata or by describing what they show. exif-turbo is a
+Find photos by their metadata or by describing what they show. DonkeyLens is a
 local-first desktop app for searching and browsing large photo and video
 collections on Windows, macOS, and Linux.
 
-For AI assisted tagging, watch out the companion project [Exif Turbo AI Tagger](https://github.com/baddonkey/tag-exif-turbo).
-
-[Download the latest release](https://github.com/baddonkey/exif-turbo/releases) ·
+[Download the latest release](https://github.com/baddonkey/donkeylens/releases) ·
 [Read the User Manual](docs/user-manual.md)
 
-[![Watch the exif-turbo walkthrough: full-screen search, metadata, AI search, and Browse](docs/screenshots/exif-turbo-demo-poster.png)](docs/screenshots/exif-turbo-demo.mp4)
+[![Watch the DonkeyLens walkthrough: full-screen search, metadata, AI search, and Browse](docs/screenshots/donkeylens-demo-poster.png)](docs/screenshots/donkeylens-demo.mp4)
 
 *The demo and poster include photographs by © Giles Laurent, licensed CC BY-SA 4.0; see [screenshot attribution](docs/screenshots/README.md).*
 
@@ -28,13 +26,17 @@ For AI assisted tagging, watch out the companion project [Exif Turbo AI Tagger](
 
 ## Install
 
-Download the installer for your platform from [GitHub Releases](https://github.com/baddonkey/exif-turbo/releases):
+Download the installer for your platform from [GitHub Releases](https://github.com/baddonkey/donkeylens/releases):
 
 - **Windows:** MSI installer; ExifTool is included.
 - **macOS:** Apple silicon DMG; install ExifTool separately.
 - **Linux:** Debian/Ubuntu DEB or Fedora/openSUSE RPM; install ExifTool separately.
 
 See the [User Manual](docs/user-manual.md#2-installation) for setup and first-run instructions.
+
+**Starting with 2.0.0:** DonkeyLens uses a fresh database and settings. Add and
+scan your photo folders again to pick up adjacent `.sidecar.json` files and
+recover your custom tags, descriptions, and embedded-metadata exclusions.
 
 ## MCP interface
 

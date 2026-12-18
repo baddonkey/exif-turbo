@@ -11,8 +11,8 @@ from scripts.populate_translations import TRANSLATIONS
 
 
 _ROOT = Path(__file__).resolve().parents[1]
-_QML_DIR = _ROOT / "src" / "exif_turbo" / "ui" / "qml"
-_LOCALES_DIR = _ROOT / "src" / "exif_turbo" / "i18n" / "locales"
+_QML_DIR = _ROOT / "src" / "donkeylens" / "ui" / "qml"
+_LOCALES_DIR = _ROOT / "src" / "donkeylens" / "i18n" / "locales"
 _QSTR_RE = re.compile(r'qsTr\("((?:[^"\\]|\\.)*)"\)')
 
 
@@ -73,7 +73,7 @@ def test_tagging_catalog_supported_locale_has_no_missing_translations(
     language: str,
 ) -> None:
     # Arrange
-    po_path = _LOCALES_DIR / language / "LC_MESSAGES" / "exif_turbo.po"
+    po_path = _LOCALES_DIR / language / "LC_MESSAGES" / "donkeylens.po"
     with po_path.open(encoding="utf-8") as stream:
         catalog = read_po(stream)
 

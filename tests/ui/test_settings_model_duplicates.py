@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from exif_turbo.ui.models.settings_model import SettingsModel
+from donkeylens.ui.models.settings_model import SettingsModel
 
 
 def test_duplicate_settings_save_and_reload_per_database(tmp_path: Path) -> None:

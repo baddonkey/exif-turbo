@@ -5,8 +5,8 @@ from pathlib import Path
 
 import pytest
 
-from exif_turbo.data.image_index_repository import ImageIndexRepository
-from exif_turbo.data.recycle_bin_repository import RecycleBinRepository
+from donkeylens.data.image_index_repository import ImageIndexRepository
+from donkeylens.data.recycle_bin_repository import RecycleBinRepository
 
 
 def _record_image(images: ImageIndexRepository, path: Path) -> None:

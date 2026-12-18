@@ -6,12 +6,12 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from exif_turbo.indexing.duplicate_evaluation import (
+from donkeylens.indexing.duplicate_evaluation import (
     DuplicateEvaluation,
     EvaluationOptions,
     _family_safe_splits,
 )
-from exif_turbo.models.duplicate_candidates import (
+from donkeylens.models.duplicate_candidates import (
     DuplicateCandidates,
     DuplicateNeighbor,
     DuplicateSearchInfo,

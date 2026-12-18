@@ -7,14 +7,14 @@ from pathlib import Path
 
 import pytest
 
-from exif_turbo.data.image_index_repository import ImageIndexRepository
-from exif_turbo.data.indexed_folder_repository import IndexedFolderRepository
-from exif_turbo.data.recycle_bin_repository import RecycleBinRepository
-from exif_turbo.indexing.indexer_service import IndexerService
-from exif_turbo.indexing.recycle_bin_reindexer import RecycleBinReindexer
-from exif_turbo.indexing.recycle_bin_storage import RecycleBinStorage
-from exif_turbo.tagging.sidecar_repository import FilesystemSidecarRepository
-from exif_turbo.tagging.sidecar_synchronizer import SidecarSynchronizer
+from donkeylens.data.image_index_repository import ImageIndexRepository
+from donkeylens.data.indexed_folder_repository import IndexedFolderRepository
+from donkeylens.data.recycle_bin_repository import RecycleBinRepository
+from donkeylens.indexing.indexer_service import IndexerService
+from donkeylens.indexing.recycle_bin_reindexer import RecycleBinReindexer
+from donkeylens.indexing.recycle_bin_storage import RecycleBinStorage
+from donkeylens.tagging.sidecar_repository import FilesystemSidecarRepository
+from donkeylens.tagging.sidecar_synchronizer import SidecarSynchronizer
 
 
 class _Extractor:

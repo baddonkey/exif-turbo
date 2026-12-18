@@ -31,7 +31,7 @@ jobs:
       PYTHONIOENCODING: utf-8
       HF_HUB_OFFLINE: '1'
       TRANSFORMERS_OFFLINE: '1'
-      EXIF_TURBO_TEST_OFFLINE: '1'
+      DONKEYLENS_TEST_OFFLINE: '1'
       LIBGL_ALWAYS_SOFTWARE: '1'
       QTWEBENGINE_CHROMIUM_FLAGS: --no-sandbox --disable-gpu
     steps:
@@ -68,7 +68,7 @@ jobs:
         run: |
           .venv\Scripts\python.exe -c "from scripts.build_windows import stage_vec1; stage_vec1()"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          "EXIF_TURBO_VEC1_EXTENSION=$pwd\build\vec1\vec1.dll" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          "DONKEYLENS_VEC1_EXTENSION=$pwd\build\vec1\vec1.dll" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
       - name: Build Vec1 test extension (Linux and macOS)
         if: runner.os != 'Windows'
         shell: bash
@@ -87,7 +87,7 @@ jobs:
               target = root / binary.name
               shutil.copy2(binary, target)
           with Path(os.environ["GITHUB_ENV"]).open("a", encoding="utf-8") as env:
-              env.write(f"EXIF_TURBO_VEC1_EXTENSION={target}\n")
+              env.write(f"DONKEYLENS_VEC1_EXTENSION={target}\n")
           PY
       - name: Check Linux Qt display startup
         if: runner.os == 'Linux'

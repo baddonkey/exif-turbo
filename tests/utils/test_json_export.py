@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import json
 
-from exif_turbo.utils.json_export import (
+from donkeylens.utils.json_export import (
     JsonExportFormat,
     clamp_indent_size,
     dumps_json_export,

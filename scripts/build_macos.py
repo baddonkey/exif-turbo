@@ -1,8 +1,8 @@
-"""Build a self-contained macOS distribution for exif-turbo.
+"""Build a self-contained macOS distribution for donkeylens.
 
 Produces:
-    dist/exif-turbo.app                       — app bundle (GUI + CLI)
-    dist/exif-turbo-<version>-macos.dmg       — distributable disk image
+    dist/donkeylens.app                       — app bundle (GUI + CLI)
+    dist/donkeylens-<version>-macos.dmg       — distributable disk image
 
 Requirements:
     pip install uv==0.13.10
@@ -68,7 +68,7 @@ def find_tool(name: str, venv_subpath: str | None = None) -> str:
 
 
 def read_version() -> str:
-    init_file = REPO_ROOT / "src" / "exif_turbo" / "__init__.py"
+    init_file = REPO_ROOT / "src" / "donkeylens" / "__init__.py"
     match = re.search(r"__version__\s*=\s*[\"']([^\"']+)[\"']", init_file.read_text())
     if not match:
         fail(f"Could not read __version__ from {init_file}")
@@ -76,7 +76,7 @@ def read_version() -> str:
 
 
 def generate_icns() -> None:
-    logo_png = REPO_ROOT / "src" / "exif_turbo" / "assets" / "logo.png"
+    logo_png = REPO_ROOT / "src" / "donkeylens" / "assets" / "logo.png"
     if not logo_png.exists():
         print("  No logo.png found — skipping .icns generation.")
         return
@@ -97,7 +97,7 @@ def generate_icns() -> None:
     ]
 
     with tempfile.TemporaryDirectory() as tmp:
-        iconset = Path(tmp) / "exif-turbo.iconset"
+        iconset = Path(tmp) / "donkeylens.iconset"
         iconset.mkdir()
         img = Image.open(logo_png).convert("RGBA")
         for name, size in sizes:
@@ -113,7 +113,7 @@ def generate_icns() -> None:
 def compile_translations() -> None:
     print("  Compiling translation catalogs ...")
     pybabel = find_tool("pybabel", venv_subpath=".venv/bin/pybabel")
-    locales_dir = REPO_ROOT / "src" / "exif_turbo" / "i18n" / "locales"
+    locales_dir = REPO_ROOT / "src" / "donkeylens" / "i18n" / "locales"
     for po in locales_dir.rglob("*.po"):
         mo = po.with_suffix(".mo")
         run([pybabel, "compile", "-i", str(po), "-o", str(mo)])
@@ -144,17 +144,17 @@ def sign_bundle(app: Path, identity: str | None) -> None:
     for pattern in ("*.dylib", "*.so"):
         for lib in app.rglob(pattern):
             # Vec1 was signed before hashing and must not be re-signed here.
-            if lib == app / "Contents" / "Resources" / "exif_turbo" / "assets" / "native" / "vec1.dylib":
+            if lib == app / "Contents" / "Resources" / "donkeylens" / "assets" / "native" / "vec1.dylib":
                 continue
             sign_item(lib, identity)
-    sign_item(app / "Contents" / "MacOS" / "exif-turbo", identity)
+    sign_item(app / "Contents" / "MacOS" / "donkeylens", identity)
     sign_item(app, identity)
     print("  Code signing complete.")
 
 
 def build_dmg(app: Path, version: str, arch_suffix: str = "") -> Path:
     suffix = f"-{arch_suffix}" if arch_suffix else ""
-    dmg_name = f"exif-turbo-{version}-macos{suffix}.dmg"
+    dmg_name = f"donkeylens-{version}-macos{suffix}.dmg"
     dmg_out = REPO_ROOT / "dist" / dmg_name
 
     with tempfile.TemporaryDirectory() as tmp:
@@ -171,11 +171,11 @@ def build_dmg(app: Path, version: str, arch_suffix: str = "") -> Path:
 
         readme = staging / "README.txt"
         readme.write_text(
-            f"""exif-turbo {version}
+            f"""DonkeyLens {version}
 
-Drag exif-turbo.app into the Applications folder to install.
+Drag donkeylens.app into the Applications folder to install.
 
-Full documentation: https://github.com/baddonkey/exif-turbo
+Full documentation: https://github.com/baddonkey/donkeylens
 """
         )
 
@@ -184,7 +184,7 @@ Full documentation: https://github.com/baddonkey/exif-turbo
                 "hdiutil",
                 "create",
                 "-volname",
-                f"exif-turbo {version}",
+                f"DonkeyLens {version}",
                 "-srcfolder",
                 str(staging),
                 "-ov",
@@ -218,8 +218,8 @@ def create_lproj_dirs(app: Path) -> None:
     """
     resources = app / "Contents" / "Resources"
     plist_strings = (
-        'CFBundleDisplayName = "exif-turbo";\n'
-        'CFBundleName = "exif-turbo";\n'
+        'CFBundleDisplayName = "donkeylens";\n'
+        'CFBundleName = "donkeylens";\n'
     )
     for lang in _SUPPORTED_LANGS:
         lproj = resources / f"{lang}.lproj"
@@ -229,7 +229,7 @@ def create_lproj_dirs(app: Path) -> None:
 
 
 ARCH_CONFIGS: dict[str, tuple[str, str]] = {
-    "arm64": ("exif-turbo-macos-arm.spec", "arm64"),
+    "arm64": ("donkeylens-macos-arm.spec", "arm64"),
 }
 
 
@@ -254,7 +254,7 @@ def main() -> None:
     spec_file, arch_suffix = ARCH_CONFIGS[args.arch]
 
     version = read_version()
-    print(f"Building exif-turbo {version} for macOS ({args.arch}) ...")
+    print(f"Building donkeylens {version} for macOS ({args.arch}) ...")
 
     generate_icns()
     compile_translations()
@@ -267,8 +267,8 @@ def main() -> None:
         run([pyinstaller, "--noconfirm", "--clean", spec_file], env=env)
         print("  PyInstaller build complete.")
 
-        app = REPO_ROOT / "dist" / "exif-turbo.app"
-        binary = app / "Contents" / "Resources" / "exif_turbo" / "assets" / "native" / "vec1.dylib"
+        app = REPO_ROOT / "dist" / "donkeylens.app"
+        binary = app / "Contents" / "Resources" / "donkeylens" / "assets" / "native" / "vec1.dylib"
         verify_staged_binary(vec1_stage, binary)
         create_lproj_dirs(app)
         audit_release_payload(app, verify_native_hashes=False)
@@ -277,12 +277,12 @@ def main() -> None:
         run(["codesign", "--verify", "--strict", str(binary)])
         run(["codesign", "--verify", "--deep", "--strict", str(app)])
         audit_release_payload(app, verify_native_hashes=False)
-        smoke_release(app / "Contents" / "MacOS" / "exif-turbo")
+        smoke_release(app / "Contents" / "MacOS" / "donkeylens")
         dmg_out = build_dmg(app, version, arch_suffix)
 
     print()
     print("Done! Artifacts:")
-    print("  dist/exif-turbo.app")
+    print("  dist/donkeylens.app")
     print(f"  {dmg_out}")
 
 

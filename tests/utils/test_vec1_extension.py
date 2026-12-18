@@ -9,15 +9,15 @@ from types import ModuleType
 
 import pytest
 
-from exif_turbo.utils import vec1_extension
-from exif_turbo.utils.vec1_extension import bundled_vec1_extension
+from donkeylens.utils import vec1_extension
+from donkeylens.utils.vec1_extension import bundled_vec1_extension
 
 
 def test_bundled_vec1_extension_rejects_modified_binary(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     # Arrange
-    directory = tmp_path / "exif_turbo" / "assets" / "native"
+    directory = tmp_path / "donkeylens" / "assets" / "native"
     directory.mkdir(parents=True)
     binary = directory / "vec1.dll"
     binary.write_bytes(b"verified extension")
@@ -51,7 +51,7 @@ def test_bundled_vec1_extension_source_build_verifies_digest(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     # Arrange
-    source = tmp_path / "src" / "exif_turbo" / "utils" / "vec1_extension.py"
+    source = tmp_path / "src" / "donkeylens" / "utils" / "vec1_extension.py"
     source.parent.mkdir(parents=True)
     source.touch()
     (tmp_path / "pyproject.toml").touch()
@@ -83,7 +83,7 @@ def test_bundled_vec1_extension_resolves_platform_binary(
 ) -> None:
     # Arrange
     root = tmp_path / "Contents" / "Resources" if platform == "darwin" else tmp_path
-    directory = root / "exif_turbo" / "assets" / "native"
+    directory = root / "donkeylens" / "assets" / "native"
     directory.mkdir(parents=True)
     binary = directory / name
     binary.write_bytes(b"verified extension")
@@ -93,7 +93,7 @@ def test_bundled_vec1_extension_resolves_platform_binary(
     monkeypatch.setattr(sys, "platform", platform)
     monkeypatch.setattr(sys, "frozen", True, raising=False)
     monkeypatch.setattr(sys, "_MEIPASS", str(tmp_path), raising=False)
-    monkeypatch.setattr(sys, "executable", str(tmp_path / "Contents" / "MacOS" / "exif-turbo"))
+    monkeypatch.setattr(sys, "executable", str(tmp_path / "Contents" / "MacOS" / "donkeylens"))
 
     # Act / Assert
     assert bundled_vec1_extension() == binary
@@ -106,11 +106,11 @@ def test_release_smoke_checks_real_tokenizer_and_encrypted_vec1(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     # Arrange
-    from exif_turbo.utils.release_smoke import run_release_smoke_test
+    from donkeylens.utils.release_smoke import run_release_smoke_test
 
-    extension_value = os.environ.get("EXIF_TURBO_VEC1_EXTENSION")
+    extension_value = os.environ.get("DONKEYLENS_VEC1_EXTENSION")
     if not extension_value:
-        pytest.skip("EXIF_TURBO_VEC1_EXTENSION is not configured")
+        pytest.skip("DONKEYLENS_VEC1_EXTENSION is not configured")
     extension = Path(extension_value)
     monkeypatch.setattr(vec1_extension, "bundled_vec1_extension", lambda: extension)
     monkeypatch.setenv("HF_HUB_OFFLINE", "1")
@@ -128,7 +128,7 @@ def test_release_smoke_integrity_failure_reports_error(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     # Arrange
-    from exif_turbo.utils.release_smoke import run_release_smoke_test
+    from donkeylens.utils.release_smoke import run_release_smoke_test
 
     def missing_extension() -> Path:
         raise RuntimeError("bundled Vec1 failed integrity verification")

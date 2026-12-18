@@ -8,21 +8,21 @@ from typing import Iterable, Sequence
 
 import pytest
 
-from exif_turbo.data.image_index_repository import ImageIndexRepository
-from exif_turbo.models.derivative_export_flavour import (
+from donkeylens.data.image_index_repository import ImageIndexRepository
+from donkeylens.models.derivative_export_flavour import (
     DerivativeExportFlavour,
     DerivativeFormat,
     MetadataMode,
     default_derivative_export_flavours,
 )
-from exif_turbo.models.image_sidecar import ImageSidecar, SidecarSource
-from exif_turbo.tagging.derivative_export_service import (
+from donkeylens.models.image_sidecar import ImageSidecar, SidecarSource
+from donkeylens.tagging.derivative_export_service import (
     DerivativeExportError,
     DerivativeExportService,
     DerivativeExportStatus,
     extract_embedded_description,
 )
-from exif_turbo.tagging.sidecar_repository import FilesystemSidecarRepository
+from donkeylens.tagging.sidecar_repository import FilesystemSidecarRepository
 
 
 class FakeMetadataWriter:

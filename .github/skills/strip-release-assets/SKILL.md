@@ -21,8 +21,8 @@ The target release tag is: **$ARGUMENTS**
    - Show the user exactly which assets will be deleted, e.g.:
      ```
      The following assets will be permanently removed from release $ARGUMENTS:
-       • exif-turbo-X.Y.Z-windows.msi  (208 MB)
-       • exif-turbo-X.Y.Z-macos.dmg    (195 MB)
+       • donkeylens-X.Y.Z-windows.msi  (208 MB)
+       • donkeylens-X.Y.Z-macos.dmg    (195 MB)
      The release page and its notes will NOT be deleted.
      Proceed? (yes / no)
      ```
@@ -39,4 +39,4 @@ The target release tag is: **$ARGUMENTS**
 
 5. **Summary**
    - Report how many assets were removed and confirm the release page is still live at:
-     `https://github.com/baddonkey/exif-turbo/releases/tag/$ARGUMENTS`
+     `https://github.com/baddonkey/donkeylens/releases/tag/$ARGUMENTS`

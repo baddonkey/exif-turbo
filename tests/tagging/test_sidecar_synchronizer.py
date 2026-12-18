@@ -4,14 +4,14 @@ import os
 from dataclasses import replace
 from pathlib import Path
 
-from exif_turbo.data.image_index_repository import ImageIndexRepository
-from exif_turbo.models.image_sidecar import ImageSidecar, SidecarSource
-from exif_turbo.models.image_tag import ImageTag, TagProvenance
-from exif_turbo.tagging.sidecar_repository import (
+from donkeylens.data.image_index_repository import ImageIndexRepository
+from donkeylens.models.image_sidecar import ImageSidecar, SidecarSource
+from donkeylens.models.image_tag import ImageTag, TagProvenance
+from donkeylens.tagging.sidecar_repository import (
     FilesystemSidecarRepository,
     LoadedSidecar,
 )
-from exif_turbo.tagging.sidecar_synchronizer import SidecarSynchronizer
+from donkeylens.tagging.sidecar_synchronizer import SidecarSynchronizer
 
 
 class _TrackingSidecarRepository(FilesystemSidecarRepository):

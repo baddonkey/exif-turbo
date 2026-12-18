@@ -6,7 +6,7 @@ from typing import Any
 
 from pytestqt.qtbot import QtBot
 
-from exif_turbo.ui.view_models.mcp_controller import McpController
+from donkeylens.ui.view_models.mcp_controller import McpController
 
 
 def test_mcp_controller_set_operations_dispatch_to_owner_thread(

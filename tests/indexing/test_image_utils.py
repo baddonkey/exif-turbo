@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from exif_turbo.indexing.image_utils import IMAGE_EXTENSIONS, RAW_EXTENSIONS, is_image_file
+from donkeylens.indexing.image_utils import IMAGE_EXTENSIONS, RAW_EXTENSIONS, is_image_file
 
 
 def test_is_image_file_jpg_returns_true(tmp_path: Path) -> None:

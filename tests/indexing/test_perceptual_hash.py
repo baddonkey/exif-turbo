@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 from PIL import Image, ImageDraw
 
-from exif_turbo.indexing.perceptual_hash import perceptual_hash, perceptual_hash_image
+from donkeylens.indexing.perceptual_hash import perceptual_hash, perceptual_hash_image
 
 
 def _scene() -> Image.Image:

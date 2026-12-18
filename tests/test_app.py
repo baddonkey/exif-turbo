@@ -29,64 +29,64 @@ def _install_entrypoint_stubs(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setitem(
         sys.modules, "triton._C.libtriton", _make_module("triton._C.libtriton")
     )
-    monkeypatch.setitem(sys.modules, "exif_turbo.ui", _make_package("exif_turbo.ui"))
+    monkeypatch.setitem(sys.modules, "donkeylens.ui", _make_package("donkeylens.ui"))
     monkeypatch.setitem(
         sys.modules,
-        "exif_turbo.ui.models",
-        _make_package("exif_turbo.ui.models"),
+        "donkeylens.ui.models",
+        _make_package("donkeylens.ui.models"),
     )
     monkeypatch.setitem(
         sys.modules,
-        "exif_turbo.ui.view_models",
-        _make_package("exif_turbo.ui.view_models"),
+        "donkeylens.ui.view_models",
+        _make_package("donkeylens.ui.view_models"),
     )
     monkeypatch.setitem(
         sys.modules,
-        "exif_turbo.ui.workers",
-        _make_package("exif_turbo.ui.workers"),
+        "donkeylens.ui.workers",
+        _make_package("donkeylens.ui.workers"),
     )
     monkeypatch.setitem(
         sys.modules,
-        "exif_turbo.ui.app_main",
-        _make_module("exif_turbo.ui.app_main", main=lambda: None),
+        "donkeylens.ui.app_main",
+        _make_module("donkeylens.ui.app_main", main=lambda: None),
     )
     monkeypatch.setitem(
         sys.modules,
-        "exif_turbo.ui.models.exif_list_model",
+        "donkeylens.ui.models.exif_list_model",
         _make_module(
-            "exif_turbo.ui.models.exif_list_model",
+            "donkeylens.ui.models.exif_list_model",
             ExifListModel=type("ExifListModel", (), {}),
         ),
     )
     monkeypatch.setitem(
         sys.modules,
-        "exif_turbo.ui.models.search_list_model",
+        "donkeylens.ui.models.search_list_model",
         _make_module(
-            "exif_turbo.ui.models.search_list_model",
+            "donkeylens.ui.models.search_list_model",
             SearchListModel=type("SearchListModel", (), {}),
         ),
     )
     monkeypatch.setitem(
         sys.modules,
-        "exif_turbo.ui.view_models.app_controller",
+        "donkeylens.ui.view_models.app_controller",
         _make_module(
-            "exif_turbo.ui.view_models.app_controller",
+            "donkeylens.ui.view_models.app_controller",
             AppController=type("AppController", (), {}),
         ),
     )
     monkeypatch.setitem(
         sys.modules,
-        "exif_turbo.ui.workers.index_worker",
+        "donkeylens.ui.workers.index_worker",
         _make_module(
-            "exif_turbo.ui.workers.index_worker",
+            "donkeylens.ui.workers.index_worker",
             IndexWorker=type("IndexWorker", (), {}),
         ),
     )
     monkeypatch.setitem(
         sys.modules,
-        "exif_turbo.ui.workers.thumb_worker",
+        "donkeylens.ui.workers.thumb_worker",
         _make_module(
-            "exif_turbo.ui.workers.thumb_worker",
+            "donkeylens.ui.workers.thumb_worker",
             ThumbWorker=type("ThumbWorker", (), {}),
         ),
     )
@@ -100,10 +100,10 @@ def test_app_import_bootstraps_missing_standard_streams(
     monkeypatch.setattr(sys, "stdin", None, raising=False)
     monkeypatch.setattr(sys, "stdout", None, raising=False)
     monkeypatch.setattr(sys, "stderr", None, raising=False)
-    sys.modules.pop("exif_turbo.app", None)
+    sys.modules.pop("donkeylens.app", None)
 
     # Act
-    importlib.import_module("exif_turbo.app")
+    importlib.import_module("donkeylens.app")
 
     # Assert
     assert sys.stdin is not None and sys.stdout is not None and sys.stderr is not None
@@ -123,12 +123,12 @@ def test_app_import_platform_preloads_triton_only_before_linux_ui(
         return original_import(name, *args, **kwargs)
 
     monkeypatch.setattr(builtins, "__import__", record_import)
-    monkeypatch.delitem(sys.modules, "exif_turbo.app", raising=False)
+    monkeypatch.delitem(sys.modules, "donkeylens.app", raising=False)
 
-    importlib.import_module("exif_turbo.app")
+    importlib.import_module("donkeylens.app")
 
     if platform == "linux":
-        assert imports.index("triton._C.libtriton") < imports.index("exif_turbo.ui.app_main")
+        assert imports.index("triton._C.libtriton") < imports.index("donkeylens.ui.app_main")
     else:
         assert "triton._C.libtriton" not in imports
 
@@ -141,8 +141,8 @@ def test_app_import_triton_unavailable_still_loads_ui(
     monkeypatch.setitem(sys.modules, "triton", None)
     monkeypatch.delitem(sys.modules, "triton._C", raising=False)
     monkeypatch.delitem(sys.modules, "triton._C.libtriton", raising=False)
-    monkeypatch.delitem(sys.modules, "exif_turbo.app", raising=False)
+    monkeypatch.delitem(sys.modules, "donkeylens.app", raising=False)
 
-    app_module = importlib.import_module("exif_turbo.app")
+    app_module = importlib.import_module("donkeylens.app")
 
     assert callable(app_module.main)

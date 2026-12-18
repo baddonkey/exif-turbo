@@ -3,11 +3,11 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Iterable, Sequence
 
-from exif_turbo.data.image_index_repository import ImageIndexRepository
-from exif_turbo.models.derivative_export_flavour import default_derivative_export_flavours
-from exif_turbo.models.image_sidecar import ImageSidecar, SidecarSource
-from exif_turbo.tagging.sidecar_repository import FilesystemSidecarRepository
-from exif_turbo.ui.workers.derivative_export_worker import DerivativeExportWorker
+from donkeylens.data.image_index_repository import ImageIndexRepository
+from donkeylens.models.derivative_export_flavour import default_derivative_export_flavours
+from donkeylens.models.image_sidecar import ImageSidecar, SidecarSource
+from donkeylens.tagging.sidecar_repository import FilesystemSidecarRepository
+from donkeylens.ui.workers.derivative_export_worker import DerivativeExportWorker
 
 
 class FakeMetadataWriter:

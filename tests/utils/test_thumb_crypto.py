@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
-from exif_turbo.utils.thumb_crypto import ThumbCrypto, WrongPasswordError
+from donkeylens.utils.thumb_crypto import ThumbCrypto, WrongPasswordError
 
 
 # ── basic round-trip ─────────────────────────────────────────────────────────

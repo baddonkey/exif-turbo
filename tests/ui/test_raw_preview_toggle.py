@@ -28,19 +28,19 @@ from PySide6.QtCore import QSize, QUrl
 from PySide6.QtQml import QQmlApplicationEngine
 from pytestqt.qtbot import QtBot
 
-from exif_turbo.data.image_index_repository import ImageIndexRepository
-from exif_turbo.ui.models.exif_list_model import ExifListModel
-from exif_turbo.ui.models.folder_list_model import FolderListModel
-from exif_turbo.ui.models.search_list_model import SearchListModel
-from exif_turbo.ui.models.settings_model import SettingsModel
-from exif_turbo.ui.providers.preview_image_provider import PreviewImageProvider
-from exif_turbo.ui.providers.raw_image_provider import RawImageProvider, _decode_raw
-from exif_turbo.ui.view_models.app_controller import AppController
-from exif_turbo.utils.preview_cache import preview_cache_path
+from donkeylens.data.image_index_repository import ImageIndexRepository
+from donkeylens.ui.models.exif_list_model import ExifListModel
+from donkeylens.ui.models.folder_list_model import FolderListModel
+from donkeylens.ui.models.search_list_model import SearchListModel
+from donkeylens.ui.models.settings_model import SettingsModel
+from donkeylens.ui.providers.preview_image_provider import PreviewImageProvider
+from donkeylens.ui.providers.raw_image_provider import RawImageProvider, _decode_raw
+from donkeylens.ui.view_models.app_controller import AppController
+from donkeylens.utils.preview_cache import preview_cache_path
 
 _QML_PATH = (
     Path(__file__).resolve().parents[2]
-    / "src" / "exif_turbo" / "ui" / "qml" / "Main.qml"
+    / "src" / "donkeylens" / "ui" / "qml" / "Main.qml"
 )
 
 
@@ -182,7 +182,7 @@ def test_raw_provider_returns_full_resolution_not_downscaled_to_requested_size(
     # Act — request the raw at a typical on-screen preview size (800x600).
     requested = QSize(800, 600)
     with patch(
-        "exif_turbo.ui.providers.raw_image_provider.rawpy.imread",
+        "donkeylens.ui.providers.raw_image_provider.rawpy.imread",
         return_value=_FakeRaw(),
     ):
         qimg = _decode_raw("/fake/path.cr2", requested)

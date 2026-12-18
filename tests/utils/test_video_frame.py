@@ -16,7 +16,7 @@ def _decode_in_child(path: str, target: int, conn: Any) -> None:
     shared-state collision.
     """
     try:
-        from exif_turbo.utils.video_frame import extract_video_frame
+        from donkeylens.utils.video_frame import extract_video_frame
 
         image = extract_video_frame(path, target_long_edge=target)
         conn.send(("ok", image.mode, image.size))

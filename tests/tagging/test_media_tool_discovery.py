@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from exif_turbo.tagging import media_tool_discovery
+from donkeylens.tagging import media_tool_discovery
 
 
 @pytest.mark.parametrize("tool", ["imagemagick", "ffmpeg", "ffprobe"])
@@ -61,7 +61,7 @@ def test_find_media_tool_prefers_path_then_checks_bundle_directory(
     monkeypatch.setattr(
         media_tool_discovery.sys,
         "executable",
-        str(tmp_path / "app" / "exif-turbo.exe"),
+        str(tmp_path / "app" / "donkeylens.exe"),
     )
     monkeypatch.setattr(media_tool_discovery.shutil, "which", lambda _name: None)
 

@@ -5,14 +5,14 @@ from pathlib import Path
 
 import pytest
 
-from exif_turbo.data.duplicate_review_repository import (
+from donkeylens.data.duplicate_review_repository import (
     DuplicateReviewRepository,
     MatchType,
     ReviewFile,
     SavedReviewGroup,
 )
-from exif_turbo.data.image_index_repository import ImageIndexRepository
-from exif_turbo.ui.models.duplicate_group_list_model import DuplicateGroupListModel
+from donkeylens.data.image_index_repository import ImageIndexRepository
+from donkeylens.ui.models.duplicate_group_list_model import DuplicateGroupListModel
 
 
 def test_duplicate_model_filters_stale_groups_as_pending(tmp_path: Path) -> None:

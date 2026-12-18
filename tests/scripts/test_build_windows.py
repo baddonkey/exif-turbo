@@ -14,7 +14,7 @@ from scripts import build_windows
 
 def test_windows_installer_same_version_build_replaces_existing_product() -> None:
     # Arrange
-    source = Path(__file__).resolve().parents[2] / "installer" / "exif-turbo.wxs"
+    source = Path(__file__).resolve().parents[2] / "installer" / "donkeylens.wxs"
     namespace = {"wix": "http://wixtoolset.org/schemas/v4/wxs"}
 
     # Act
@@ -45,7 +45,7 @@ def test_ffmpeg_assets_use_immutable_autobuild_release() -> None:
 
 def test_windows_installer_media_features_separate_tools_and_licenses() -> None:
     # Arrange
-    source = Path(__file__).resolve().parents[2] / "installer/exif-turbo.wxs"
+    source = Path(__file__).resolve().parents[2] / "installer/donkeylens.wxs"
     namespace = {"wix": "http://wixtoolset.org/schemas/v4/wxs"}
     package = ET.parse(source).getroot().find("wix:Package", namespace)
     assert package is not None

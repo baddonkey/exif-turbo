@@ -1,6 +1,6 @@
 # Screenshot Image Licensing
 
-The screenshots are exif-turbo interface captures. The authoritative source,
+The screenshots are donkeylens interface captures. The authoritative source,
 author, and license record for every sample photograph is
 [`tests/sample-data/ATTRIBUTION.md`](../../tests/sample-data/ATTRIBUTION.md).
 
@@ -25,8 +25,8 @@ license](https://creativecommons.org/licenses/by-sa/4.0/):
 - `19_duplicates_apply_reviewed.png`
 - `20_search_by_image_input.png`
 - `21_search_by_image_results.png`
-- `exif-turbo-demo-poster.png`
-- `exif-turbo-demo.mp4`
+- `donkeylens-demo-poster.png`
+- `donkeylens-demo.mp4`
 
 The demo video combines the indexed-folders screen with generated tall-window
 captures of a broad EXIF search, AI search mode, and the Browse tab. The search
@@ -44,5 +44,5 @@ provided voluntarily.
 
 `01_lock_screen.png`, `06_indexed_folders_basic.png`, and
 `06_indexed_folders_expert.png` and `18_duplicates_settings.png` contain no third-party photographs. Except for the photograph-bearing composites
-identified above, exif-turbo interface material is covered by the project's
+identified above, donkeylens interface material is covered by the project's
 [MIT License](../../LICENSE).

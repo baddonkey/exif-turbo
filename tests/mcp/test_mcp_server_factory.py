@@ -5,9 +5,9 @@ from typing import Any
 
 import pytest
 
-from exif_turbo.mcp.mcp_server_factory import McpServerFactory
-from exif_turbo.mcp.mcp_session_service import McpSessionService
-from exif_turbo.mcp.selected_image_snapshot import SelectedImageSnapshot
+from donkeylens.mcp.mcp_server_factory import McpServerFactory
+from donkeylens.mcp.mcp_session_service import McpSessionService
+from donkeylens.mcp.selected_image_snapshot import SelectedImageSnapshot
 
 
 class _FakePort:
@@ -237,7 +237,7 @@ def test_mcp_server_factory_lists_sets_and_returns_paged_images() -> None:
     }
     assert page_result.is_error is False
     assert page_result.structured_content["images"][0]["preview_uri"] == (
-        "exif-turbo://images/3/preview"
+        "donkeylens://images/3/preview"
     )
     assert any(getattr(block, "type", None) == "image" for block in page_result.content)
 

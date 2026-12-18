@@ -55,7 +55,7 @@ ARCH_TO_PLATFORM: dict[str, str] = {
 
 
 def _read_version() -> str:
-    init_file = REPO_ROOT / "src" / "exif_turbo" / "__init__.py"
+    init_file = REPO_ROOT / "src" / "donkeylens" / "__init__.py"
     match = re.search(r"__version__\s*=\s*[\"']([^\"']+)[\"']", init_file.read_text())
     if not match:
         return ""
@@ -260,7 +260,7 @@ def main() -> None:
         for arch in skipped:
             if not version:
                 break
-            stale = REPO_ROOT / "dist" / f"exif-turbo-{version}-linux-{arch}.deb"
+            stale = REPO_ROOT / "dist" / f"donkeylens-{version}-linux-{arch}.deb"
             if stale.exists():
                 print(
                     f"WARNING: Existing artifact was NOT rebuilt for {arch}: {stale}\n"

@@ -3,7 +3,7 @@ from __future__ import annotations
 from PySide6.QtCore import Qt
 from pytestqt.qtbot import QtBot
 
-from exif_turbo.ui.models.free_tag_list_model import FreeTagListModel
+from donkeylens.ui.models.free_tag_list_model import FreeTagListModel
 
 
 def test_free_tag_list_model_exposes_label_rows(qtbot: QtBot) -> None:

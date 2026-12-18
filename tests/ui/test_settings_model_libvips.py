@@ -6,8 +6,8 @@ from pathlib import Path
 import pytest
 from pytestqt.qtbot import QtBot
 
-from exif_turbo.ui.models.settings_model import SettingsModel
-from exif_turbo.utils.preview_render import (
+from donkeylens.ui.models.settings_model import SettingsModel
+from donkeylens.utils.preview_render import (
     DEFAULT_VIPS_ALLOWED_EXTENSIONS,
     configure_vips_allowed_extensions,
 )

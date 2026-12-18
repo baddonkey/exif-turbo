@@ -3,12 +3,12 @@ from __future__ import annotations
 import subprocess
 from pathlib import Path
 
-from exif_turbo.models.derivative_export_flavour import (
+from donkeylens.models.derivative_export_flavour import (
     DerivativeFormat,
     MetadataMode,
     default_derivative_export_flavours,
 )
-from exif_turbo.tagging.media_conversion import DerivativeMediaConverter
+from donkeylens.tagging.media_conversion import DerivativeMediaConverter
 
 
 class RecordingMediaConverter(DerivativeMediaConverter):

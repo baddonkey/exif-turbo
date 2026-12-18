@@ -5,7 +5,7 @@ import threading
 import pytest
 from pytestqt.qtbot import QtBot
 
-from exif_turbo.ui.view_models.main_thread_dispatcher import MainThreadDispatcher
+from donkeylens.ui.view_models.main_thread_dispatcher import MainThreadDispatcher
 
 
 def test_main_thread_dispatcher_same_thread_call_returns_result(qtbot: QtBot) -> None:

@@ -6,8 +6,8 @@ from pathlib import Path
 
 import pytest
 
-from exif_turbo.utils import media_cipher
-from exif_turbo.utils.media_cipher import MediaCipher, MediaCipherError
+from donkeylens.utils import media_cipher
+from donkeylens.utils.media_cipher import MediaCipher, MediaCipherError
 
 
 @pytest.fixture()
