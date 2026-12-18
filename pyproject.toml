@@ -50,7 +50,7 @@ build = [
   "torchvision",
   "setuptools==84.2.1",
   "wheel==0.48.0",
-  "uv==0.13.13",
+  "uv==0.13.15",
 ]
 dev = ["donkeylens[build]", "pytest", "pytest-qt", "pytest-timeout"]
 
