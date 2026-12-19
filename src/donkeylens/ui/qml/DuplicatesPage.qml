@@ -54,6 +54,9 @@ Item {
     readonly property var reference: memberForPath(details.reference || "")
     readonly property var compared: memberForPath(comparedPath)
     readonly property string referencePath: details.reference || ""
+    readonly property bool hasBinChoices: family.key
+        ? family.queuedCount > 0
+        : members.some(function(member) { return member.choice === "bin" })
 
     onReferencePathChanged: setComparisonZoom(0, 1)
     onComparedPathChanged: setComparisonZoom(1, 1)
@@ -126,6 +129,15 @@ Item {
             duplicateController.startScan([], ids)
         } else {
             duplicateController.startScan(scope, [])
+        }
+    }
+    function confirmApplyReviewed() {
+        var preview = duplicateController.applyPreview()
+        if (preview !== "" && preview !== "[]") {
+            applyDialog.preview = preview
+            applyDialog.open()
+        } else if (preview === "[]") {
+            duplicateController.recordError(qsTr("No reviewed files are selected for removal."))
         }
     }
     function updateFilter() {
@@ -380,15 +392,7 @@ Item {
                         objectName: "duplicateApplyButton"
                         text: qsTr("Apply reviewed")
                         enabled: !root.duplicateController.busy
-                        onClicked: {
-                            var preview = root.duplicateController.applyPreview()
-                            if (preview !== "" && preview !== "[]") {
-                                applyDialog.preview = preview
-                                applyDialog.open()
-                            } else if (preview === "[]") {
-                                root.duplicateController.recordError(qsTr("No reviewed files are selected for removal."))
-                            }
-                        }
+                        onClicked: root.confirmApplyReviewed()
                     }
                     Button {
                         text: qsTr("Open Recycle Bin")
@@ -932,6 +936,28 @@ Item {
                             delegate: comparisonPane
                         }
                     }
+                    RowLayout {
+                        visible: root.hasBinChoices && !root.details.stale
+                        Layout.fillWidth: true
+                        Label {
+                            objectName: "duplicateStagingHint"
+                            Layout.fillWidth: true
+                            wrapMode: Text.Wrap
+                            text: root.details.status === "reviewed"
+                                  ? qsTr("Marked for the Recycle Bin. No files have moved yet.")
+                                  : qsTr("Marked for the Recycle Bin. Finish reviewing this group before applying.")
+                        }
+                        Button {
+                            objectName: "duplicateApplyStaged"
+                            visible: root.details.status === "reviewed"
+                            enabled: !root.duplicateController.busy
+                            text: qsTr("Apply reviewed")
+                            ToolTip.visible: hovered
+                            ToolTip.delay: 500
+                            ToolTip.text: qsTr("Review all files marked for the Recycle Bin in completed groups.")
+                            onClicked: root.confirmApplyReviewed()
+                        }
+                    }
                 }
             }
             Rectangle {
@@ -1077,6 +1103,9 @@ Item {
                     text: qsTr("Move to bin")
                     highlighted: !!pane.member && pane.member.choice === "bin"
                     enabled: pane.canDecide
+                    ToolTip.visible: hovered
+                    ToolTip.delay: 500
+                    ToolTip.text: qsTr("Mark this file for the Recycle Bin. Files only move after you confirm Apply reviewed.")
                     onClicked: root.duplicateController.setChoice(pane.member.path, "bin")
                 }
                 Item {

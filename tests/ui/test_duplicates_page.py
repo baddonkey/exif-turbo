@@ -349,9 +349,9 @@ def test_duplicates_page_keeps_reference_and_reviews_other_group_images_individu
     selected = json.loads(controller.selectedGroupJson)
     assert selected["reference"] == paths[0]
     assert [member["choice"] for member in selected["members"]] == ["keep", "bin"]
-    apply_button = page.findChild(QObject, "duplicateApplyButton")
+    apply_button = page.findChild(QQuickItem, "duplicateApplyStaged")
     dialog = page.findChild(QObject, "duplicateApplyDialog")
-    assert apply_button is not None and dialog is not None
+    assert apply_button is not None and apply_button.isVisible() and dialog is not None
     assert QMetaObject.invokeMethod(apply_button, "click")
     qtbot.waitUntil(lambda: bool(dialog.property("visible")))
     assert {item["path"] for item in json.loads(dialog.property("preview"))} == set(paths[1:])
@@ -574,16 +574,31 @@ def test_duplicates_page_choice_buttons_change_only_their_own_file(
     initial = choices()
     errors: list[str] = []
     controller.operationFailed.connect(errors.append)
+    staging_hint = page.findChild(QQuickItem, "duplicateStagingHint")
+    apply_staged = page.findChild(QQuickItem, "duplicateApplyStaged")
+    dialog = page.findChild(QObject, "duplicateApplyDialog")
+    assert staging_hint is not None and apply_staged is not None and dialog is not None
+    assert not staging_hint.isVisible()
 
     # Act / Assert
     click("duplicateBin-1")
     assert choices() == {**initial, compared: "bin"}
+    assert staging_hint.isVisible()
+    assert "Finish reviewing" in staging_hint.property("text")
+    assert not apply_staged.isVisible()
     reference_bin = _find_visual_item(page, "duplicateBin-0")
     assert reference_bin is not None and not reference_bin.property("visible")
     assert page.property("comparedPath") == third
     qtbot.waitUntil(lambda: _find_visual_item(page, "duplicateKeep-1") is not None)
     click("duplicateKeep-1")
     assert choices() == {reference: "keep", compared: "bin", third: "keep"}
+    assert staging_hint.isVisible() and "No files have moved" in staging_hint.property("text")
+    assert apply_staged.isVisible()
+    click("duplicateApplyStaged")
+    qtbot.waitUntil(lambda: bool(dialog.property("visible")))
+    assert [item["path"] for item in json.loads(dialog.property("preview"))] == [compared]
+    assert QMetaObject.invokeMethod(dialog, "reject")
+    assert Path(compared).exists()
     assert page.property("comparedPath") == third
     click("duplicatePinReference")
     assert json.loads(controller.selectedGroupJson)["reference"] == third, errors

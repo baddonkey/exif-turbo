@@ -1400,9 +1400,13 @@ pending and skipped groups are not applied.
 *Photos: © [Giles Laurent](https://gileslaurent.com), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)*
 
 The application rechecks file and sidecar fingerprints immediately before
-moving them and requires a keeper to remain available. Overlapping groups with
-conflicting choices are rejected. Completed removals are stored as entries in
-the Recycle Bin.
+moving them and requires a keeper to remain available. If the same file is
+marked for the Recycle Bin in multiple groups, or marked in one group and kept
+in another, the affected groups are not moved. The status names the first
+problem; **Open error report** lists the full paths. To move a file, mark it
+in only one group and **Skip** any other reviewed group that conflicts with
+that choice, then click **Apply reviewed** again. Completed removals are stored
+as entries in the Recycle Bin.
 
 Set **Retention for future removals** under **Settings > Recycle Bin**:
 7, 30, or 90 days, or **Until emptied manually** for no automatic expiry.
