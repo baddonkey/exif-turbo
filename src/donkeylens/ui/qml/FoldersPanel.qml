@@ -153,7 +153,7 @@ Item {
                              !controller.folderWorkflowRunning && !controller.isBusy &&
                              !controller.isIndexing && !controller.isBuildingPreviews &&
                              !controller.isAiScanning
-                    ToolTip.text: qsTr("Scan, refresh tags, build previews, and run AI-Scan for all enabled folders")
+                    ToolTip.text: qsTr("Scan, refresh tags, and build previews for all enabled folders")
                     ToolTip.visible: hovered
                     onClicked: { if (controller) controller.rescanAllFolders() }
                 }
@@ -167,7 +167,7 @@ Item {
                              !controller.folderWorkflowRunning && !controller.isBusy &&
                              !controller.isIndexing && !controller.isBuildingPreviews &&
                              !controller.isAiScanning
-                    ToolTip.text: qsTr("Fully rescan, refresh tags, rebuild previews, and rebuild AI data for all enabled folders")
+                    ToolTip.text: qsTr("Fully rescan, refresh tags, and rebuild previews for all enabled folders")
                     ToolTip.visible: hovered
                     onClicked: { if (controller) controller.fullRescanAllFolders() }
                 }
@@ -376,7 +376,7 @@ Item {
                                  controller && !controller.folderWorkflowRunning &&
                                  !controller.isBusy && !controller.isIndexing &&
                                  !controller.isBuildingPreviews && !controller.isAiScanning
-                        ToolTip.text: qsTr("Rescan, refresh tags, build previews, and run AI-Scan")
+                        ToolTip.text: qsTr("Rescan, refresh tags, and build previews")
                         ToolTip.visible: hovered
                         onClicked: { if (controller) controller.scanFolder(folderDelegate.folderId) }
                     }
@@ -392,7 +392,7 @@ Item {
                                  controller && !controller.folderWorkflowRunning &&
                                  !controller.isBusy && !controller.isIndexing &&
                                  !controller.isBuildingPreviews && !controller.isAiScanning
-                        ToolTip.text: qsTr("Full rescan, refresh tags, clear and rebuild previews, and run AI Full Rescan")
+                        ToolTip.text: qsTr("Full rescan, refresh tags, and rebuild previews")
                         ToolTip.visible: hovered
                         onClicked: { if (controller) controller.fullScanFolder(folderDelegate.folderId) }
                     }

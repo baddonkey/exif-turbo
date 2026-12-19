@@ -3985,9 +3985,6 @@ class AppController(QObject):
                 return
             self._folder_workflow_step = "previews"
             self.buildPreviewsForFolder(folder_id)
-        elif self._folder_workflow_step == "previews" and self._ai_enabled:
-            self._folder_workflow_step = "ai"
-            self._start_ai_scan(folder_id, force_rebuild=force)
         else:
             self._finish_folder_workflow()
 
@@ -5003,7 +5000,6 @@ class AppController(QObject):
         self.aiScanCurrentFileChanged.emit()
 
     def _on_ai_scan_finished(self, indexed: int, errors: int) -> None:
-        completed_folder_id = self._ai_scan_folder_id
         completed_folder_name = self._ai_scan_folder_name
         was_full_rescan = self._ai_scan_is_full_rescan
         self._clear_ai_scan_state()
@@ -5017,17 +5013,9 @@ class AppController(QObject):
             _("AI Full Scan") if was_full_rescan else _("AI-Scan"),
             msg,
         )
-        if (
-            self._active_folder_workflow is not None
-            and self._active_folder_workflow[0] == completed_folder_id
-            and self._folder_workflow_step == "ai"
-        ):
-            self._finish_folder_workflow()
-        else:
-            self._resume_queued_folder_workflows()
+        self._resume_queued_folder_workflows()
 
     def _on_ai_scan_failed(self, error: str) -> None:
-        failed_folder_id = self._ai_scan_folder_id
         failed_folder_name = self._ai_scan_folder_name
         was_full_rescan = self._ai_scan_is_full_rescan
         self._clear_ai_scan_state()
@@ -5037,33 +5025,18 @@ class AppController(QObject):
             _("Failed: {error}").format(error=error),
             error=True,
         )
-        if (
-            self._active_folder_workflow is not None
-            and self._active_folder_workflow[0] == failed_folder_id
-            and self._folder_workflow_step == "ai"
-        ):
-            self._finish_folder_workflow()
-        else:
-            self._resume_queued_folder_workflows()
+        self._resume_queued_folder_workflows()
 
     def _on_ai_scan_canceled(self, indexed: int) -> None:
         canceled_folder_name = self._ai_scan_folder_name
         was_full_rescan = self._ai_scan_is_full_rescan
-        workflow_canceled = (
-            self._active_folder_workflow is not None
-            and self._active_folder_workflow[0] == self._ai_scan_folder_id
-            and self._folder_workflow_step == "ai"
-        )
         self._clear_ai_scan_state()
         self._set_folder_operation_status(
             canceled_folder_name,
             _("AI Full Scan") if was_full_rescan else _("AI-Scan"),
             _("Canceled after {n} images").format(n=indexed),
         )
-        if workflow_canceled:
-            self._cancel_folder_workflow()
-        else:
-            self._resume_queued_folder_workflows()
+        self._resume_queued_folder_workflows()
 
     def _on_preview_progress(self, done: int, total: int, path: str) -> None:
         self._preview_current = done

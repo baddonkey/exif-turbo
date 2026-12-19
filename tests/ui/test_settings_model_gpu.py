@@ -21,6 +21,15 @@ def test_gpu_acceleration_defaults_to_disabled(qtbot: QtBot, tmp_path: Path) -> 
     assert model.gpuAccelerationEnabled is False
 
 
+def test_ai_setting_preserves_explicit_opt_out(tmp_path: Path) -> None:
+    # Arrange
+    settings_path = tmp_path / "settings.json"
+    settings_path.write_text('{"aiEnabled": false}', encoding="utf-8")
+
+    # Act / Assert
+    assert SettingsModel(settings_path).aiEnabled is False
+
+
 def test_set_gpu_acceleration_enabled_is_ignored_without_a_backend(
     qtbot: QtBot, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

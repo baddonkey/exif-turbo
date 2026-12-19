@@ -240,13 +240,15 @@ the same labels apply only to that folder.
 ### Starting an index scan
 
 In Basic mode, click **Scan** next to a folder to incrementally re-index it,
-refresh its sidecar tags, build missing previews, and run an incremental AI scan
-when AI features are enabled. The folder status changes to **SCANNING** and the
+refresh its sidecar tags, and build missing previews. The folder status changes to **SCANNING** and the
 progress panel appears in the bottom-right corner of the tab.
 
 Use **Full Scan** to force every file to be re-processed, refresh sidecar tags,
-clear and rebuild previews, and rebuild AI data when enabled. This is useful
+and clear and rebuild previews. This is useful
 after updating ExifTool or if you suspect any derived data is out of date.
+
+To build or refresh AI data, switch to **Expert** and select **AI-Scan** or
+**AI Full Scan**. Adding folders and running regular scans does not download the AI model.
 
 When rescanning a single folder, only the records belonging to that folder are
 updated or removed. Images indexed from other folders are not affected.
@@ -314,8 +316,7 @@ is empty and its status reads **Idle**.
   without opening the modal bulk-operation overlay.
 - **"Previews"** — preview-cache phase, started by the **Build
   Previews** button on a folder row.
-- **"AI-Scan"** — CLIP image-vector phase, started directly in Expert mode or
-  as the final phase of a Basic workflow.
+- **"AI-Scan"** — CLIP image-vector phase, started directly in Expert mode.
 
 Each active column contains:
 
@@ -393,7 +394,8 @@ when results are ready.
 
 ### AI semantic search
 
-When **AI Features** are enabled in **Settings**, the search bar shows an
+**AI Features** are enabled by default on supported platforms, unless previously
+turned off in **Settings**. When enabled, the search bar shows an
 **EXIF / AI / Hybrid** toggle. Switch to **AI** mode to search by meaning instead of
 exact metadata terms.
 
@@ -412,7 +414,9 @@ In AI mode:
 
 AI search requires CLIP vectors to exist for the target images.
 Build them with **AI-Scan** (or **AI Full Scan**) in the
-**Indexed Folders** tab. AI-Scan uses each image's cached preview when one
+**Indexed Folders** tab in **Expert** mode. The first AI operation that needs the
+model may download it. GPU acceleration and optional runtimes such as CUDA
+remain opt-in. AI-Scan uses each image's cached preview when one
 exists. Otherwise it reads the original, rendering RAW photos from their
 embedded preview and videos from a representative frame. RAW photos and videos
 that an earlier version skipped get their AI data the next time **AI-Scan**
@@ -1538,8 +1542,8 @@ been securely erased; normal file deletion can leave recoverable disk blocks.
 
 ## 13. Custom Tags and Derivatives
 
-Tagging is optional for each database. Enable **Custom Tags** in Settings, then
-open the drawer from Search, Browse, or Sets with the tag button or **Ctrl+T**. Add
+**Custom Tags** are enabled by default unless turned off in Settings for that
+database. Open the drawer from Search, Browse, or Sets with the tag button or **Ctrl+T**. Add
 your own labels, append or replace a custom description, reuse remembered labels,
 and control which embedded keywords
 are included in derivative copies. There are no vocabulary lookups or AI tag

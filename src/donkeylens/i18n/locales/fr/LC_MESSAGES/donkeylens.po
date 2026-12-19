@@ -2444,20 +2444,12 @@ msgid "Full license text: <a href='%1' style='color: %2;'>%1</a>"
 msgstr ""
 
 #: QML
-msgid ""
-"Full rescan, refresh tags, clear and rebuild previews, and run AI Full "
-"Rescan"
-msgstr ""
-"Réindexer complètement, actualiser les tags, effacer et recréer les "
-"aperçus et reconstruire les données IA"
+msgid "Full rescan, refresh tags, and rebuild previews"
+msgstr "Réindexer complètement, actualiser les tags et recréer les aperçus"
 
 #: QML
-msgid ""
-"Fully rescan, refresh tags, rebuild previews, and rebuild AI data for all"
-" enabled folders"
-msgstr ""
-"Réindexer complètement tous les dossiers activés, actualiser les tags et "
-"reconstruire les aperçus et données IA"
+msgid "Fully rescan, refresh tags, and rebuild previews for all enabled folders"
+msgstr "Réindexer complètement tous les dossiers activés, actualiser les tags et recréer les aperçus"
 
 #: QML
 msgid "GPS location —"
@@ -3104,8 +3096,8 @@ msgid "Replace with no matches?"
 msgstr "Remplacer sans résultat ?"
 
 #: QML
-msgid "Rescan, refresh tags, build previews, and run AI-Scan"
-msgstr "Réindexer, actualiser les tags, créer les aperçus et lancer l'analyse IA"
+msgid "Rescan, refresh tags, and build previews"
+msgstr "Réindexer, actualiser les tags et créer les aperçus"
 
 #: QML
 msgid "Reset Database"
@@ -3170,12 +3162,8 @@ msgid "Scan"
 msgstr "Analyser"
 
 #: QML
-msgid ""
-"Scan, refresh tags, build previews, and run AI-Scan for all enabled "
-"folders"
-msgstr ""
-"Analyser tous les dossiers activés, actualiser les tags, créer les "
-"aperçus et lancer l'analyse IA"
+msgid "Scan, refresh tags, and build previews for all enabled folders"
+msgstr "Analyser tous les dossiers activés, actualiser les tags et créer les aperçus"
 
 #: QML
 msgid "Search"
