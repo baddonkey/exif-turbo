@@ -195,28 +195,39 @@ class DuplicateApplyService:
             except (KeyError, ValueError) as exc:
                 failures.append(DuplicateApplyFailure(requested.key, "", str(exc)))
 
-        target_groups: dict[str, set[str]] = {}
-        keeper_groups: dict[str, set[str]] = {}
+        target_groups: dict[str, dict[str, str]] = {}
+        keeper_groups: dict[str, dict[str, str]] = {}
         for requested, review in valid:
             for path, choice in review.choices.items():
                 canonical = os.path.normcase(os.path.abspath(path))
                 destination = target_groups if choice == "bin" else keeper_groups
-                destination.setdefault(canonical, set()).add(requested.key)
-        conflicting: set[str] = set()
-        for path, owners in target_groups.items():
-            if len(owners) > 1 or path in keeper_groups:
-                conflicting.update(owners)
-                conflicting.update(keeper_groups.get(path, set()))
+                destination.setdefault(canonical, {})[requested.key] = path
+        conflicts: dict[str, list[DuplicateApplyFailure]] = {}
+        for canonical, targets in target_groups.items():
+            keepers = keeper_groups.get(canonical, {})
+            if keepers:
+                message = _(
+                    "This file is kept in one group and marked for the Recycle Bin in another. "
+                    "Change the choices or skip one of the overlapping groups, then apply again."
+                )
+            elif len(targets) > 1:
+                message = _(
+                    "This file is marked for the Recycle Bin in more than one group. "
+                    "Leave it marked in only one group and skip the other groups that mark it, "
+                    "then apply again."
+                )
+            else:
+                continue
+            for key, path in (targets | keepers).items():
+                conflicts.setdefault(key, []).append(DuplicateApplyFailure(key, path, message))
 
         for index, (requested, review) in enumerate(valid):
             if on_progress is not None:
                 on_progress(index, len(valid))
             if canceled():
                 break
-            if requested.key in conflicting:
-                failures.append(DuplicateApplyFailure(
-                    requested.key, "", _("Overlapping groups have conflicting choices"),
-                ))
+            if requested.key in conflicts:
+                failures.extend(conflicts[requested.key])
                 continue
             members = {member.path: member for member in requested.members}
             try:

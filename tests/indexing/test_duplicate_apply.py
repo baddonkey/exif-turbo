@@ -136,8 +136,39 @@ def test_apply_overlapping_groups_rejects_keeper_target_conflict(tmp_path: Path)
 
     # Assert
     assert not result.moved
-    assert len(result.failures) == 2
+    assert {(failure.group_key, failure.path) for failure in result.failures} == {
+        (group.key, str(first)) for group in groups
+    }
+    assert all("kept in one group and marked for the Recycle Bin in another" in failure.message
+               for failure in result.failures)
     assert all(path.exists() for path in (first, second, third))
+    assert repository.list_entries() == []
+    images.close()
+
+
+def test_apply_overlapping_groups_reports_file_marked_twice(tmp_path: Path) -> None:
+    # Arrange
+    db_path = tmp_path / "index.db"
+    first, second, third = (tmp_path / f"{name}.jpg" for name in ("first", "second", "third"))
+    images = ImageIndexRepository(db_path, key="")
+    for path in (first, second, third):
+        path.write_bytes(b"image")
+        images.upsert_image(str(path), path.name, 0, 5, {}, "")
+    reviews = DuplicateReviewRepository(images)
+    groups = [_review(reviews, first, second), _review(reviews, third, second)]
+    repository = RecycleBinRepository(images)
+    service = DuplicateApplyService(reviews, repository, RecycleBinStorage(repository, db_path))
+
+    # Act
+    result = service.apply(groups, retention=None)
+
+    # Assert
+    assert not result.moved
+    assert {(failure.group_key, failure.path) for failure in result.failures} == {
+        (group.key, str(second)) for group in groups
+    }
+    assert all("marked for the Recycle Bin in more than one group" in failure.message
+               for failure in result.failures)
     assert repository.list_entries() == []
     images.close()
 

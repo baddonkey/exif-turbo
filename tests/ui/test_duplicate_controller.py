@@ -718,7 +718,7 @@ def test_duplicate_controller_removal_failures_and_cleanup_warnings_saved_in_rep
     # Assert
     assert target in contents and "Permission denied" in contents
     assert "Cache cleanup failed: Cache is unavailable" in contents
-    assert controller.report == "Moved 0 file(s) to the Recycle Bin."
+    assert controller.report == "No files moved to the Recycle Bin.\ntarget.jpg: Permission denied"
     controller.detach()
     folders.close()
     images.close()

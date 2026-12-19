@@ -922,14 +922,24 @@ class DuplicateController(QObject):
                 self._retry_entries = "[]"
                 self.selectedGroupChanged.emit()
                 error = str(exc)
-            self._report = "\n".join([
-                _("Moved {count} file(s) to the Recycle Bin.").format(count=len(result.moved)),
-                *([_("Operation canceled.")] if result.canceled else []),
-            ])
-            self._save_error_report([
+            messages = [
+                _("Moved {count} file(s) to the Recycle Bin.").format(count=len(result.moved))
+                if result.moved else _("No files moved to the Recycle Bin.")
+            ]
+            if result.failures:
+                first = result.failures[0]
+                messages.append(
+                    _("{path}: {error}").format(path=Path(first.path).name, error=first.message)
+                    if first.path else first.message
+                )
+            if result.canceled:
+                messages.append(_("Operation canceled."))
+            self._report = "\n".join(messages)
+            self._save_error_report(list(dict.fromkeys(
                 _("{path}: {error}").format(path=failure.path, error=failure.message)
+                if failure.path else failure.message
                 for failure in result.failures
-            ] + [
+            )) + [
                 _("Cache cleanup failed: {error}").format(error=warning)
                 for warning in result.warnings
             ])
