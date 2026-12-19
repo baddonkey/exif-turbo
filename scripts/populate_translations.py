@@ -174,14 +174,14 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "Cancel AI Full Scan": "Vollst\u00e4ndigen AI-Scan abbrechen",
         "Cancel the running AI full scan":
             "Den laufenden vollst\u00e4ndigen AI-Scan abbrechen",
-        "Rescan, refresh tags, and build previews":
-            "Neu indizieren, Tags aktualisieren und Vorschauen erstellen",
-        "Scan, refresh tags, and build previews for all enabled folders":
-            "Alle aktivierten Ordner scannen, Tags aktualisieren und Vorschauen erstellen",
-        "Full rescan, refresh tags, and rebuild previews":
-            "Vollst\u00e4ndig neu indizieren, Tags aktualisieren und Vorschauen neu erstellen",
-        "Fully rescan, refresh tags, and rebuild previews for all enabled folders":
-            "Alle aktivierten Ordner vollst\u00e4ndig neu indizieren, Tags aktualisieren und Vorschauen neu erstellen",
+        "Rescan, refresh tags, build previews, and run AI-Scan":
+            "Neu indizieren, Tags aktualisieren, Vorschauen erstellen und AI-Scan ausf\u00fchren",
+        "Scan, refresh tags, build previews, and run AI-Scan for all enabled folders":
+            "Alle aktivierten Ordner scannen, Tags aktualisieren, Vorschauen erstellen und AI-Scan ausf\u00fchren",
+        "Full rescan, refresh tags, clear and rebuild previews, and run AI Full Rescan":
+            "Vollst\u00e4ndig neu indizieren, Tags aktualisieren, Vorschauen leeren und neu erstellen sowie AI vollst\u00e4ndig neu indizieren",
+        "Fully rescan, refresh tags, rebuild previews, and rebuild AI data for all enabled folders":
+            "Alle aktivierten Ordner vollst\u00e4ndig neu indizieren, Tags aktualisieren, Vorschauen und AI-Daten neu erstellen",
         "Rescan All": "Alle erneut indizieren",
         "Incrementally re-index all enabled folders": "Alle aktivierten Ordner inkrementell neu indizieren",
         "Full Rescan All": "Alle vollst\u00e4ndig neu indizieren",
@@ -536,14 +536,14 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "Cancel AI Full Scan": "Annuler l\u2019analyse IA compl\u00e8te",
         "Cancel the running AI full scan":
             "Annuler l\u2019analyse IA compl\u00e8te en cours",
-        "Rescan, refresh tags, and build previews":
-            "R\u00e9indexer, actualiser les tags et cr\u00e9er les aper\u00e7us",
-        "Scan, refresh tags, and build previews for all enabled folders":
-            "Analyser tous les dossiers activ\u00e9s, actualiser les tags et cr\u00e9er les aper\u00e7us",
-        "Full rescan, refresh tags, and rebuild previews":
-            "R\u00e9indexer compl\u00e8tement, actualiser les tags et recr\u00e9er les aper\u00e7us",
-        "Fully rescan, refresh tags, and rebuild previews for all enabled folders":
-            "R\u00e9indexer compl\u00e8tement tous les dossiers activ\u00e9s, actualiser les tags et recr\u00e9er les aper\u00e7us",
+        "Rescan, refresh tags, build previews, and run AI-Scan":
+            "R\u00e9indexer, actualiser les tags, cr\u00e9er les aper\u00e7us et lancer l'analyse IA",
+        "Scan, refresh tags, build previews, and run AI-Scan for all enabled folders":
+            "Analyser tous les dossiers activ\u00e9s, actualiser les tags, cr\u00e9er les aper\u00e7us et lancer l'analyse IA",
+        "Full rescan, refresh tags, clear and rebuild previews, and run AI Full Rescan":
+            "R\u00e9indexer compl\u00e8tement, actualiser les tags, effacer et recr\u00e9er les aper\u00e7us et reconstruire les donn\u00e9es IA",
+        "Fully rescan, refresh tags, rebuild previews, and rebuild AI data for all enabled folders":
+            "R\u00e9indexer compl\u00e8tement tous les dossiers activ\u00e9s, actualiser les tags et reconstruire les aper\u00e7us et donn\u00e9es IA",
         "Rescan All": "R\u00e9indexer tout",
         "Incrementally re-index all enabled folders":
             "R\u00e9indexer de mani\u00e8re incr\u00e9mentielle tous les dossiers activ\u00e9s",
@@ -905,14 +905,14 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "Cancel AI Full Scan": "Annulla scansione AI completa",
         "Cancel the running AI full scan":
             "Annulla la scansione AI completa in corso",
-        "Rescan, refresh tags, and build previews":
-            "Reindicizza, aggiorna i tag e crea le anteprime",
-        "Scan, refresh tags, and build previews for all enabled folders":
-            "Scansiona tutte le cartelle abilitate, aggiorna i tag e crea le anteprime",
-        "Full rescan, refresh tags, and rebuild previews":
-            "Reindicizza completamente, aggiorna i tag e ricrea le anteprime",
-        "Fully rescan, refresh tags, and rebuild previews for all enabled folders":
-            "Reindicizza completamente tutte le cartelle abilitate, aggiorna i tag e ricrea le anteprime",
+        "Rescan, refresh tags, build previews, and run AI-Scan":
+            "Reindicizza, aggiorna i tag, crea le anteprime ed esegui AI-Scan",
+        "Scan, refresh tags, build previews, and run AI-Scan for all enabled folders":
+            "Scansiona tutte le cartelle abilitate, aggiorna i tag, crea le anteprime ed esegui AI-Scan",
+        "Full rescan, refresh tags, clear and rebuild previews, and run AI Full Rescan":
+            "Reindicizza completamente, aggiorna i tag, cancella e ricrea le anteprime ed esegui la reindicizzazione AI completa",
+        "Fully rescan, refresh tags, rebuild previews, and rebuild AI data for all enabled folders":
+            "Reindicizza completamente tutte le cartelle abilitate, aggiorna i tag e ricrea anteprime e dati AI",
         "Rescan All": "Reindicizza tutto",
         "Incrementally re-index all enabled folders":
             "Reindicizza in modo incrementale tutte le cartelle abilitate",
@@ -1273,14 +1273,14 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "Cancel AI Full Scan": "Interrumper la scannada AI cumplaina",
         "Cancel the running AI full scan":
             "Interrumper la scannada AI cumplaina en curs",
-        "Rescan, refresh tags, and build previews":
-            "Re-indexar, actualisar tags e crear previsualisaziuns",
-        "Scan, refresh tags, and build previews for all enabled folders":
-            "Scannar tut las cartellas activadas, actualisar tags e crear previsualisaziuns",
-        "Full rescan, refresh tags, and rebuild previews":
-            "Re-indexar cumplettamain, actualisar tags e recrear previsualisaziuns",
-        "Fully rescan, refresh tags, and rebuild previews for all enabled folders":
-            "Re-indexar cumplettamain tut las cartellas activadas, actualisar tags e recrear previsualisaziuns",
+        "Rescan, refresh tags, build previews, and run AI-Scan":
+            "Re-indexar, actualisar tags, crear previsualisaziuns ed exequir AI-Scan",
+        "Scan, refresh tags, build previews, and run AI-Scan for all enabled folders":
+            "Scannar tut las cartellas activadas, actualisar tags, crear previsualisaziuns ed exequir AI-Scan",
+        "Full rescan, refresh tags, clear and rebuild previews, and run AI Full Rescan":
+            "Re-indexar cumplettamain, actualisar tags, stizzar e recrear previsualisaziuns ed exequir ina re-indexaziun AI cumplaina",
+        "Fully rescan, refresh tags, rebuild previews, and rebuild AI data for all enabled folders":
+            "Re-indexar cumplettamain tut las cartellas activadas, actualisar tags e recrear previsualisaziuns e datas AI",
         "Rescan All": "Re-indexar tut",
         "Incrementally re-index all enabled folders":
             "Re-indexar incrementalmain tut las cartellas activadas",

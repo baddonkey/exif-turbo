@@ -2436,12 +2436,20 @@ msgid "Full license text: <a href='%1' style='color: %2;'>%1</a>"
 msgstr ""
 
 #: QML
-msgid "Full rescan, refresh tags, and rebuild previews"
-msgstr "Reindicizza completamente, aggiorna i tag e ricrea le anteprime"
+msgid ""
+"Full rescan, refresh tags, clear and rebuild previews, and run AI Full "
+"Rescan"
+msgstr ""
+"Reindicizza completamente, aggiorna i tag, cancella e ricrea le anteprime"
+" ed esegui la reindicizzazione AI completa"
 
 #: QML
-msgid "Fully rescan, refresh tags, and rebuild previews for all enabled folders"
-msgstr "Reindicizza completamente tutte le cartelle abilitate, aggiorna i tag e ricrea le anteprime"
+msgid ""
+"Fully rescan, refresh tags, rebuild previews, and rebuild AI data for all"
+" enabled folders"
+msgstr ""
+"Reindicizza completamente tutte le cartelle abilitate, aggiorna i tag e "
+"ricrea anteprime e dati AI"
 
 #: QML
 msgid "GPS location —"
@@ -3092,8 +3100,8 @@ msgid "Replace with no matches?"
 msgstr "Sostituire senza risultati?"
 
 #: QML
-msgid "Rescan, refresh tags, and build previews"
-msgstr "Reindicizza, aggiorna i tag e crea le anteprime"
+msgid "Rescan, refresh tags, build previews, and run AI-Scan"
+msgstr "Reindicizza, aggiorna i tag, crea le anteprime ed esegui AI-Scan"
 
 #: QML
 msgid "Reset Database"
@@ -3158,8 +3166,12 @@ msgid "Scan"
 msgstr "Scansiona"
 
 #: QML
-msgid "Scan, refresh tags, and build previews for all enabled folders"
-msgstr "Scansiona tutte le cartelle abilitate, aggiorna i tag e crea le anteprime"
+msgid ""
+"Scan, refresh tags, build previews, and run AI-Scan for all enabled "
+"folders"
+msgstr ""
+"Scansiona tutte le cartelle abilitate, aggiorna i tag, crea le anteprime "
+"ed esegui AI-Scan"
 
 #: QML
 msgid "Search"
