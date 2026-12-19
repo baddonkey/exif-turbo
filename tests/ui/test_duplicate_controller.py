@@ -600,6 +600,7 @@ def test_duplicate_controller_ai_disabled_scans_exact_and_reports_skipped_visual
     settings = SettingsModel(tmp_path / "settings.json")
     options = json.loads(settings.duplicateSettingsJson)
     options.update({"likely": False, "visual": True})
+    settings.setAiEnabled(False)
     settings.setDuplicateSettings(json.dumps(options))
     controller = DuplicateController(db_path, settings, is_other_busy=lambda: False)
     controller.attach(images, folders, "")
