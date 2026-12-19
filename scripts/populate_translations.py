@@ -3147,6 +3147,67 @@ _DUPLICATE_REVIEW_TRANSLATIONS = {
         "Applica le scelte",
         "Applitgar las decisiuns",
     ),
+    "Marked for the Recycle Bin. No files have moved yet.": (
+        "Für den Papierkorb vorgemerkt. Es wurden noch keine Dateien verschoben.",
+        "Sélectionné pour la corbeille. Aucun fichier n’a encore été déplacé.",
+        "Contrassegnato per il Cestino. Nessun file è ancora stato spostato.",
+        "Marcà per il chanaster. Naginas datotecas n’èn anc vegnidas spustadas.",
+    ),
+    "Marked for the Recycle Bin. Finish reviewing this group before applying.": (
+        "Für den Papierkorb vorgemerkt. Schliessen Sie die Prüfung dieser Gruppe vor dem Anwenden ab.",
+        "Sélectionné pour la corbeille. Terminez la vérification de ce groupe avant d’appliquer les choix.",
+        "Contrassegnato per il Cestino. Completa la revisione di questo gruppo prima di applicare le scelte.",
+        "Marcà per il chanaster. Terminar la controlla da questa gruppa avant d’applitgar las decisiuns.",
+    ),
+    "Review all files marked for the Recycle Bin in completed groups.": (
+        "Alle in abgeschlossenen Gruppen für den Papierkorb vorgemerkten Dateien prüfen.",
+        "Vérifier tous les fichiers sélectionnés pour la corbeille dans les groupes déjà examinés.",
+        "Controlla tutti i file contrassegnati per il Cestino nei gruppi già esaminati.",
+        "Controllar tut las datotecas marcadas per il chanaster en las gruppas gia controlladas.",
+    ),
+    "Mark this file for the Recycle Bin. Files only move after you confirm Apply reviewed.": (
+        "Diese Datei für den Papierkorb vormerken. Dateien werden erst nach der Bestätigung verschoben.",
+        "Sélectionner ce fichier pour la corbeille. Les fichiers ne sont déplacés qu’après confirmation de l’application des choix.",
+        "Contrassegna questo file per il Cestino. I file vengono spostati solo dopo aver confermato l’applicazione delle scelte.",
+        "Marcar questa datoteca per il chanaster. Las datotecas vegnan spustadas pir suenter la conferma da las decisiuns.",
+    ),
+    "No files moved to the Recycle Bin.": (
+        "Es wurden keine Dateien in den Papierkorb verschoben.",
+        "Aucun fichier n’a été déplacé vers la corbeille.",
+        "Nessun file è stato spostato nel Cestino.",
+        "Naginas datotecas n’èn vegnidas spustadas en il chanaster.",
+    ),
+    (
+        "This file is kept in one group and marked for the Recycle Bin in another. "
+        "Change the choices or skip one of the overlapping groups, then apply again."
+    ): (
+        "Diese Datei wird in einer Gruppe behalten und ist in einer anderen für den Papierkorb vorgemerkt. "
+        "Ändern Sie die Auswahl oder überspringen Sie eine der betroffenen Gruppen und wenden Sie die Auswahl erneut an.",
+        "Ce fichier est conservé dans un groupe et sélectionné pour la corbeille dans un autre. "
+        "Modifiez les choix ou ignorez l’un des groupes concernés, puis appliquez de nouveau les choix.",
+        "Questo file viene conservato in un gruppo e contrassegnato per il Cestino in un altro. "
+        "Modifica le scelte o salta uno dei gruppi interessati, poi applica di nuovo le scelte.",
+        "Questa datoteca vegn mantegnida en ina gruppa e marcada per il chanaster en in’autra. "
+        "Midar las decisiuns u sursiglir ina da las gruppas pertutgadas e lura applitgar danovamain las decisiuns.",
+    ),
+    (
+        "This file is marked for the Recycle Bin in more than one group. "
+        "Leave it marked in only one group and skip the other groups that mark it, "
+        "then apply again."
+    ): (
+        "Diese Datei ist in mehreren Gruppen für den Papierkorb vorgemerkt. "
+        "Lassen Sie sie nur in einer Gruppe vorgemerkt, überspringen Sie die anderen betroffenen Gruppen "
+        "und wenden Sie die Auswahl erneut an.",
+        "Ce fichier est sélectionné pour la corbeille dans plusieurs groupes. "
+        "Ne le laissez sélectionné que dans un seul groupe, ignorez les autres groupes concernés, "
+        "puis appliquez de nouveau les choix.",
+        "Questo file è contrassegnato per il Cestino in più gruppi. "
+        "Lascialo contrassegnato in un solo gruppo, salta gli altri gruppi interessati "
+        "e applica di nuovo le scelte.",
+        "Questa datoteca è marcada per il chanaster en pliras gruppas. "
+        "La laschar marcada mo en ina gruppa, sursiglir las autras gruppas pertutgadas "
+        "e lura applitgar danovamain las decisiuns.",
+    ),
     "Nearest-neighbor candidates": (
         "Kandidaten aus den nächsten Nachbarn",
         "Candidats parmi les plus proches voisins",

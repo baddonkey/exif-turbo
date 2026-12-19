@@ -204,8 +204,8 @@ class DuplicateApplyService:
                 destination.setdefault(canonical, {})[requested.key] = path
         conflicts: dict[str, list[DuplicateApplyFailure]] = {}
         for canonical, targets in target_groups.items():
-            keepers = keeper_groups.get(canonical, {})
-            if keepers:
+            keeper_paths = keeper_groups.get(canonical, {})
+            if keeper_paths:
                 message = _(
                     "This file is kept in one group and marked for the Recycle Bin in another. "
                     "Change the choices or skip one of the overlapping groups, then apply again."
@@ -218,7 +218,7 @@ class DuplicateApplyService:
                 )
             else:
                 continue
-            for key, path in (targets | keepers).items():
+            for key, path in (targets | keeper_paths).items():
                 conflicts.setdefault(key, []).append(DuplicateApplyFailure(key, path, message))
 
         for index, (requested, review) in enumerate(valid):
