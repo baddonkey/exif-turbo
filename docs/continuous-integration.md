@@ -86,6 +86,28 @@ Apple Silicon DMG on native runners with the committed dependency lock. It
 uploads installers as 14-day workflow artifacts; it does not publish releases,
 create tags, change versions, or commit files.
 
+After merging a release PR, reuse those installers instead of rebuilding
+locally. Run from a checkout containing the release helper, with Python 3.11+,
+an authenticated GitHub CLI (`gh auth login`) with release-write permission, and
+enough temporary disk space for the downloads:
+
+```powershell
+python scripts\release_all.py 2.0.2 --pr 200
+python scripts\release_all.py 2.0.2 --pr 200 --publish
+```
+
+Replace the example version and PR number. The first command checks CI and lists
+the selected run without downloading or publishing anything. The second downloads
+all six installers, checks that each bundle records the exact merged source
+tree, and uploads them and `SHA256SUMS.txt` to a new draft. It verifies all
+GitHub asset digests before marking the release as latest. It never replaces
+existing releases or tags. If an upload or verification fails, inspect the
+unpublished draft before deleting it or completing it manually.
+
+If the PR artifacts expired, lack source-tree metadata, or do not match the
+merge, dispatch `Native Packages` against a ref pointing to the release commit.
+Once the build succeeds, add `--run <workflow-run-id>` to use those artifacts.
+
 All builds require the pinned Vec1 extension. Unsupported targets fail rather
 than silently shipping without AI search. The extension is compiled twice,
 checked for reproducibility, and verified against its embedded SHA-256 after

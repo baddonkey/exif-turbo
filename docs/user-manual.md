@@ -240,15 +240,13 @@ the same labels apply only to that folder.
 ### Starting an index scan
 
 In Basic mode, click **Scan** next to a folder to incrementally re-index it,
-refresh its sidecar tags, and build missing previews. The folder status changes to **SCANNING** and the
+refresh its sidecar tags, build missing previews, and index new or changed images
+for AI search when **AI Features** are enabled. The folder status changes to **SCANNING** and the
 progress panel appears in the bottom-right corner of the tab.
 
 Use **Full Scan** to force every file to be re-processed, refresh sidecar tags,
-and clear and rebuild previews. This is useful
+clear and rebuild previews, and rebuild AI data when enabled. This is useful
 after updating ExifTool or if you suspect any derived data is out of date.
-
-To build or refresh AI data, switch to **Expert** and select **AI-Scan** or
-**AI Full Scan**. Adding folders and running regular scans does not download the AI model.
 
 When rescanning a single folder, only the records belonging to that folder are
 updated or removed. Images indexed from other folders are not affected.
@@ -316,7 +314,8 @@ is empty and its status reads **Idle**.
   without opening the modal bulk-operation overlay.
 - **"Previews"** — preview-cache phase, started by the **Build
   Previews** button on a folder row.
-- **"AI-Scan"** — CLIP image-vector phase, started directly in Expert mode.
+- **"AI-Scan"** — CLIP image-vector phase, started directly in Expert mode or
+  as the final phase of a Basic workflow when AI features are enabled.
 
 Each active column contains:
 
@@ -413,10 +412,11 @@ In AI mode:
   - **Broad**: most permissive (score >= 0.18)
 
 AI search requires CLIP vectors to exist for the target images.
-Build them with **AI-Scan** (or **AI Full Scan**) in the
-**Indexed Folders** tab in **Expert** mode. The first AI operation that needs the
-model may download it. GPU acceleration and optional runtimes such as CUDA
-remain opt-in. AI-Scan uses each image's cached preview when one
+Basic folder scans build them automatically when AI features are enabled.
+To index for AI search without rescanning metadata, use **AI-Scan** or
+**AI Full Scan** in **Expert** mode. The first scan that needs the AI model may
+download it. GPU acceleration and optional runtimes such as CUDA remain
+opt-in. AI-Scan uses each image's cached preview when one
 exists. Otherwise it reads the original, rendering RAW photos from their
 embedded preview and videos from a representative frame. RAW photos and videos
 that an earlier version skipped get their AI data the next time **AI-Scan**

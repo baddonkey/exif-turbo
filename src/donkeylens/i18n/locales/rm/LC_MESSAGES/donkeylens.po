@@ -2441,12 +2441,20 @@ msgid "Full license text: <a href='%1' style='color: %2;'>%1</a>"
 msgstr ""
 
 #: QML
-msgid "Full rescan, refresh tags, and rebuild previews"
-msgstr "Re-indexar cumplettamain, actualisar tags e recrear previsualisaziuns"
+msgid ""
+"Full rescan, refresh tags, clear and rebuild previews, and run AI Full "
+"Rescan"
+msgstr ""
+"Re-indexar cumplettamain, actualisar tags, stizzar e recrear "
+"previsualisaziuns ed exequir ina re-indexaziun AI cumplaina"
 
 #: QML
-msgid "Fully rescan, refresh tags, and rebuild previews for all enabled folders"
-msgstr "Re-indexar cumplettamain tut las cartellas activadas, actualisar tags e recrear previsualisaziuns"
+msgid ""
+"Fully rescan, refresh tags, rebuild previews, and rebuild AI data for all"
+" enabled folders"
+msgstr ""
+"Re-indexar cumplettamain tut las cartellas activadas, actualisar tags e "
+"recrear previsualisaziuns e datas AI"
 
 #: QML
 msgid "GPS location —"
@@ -3094,8 +3102,8 @@ msgid "Replace with no matches?"
 msgstr "Remplazzar senza resultats?"
 
 #: QML
-msgid "Rescan, refresh tags, and build previews"
-msgstr "Re-indexar, actualisar tags e crear previsualisaziuns"
+msgid "Rescan, refresh tags, build previews, and run AI-Scan"
+msgstr "Re-indexar, actualisar tags, crear previsualisaziuns ed exequir AI-Scan"
 
 #: QML
 msgid "Reset Database"
@@ -3158,8 +3166,12 @@ msgid "Scan"
 msgstr "Scannar"
 
 #: QML
-msgid "Scan, refresh tags, and build previews for all enabled folders"
-msgstr "Scannar tut las cartellas activadas, actualisar tags e crear previsualisaziuns"
+msgid ""
+"Scan, refresh tags, build previews, and run AI-Scan for all enabled "
+"folders"
+msgstr ""
+"Scannar tut las cartellas activadas, actualisar tags, crear "
+"previsualisaziuns ed exequir AI-Scan"
 
 #: QML
 msgid "Search"
