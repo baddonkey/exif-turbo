@@ -79,6 +79,16 @@ jobs:
       - name: Build, sign and audit macOS ARM64 DMG
         if: runner.os == 'macOS'
         run: uv run --locked --no-default-groups --extra build --python 3.13 --no-managed-python python -u scripts/build_macos.py --arch arm64
+      - name: Record the packaged source tree
+        shell: bash
+        run: |
+          shopt -s nullglob
+          installers=(dist/*.msi dist/*.deb dist/*.rpm dist/*.dmg)
+          if ((${#installers[@]} == 0)); then
+            echo 'No native installers found in dist' >&2
+            exit 1
+          fi
+          git rev-parse 'HEAD^{tree}' > dist/build-tree.txt
       - name: Upload native installers
         uses: actions/upload-artifact@v4
         with:
@@ -88,6 +98,7 @@ jobs:
             dist/*.deb
             dist/*.rpm
             dist/*.dmg
+            dist/build-tree.txt
           if-no-files-found: error
           compression-level: 0
           retention-days: 14
