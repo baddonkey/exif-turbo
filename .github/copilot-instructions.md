@@ -7,6 +7,12 @@ PySide6 GUI. Scans image folders, extracts EXIF metadata, stores it in a
 SQLite index, and provides fast full-text search over that data.
 See [README.md](../README.md) for the full overview.
 
+Consult the relevant specification when changing project behavior:
+
+- [Project Specification](../docs/specs/project-spec.md)
+- [Image Sets Specification](../docs/specs/sets-spec.md)
+- [Custom Tagging Specification](../docs/specs/tagging-spec.md)
+
 ## Tech Stack
 
 - Python 3.11+
