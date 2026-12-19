@@ -119,14 +119,14 @@ class SettingsModel(QObject):
         self._preview_max_size: int = _DEFAULT_PREVIEW_SIZE
         self._libvips_extensions: List[str] = list(DEFAULT_VIPS_ALLOWED_EXTENSIONS)
         self._sort_by: str = _DEFAULT_SORT
-        self._ai_enabled: bool = False
+        self._ai_enabled: bool = _AI_FEATURE_SUPPORTED
         self._gpu_acceleration_enabled: bool = False
         self._gpu_consent_backends: set[str] = set()
         self._gpu_install_worker: GpuBackendInstallWorker | None = None
         self._gpu_install_in_progress: bool = False
         self._gpu_install_status: str = ""
         self._gpu_restart_required: bool = False
-        self._tagging_enabled: bool = False
+        self._tagging_enabled: bool = True
         self._auto_repair_derivative_tags = _DEFAULT_AUTO_REPAIR_DERIVATIVE_TAGS
         self._write_description_to_xpcomment = _DEFAULT_WRITE_DESCRIPTION_TO_XPCOMMENT
         self._derivative_export_flavours = list(default_derivative_export_flavours())

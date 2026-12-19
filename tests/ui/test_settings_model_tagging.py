@@ -10,12 +10,12 @@ from donkeylens.models.derivative_export_flavour import default_derivative_expor
 from donkeylens.ui.models.settings_model import SettingsModel
 
 
-def test_tagging_settings_default_custom_tags_disabled(tmp_path: Path) -> None:
+def test_tagging_settings_default_custom_tags_enabled(tmp_path: Path) -> None:
     # Arrange / Act
     model = SettingsModel(tmp_path / "settings.json")
 
     # Assert
-    assert model.taggingEnabled is False
+    assert model.taggingEnabled is True
     assert model.autoRepairDerivativeTags is True
     assert model.writeDescriptionToXpComment is True
 

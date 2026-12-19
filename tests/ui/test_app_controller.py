@@ -2152,7 +2152,7 @@ def test_selectResult_thumb_source_updates_synchronously(
     assert len(fired) == 1
 
 
-def test_app_controller_default_ai_disabled(
+def test_app_controller_uses_default_ai_setting(
     demo_db: tuple[Path, Path],
     tmp_path: Path,
 ) -> None:
@@ -2165,11 +2165,15 @@ def test_app_controller_default_ai_disabled(
         search_model,
         ExifListModel(),
         FolderListModel(),
+        settings_model,
     )
 
     # Assert
-    assert settings_model.aiEnabled is False
-    assert controller.aiEnabled is False
+    try:
+        assert settings_model.aiEnabled == settings_model.aiFeatureAvailable
+        assert controller.aiEnabled == settings_model.aiFeatureAvailable
+    finally:
+        controller.close()
 
     controller.close()
 
@@ -2404,7 +2408,7 @@ def test_full_rescan_all_runs_full_workflow_for_each_enabled_folder(
 
     # Act
     bare_controller.fullRescanAllFolders()
-    for _stage in range(4):
+    for _stage in range(3):
         bare_controller._advance_folder_workflow()
 
     # Assert
@@ -2413,13 +2417,12 @@ def test_full_rescan_all_runs_full_workflow_for_each_enabled_folder(
         ("tags", 7, None),
         ("clear", 7, None),
         ("previews", 7, None),
-        ("ai", 7, True),
         ("scan", 8, True),
     ]
     assert bare_controller.folderWorkflowRunning is True
 
 
-def test_add_indexed_folder_runs_full_workflow_when_idle(
+def test_add_indexed_folder_skips_ai_scan_even_when_ai_is_enabled(
     bare_controller: AppController,
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
@@ -2472,7 +2475,7 @@ def test_add_indexed_folder_runs_full_workflow_when_idle(
 
     # Act
     bare_controller.addIndexedFolder(QUrl.fromLocalFile(str(tmp_path)).toString())
-    for _stage in range(4):
+    for _stage in range(3):
         bare_controller._advance_folder_workflow()
 
     # Assert
@@ -2481,7 +2484,6 @@ def test_add_indexed_folder_runs_full_workflow_when_idle(
         ("tags", folder.id, None),
         ("clear", folder.id, None),
         ("previews", folder.id, None),
-        ("ai", folder.id, True),
     ]
 
 
